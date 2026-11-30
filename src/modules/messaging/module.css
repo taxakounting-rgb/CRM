@@ -1,0 +1,23 @@
+/* modules/messaging/module.css — styles for the Messaging module (prefixed msg-) */
+.msg-chat{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin:10px 0}
+.msg-chat:empty{display:none}
+.msg-b{align-self:flex-start;max-width:92%;padding:8px 12px;border-radius:12px;background:var(--grey-bg);white-space:pre-wrap;font-size:13.5px}
+.msg-b.me{align-self:flex-end;background:var(--brand);color:var(--on-brand,#fff)}
+.msg-ex{margin-top:10px}.msg-ex .chip{padding:4px 10px;text-align:left}
+.msg-item{cursor:pointer;gap:10px}.msg-item:hover b{color:var(--brand)}
+.msg-recips{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto;padding:2px 0}
+.msg-rec{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.msg-rec .msg-rn{flex:1 1 150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg-rec input{flex:1 1 150px;min-width:0}.msg-rec>:last-child{flex:0 0 auto}
+.msg-rec input[hidden]{display:none}
+.msg-add{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;margin-top:8px}
+.msg-pre{white-space:pre-wrap;background:var(--grey-bg);border-radius:10px;padding:12px;margin:12px 0;font-size:13.5px}
+.msg-manual{border-left:4px solid var(--brand)}
+.msg-res{margin:6px 0 0;padding-left:16px}.msg-res li{margin:2px 0}
+.msg-cron{display:flex;gap:8px;align-items:center}.msg-cron code{flex:1;overflow:auto;white-space:nowrap;padding:6px 8px;background:var(--grey-bg);border-radius:6px;font-size:12px}
+.msg-addday{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 4px;border-radius:4px}.msg-addday:hover{background:var(--grey-bg);color:var(--brand)}
+.cal-t.msg-ev{cursor:pointer;text-decoration:none}
+.msg-ev.pend{background:var(--amber-bg);color:var(--amber)}.msg-ev.due{background:var(--blue-bg);color:var(--blue)}
+.msg-ev.done{background:var(--green-bg);color:var(--green);text-decoration:none}.msg-ev.late{background:var(--red-bg);color:var(--red)}.msg-ev.canc{background:var(--grey-bg);color:var(--muted);text-decoration:line-through}
+.msg-legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.msg-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:6px}.msg-dot.pend{background:var(--amber)}.msg-dot.due{background:var(--blue)}.msg-dot.done{background:var(--green)}.msg-dot.late{background:var(--red)}.msg-dot.canc{background:var(--muted)}
+.mod-list li{gap:12px}.mod-info{display:flex;gap:10px;align-items:flex-start}.mod-info>.ic{margin-top:3px;flex:none}
+@media (max-width:700px){.msg-rec .msg-rn{flex-basis:100%}.msg-add{grid-template-columns:1fr}}

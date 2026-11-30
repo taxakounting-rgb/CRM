@@ -27,3 +27,22 @@ Develop / test
   node scripts/build.mjs        bundle src/ -> dist/
   node scripts/cloud-test.mjs   API tests with fake database
   node scripts/dev-server.mjs   local server, then: python3 scripts/e2e-cloud.py   (needs playwright)
+
+Messaging module (Email + WhatsApp tasks)  -- add-on, lives in src/modules/messaging/
+  What it does: write a task in plain words ("kal 10 baje VIP clients ko payment reminder bhejo"),
+  AI makes a draft (who, what, when), you check it and press Schedule. It is sent on time and
+  shows Completed. Tabs: Assign (AI chat + Pending/Due), All tasks, Calendar.
+  Turn on/off:   Settings > Modules > Turn off / Turn on   (data is kept)
+  Its settings:  Settings > Modules > Messaging > Settings   (or the Settings button on the Messaging page)
+    * AI: Anthropic key + model (or put ANTHROPIC_API_KEY in Vercel). Without a key a simple rule parser is used.
+    * Email: Manual (opens your mail app) or Automatic SMTP. Gmail: "Fill Gmail settings" + a Google App Password.
+    * WhatsApp: Manual (opens wa.me) or Automatic via Meta WhatsApp Cloud API or Twilio.
+    * Keys are saved only on the server (never in the CRM data, never shown again).
+  Automatic sending on time (when the CRM is closed):
+    1. Deploy as above (Upstash + CRM_SECRET). api/messenger.js is deployed with it.
+    2. Copy the "Cron URL" from Messaging Settings.
+    3. cron-job.org (free) > new cron job > that URL > every 1 minute.
+       (Vercel free cron only runs once a day.) While the CRM is open it also sends by itself.
+  Optional Vercel env: ANTHROPIC_API_KEY, MESSENGER_AI_MODEL (default claude-opus-5-5), CRON_SECRET.
+  Remove a module: delete its name from src/modules.json, then node scripts/build.mjs.
+  Change/replace a module: edit or swap the folder src/modules/<name>/ (module.js + module.css), rebuild.

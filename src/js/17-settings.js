@@ -110,7 +110,7 @@ Views.settings = {
   allow: () => Auth.can('settings') || Auth.can('users'),
   render(params) {
     const tabs = [];
-    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['prefs', 'Preferences'], ['backup', 'Cloud & Data']);
+    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['prefs', 'Preferences'], ['modules', 'Modules'], ['backup', 'Cloud & Data']);
     if (Auth.can('users')) tabs.splice(2, 0, ['users', 'Users'], ['roles', 'Roles & Permissions']);
     const f = vs('settings'); const tab = params[0] && tabs.some((t) => t[0] === params[0]) ? params[0] : (f.tab && tabs.some((t) => t[0] === f.tab) ? f.tab : tabs[0][0]);
     if (params[0]) f.tab = tab;

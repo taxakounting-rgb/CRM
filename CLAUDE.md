@@ -43,3 +43,15 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 
 ## Accounts: Cash in Hand & banks (latest)
 - `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
+
+## Add-on modules (src/modules)
+- `src/modules.json` lists module folders; `scripts/build.mjs` injects each `src/modules/<id>/module.css` after base CSS and `module.js` just before `99-boot.js`.
+- `src/js/25-modules.js` = `CRMModules` registry: `register({id,name,version,perm,nav:{label,icon,after},icons,settings,ensure})`, on/off in `settings.modules[id]` (Settings › Modules tab), `ensure(s)` runs after `Seed.ensure` (hooked inside `App.boot` because Seed is defined in 99-boot).
+- Keep modules self-contained: no edits to core files for a module; use the registry hooks.
+
+## Messaging module (src/modules/messaging + api/messenger.js)
+- Data: `Store.s.msgTasks` (codes `MSG-0001` from `counters.msg`), runs stored on each task as `t.runs`. Perm key `messaging`.
+- Server `api/messenger.js` (no npm deps): actions status/config_get/config_set/interpret/run/run_task/results/test (token from sync.js), GET `?action=cron&key=` (HMAC of CRM_SECRET) or `Bearer CRON_SECRET`.
+- Redis keys: `crm:msgcfg:<ws>` (provider secrets, server only, masked on read), `crm:msgres:<ws>` hash `taskId|occ`, `crm:msglock:*`, set `crm:msg:active`.
+- AI: Claude Messages API via raw HTTPS, structured JSON output, server-side fallbacks beta (retries without it on 400). SMTP client is built in (465/587). WhatsApp: Meta Cloud API or Twilio.
+- Occurrence math (`dueOcc`/`nextOcc`) must stay identical in module.js and messenger.js. `maxLateHours` (default 24) marks late runs as missed.
