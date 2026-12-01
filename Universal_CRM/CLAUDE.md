@@ -1,0 +1,65 @@
+# Universal CRM & Workflow Management System
+
+A complete, dynamic CRM as ONE offline HTML file for any company (agency, accounting, IT, consulting, retail...). On first launch a Setup Wizard asks for the company name, logo, contact details, currency, own services and the admin account. Nothing is pre-filled: no sample data, no industry-specific services.
+
+## Output
+- Deliverable: `dist/Universal_CRM.html` (HTML + CSS + vanilla JS, no CDN, no server, no install).
+- Source is modular in `src/`; `node scripts/build.mjs` bundles it into the single file. Never hand-edit `dist/`.
+- One app with a login screen. Role decides visible modules and buttons.
+
+## Commands
+- Build: `node scripts/build.mjs` (also runs `node --check` on the bundle)
+- Smoke test: `node scripts/smoke.mjs` (needs `npm i -D playwright`)
+- End-to-end: `node scripts/e2e.mjs [screenshotDir]` (wizard, branding, currency, themes, clients, persistence, XSS)
+
+## Architecture (src/js, bundled in the order of src/order.json)
+00-core Store/Lists/money (currency from Settings) · 01-crypto · 02-auth (roles, permission matrix, audit) · 03-ui · 04-router (shell, login, lock) · 05-common · 06-clients · 07-vault · 08-team · 09-tasks · 10-services · 11-compliance (generic "Deadlines") · 12-invoices · 13-documents · 14-notifications · 15-dashboard · 16-reports · 17-settings · 18-themes (23 presets + custom builder, Light/Dark/System) · 19-brand (Brand helpers, generated logo, currencies, no-op License shim) · 20-datafile (auto-save to file) · 21-setup (first-run wizard) · 99-boot (generic seeds, start).
+
+## Hard rules
+- Everything dynamic: dropdown values come from Settings > Master Lists, never hard-coded in forms. Services start EMPTY; the owner adds them.
+- Company name/logo/contact/currency live in `Store.s.settings.company` / `.currency`; use `Brand.*`, `brandLogo()`, `money()`, `curCode()`. Never hard-code a company name, currency or country.
+- Customer code = first letter of name + next number for that letter (Ali=A1, Ahmad=A2, Bilal=B1).
+- IDs from stored counters: TSK-0001, EMP-001, INV-0001, DOC-0001 (prefix configurable).
+- Passwords never plain text; vault passwords AES-GCM encrypted with a key from the Vault PIN.
+- Roles with scope `assigned` see only their assigned clients in EVERY query.
+- Escape all user text before HTML (`html` tagged template escapes by default).
+- Permissions are data (editable matrix), not if-statements on role names.
+- Must work from `file://` in Chrome/Edge, offline, 1,000+ records.
+
+## Cloud, multi-company (current design)
+- First screen = company Sign up / Sign in (`App.showGate`, `showCompanySignup`, `showCompanyLogin`). After company sign-in, employees use the normal login (`showLogin`) against the users inside that company's state.
+- `api/sync.js` (Vercel function + Upstash Redis; env KV_REST_API_URL/TOKEN, CRM_SECRET). Keys: crm:co:<companyId> -> {ws, salt, h2}; crm:state:<ws>; crm:meta:<ws>; crm:blob:<ws>:<vid>.
+- `src/js/22-cloud.js`: company account, versioned whole-state sync (conflict = newer cloud copy wins, local snapshot kept), document files in cloud (max 3 MB), local browser copy is only a cache.
+- No backup/restore/auto-save-file UI (removed on purpose). Tests: `node scripts/cloud-test.mjs`, `node scripts/dev-server.mjs` + `python3 scripts/e2e-cloud.py`.
+
+## Credentials Vault & invoice print (latest)
+- Vault credentials are typed: `settings.credTypes` (starter set in `DEFAULT_CRED_TYPES`, editable in Vault > Credential types). Each type = list of fields (text/email/url/password/PIN); password + PIN fields are always AES-GCM encrypted. Records keep `typeId`, `layout` (field snapshot), `fields`, `secrets`. Old records (portal/username/secret/extra) are upgraded on the fly by `Vault.upgrade()`.
+- Printed documents use `--print-accent` = dominant colour of the company logo (`Brand.printColor()`, cached in `company.logoColor`; falls back to the theme brand colour). Invoices have no signature block and no "Balance Due".
+
+## Invoice client search, email, password eye (latest)
+- Invoice form: Client is a searchable box (`Invoices.bindClientPicker`) — filters by name, code, phone, email, company while typing.
+- `Invoices.email(inv)`: composer (To / Subject / Message) with Open email app (mailto), Gmail, Copy and Print/PDF buttons; optionally marks a Draft as Sent and logs to the client timeline. Buttons: invoice list row + invoice detail page. mailto cannot attach files, so the PDF is saved via Print / PDF and attached by hand.
+- `bindPwToggle(root)` (03-ui.js): every `input[type=password]` in forms and dialogs (vault credentials, Vault PIN setup/change/unlock) gets a show/hide eye button.
+
+## Accounts: Cash in Hand & banks (latest)
+- `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
+
+## Messaging: scheduled WhatsApp + e-mail (latest)
+- UI `src/js/25-messaging.js` (+ `src/css/10-messaging.css`), module/permission key `messaging`, route `#/messaging` (tabs Overview, Scheduler, Contacts, Templates, Connections; task page `#/messaging/task/<id>`). Message templates live in `settings.axTemplates` (defaults `AX_TEMPLATES`).
+- Contacts, tasks and connection settings are NOT in the synced CRM state: they live on the server via `api/ax.js` (same company token), so the sender can update statuses while nobody has the CRM open without causing sync conflicts. Keys: `crm:ax:cfg:<ws>` (secrets AES-GCM encrypted, never returned), `crm:ax:contacts:<ws>`, hash `crm:ax:tasks:<ws>`, set `crm:ax:active`, lock `crm:ax:lock:<ws>`.
+- Sender: `api/_ax/engine.js` (one company at a time under a lock, one message at a time with `gapSec` pause, marks `sending` before each send so a crash never double-sends). Runs from `api/ax-cron.js` (CRON_SECRET; Vercel Cron or cron-job.org) and from any open CRM window (`AX.beat`, every 15 s, only when a task is due).
+- WhatsApp providers in `api/_ax/whatsapp.js` (meta / ultramsg / greenapi / custom). E-mail: dependency-free SMTP client `api/_ax/smtp.js` (ssl / starttls / none). Formal text + branded HTML e-mail in `api/_ax/compose.js` (greeting "Dear {salutation} {name},", closing line, sign-off, signature; brand comes from the company profile).
+- Task status: draft, scheduled (shown as Pending), running, completed, cancelled. Delivery status per contact and channel: pending, sending, sent, failed, skipped. Started tasks cannot be edited (duplicate instead).
+- The module has no brand of its own: plain `pageHead('Messaging', ...)` and the company's own theme/logo/name, like every other module (universal CRM). Old route `#/auraxperts` redirects; the old role permission key `auraxperts` is migrated to `messaging` in `Seed.ensure`.
+- Build inlines `url(asset:<file>)` in CSS from `src/assets` as data URIs (single-file app).
+- Background refreshes skip re-rendering while a Connections form has unsaved typing (`AX.dirty`).
+- Tests: `node scripts/ax-test.mjs` (API, fakes in `scripts/fake-services.mjs`), `node scripts/ax-e2e.mjs [shotsDir]` (browser).
+
+## Messaging v2: attachments, repeat, inbox, receipts (latest)
+- Public endpoint `api/ax-hook.js` (HMAC-signed links via `sig()` in `_ax/core.js`): `?w&k` WhatsApp webhook (UltraMsg / Green-API / Meta incl. GET verification / custom; `parseHook`), `?a=f` attachment download, `?a=o` e-mail open pixel. Public base URL = `cfg.baseUrl` (pushed by the browser from `location.origin`).
+- Attachments: `file_upload` -> `crm:ax:file:<ws>:<id>` (base64, max 3 MB, 5 per task); e-mail multipart/mixed; WhatsApp `sendWhatsAppFile` (link). Files deleted only when no task references them.
+- Repeat: `task.repeat {every, until, count, anchorDay}`; engine `spawnNext` creates the next round (new code, `seriesId`, `occurrence`, `prevId`/`nextId`) after a round completes; `nextRun` clamps to month end.
+- Receipts: provider message id -> `crm:ax:msg:<ws>`; webhooks/pixel write `crm:ax:dstat:<ws>` (never the task, to avoid racing the sender); `foldStatuses` moves them into `log[cid][ch].ds` (delivered/read/opened) under the company lock; `get` also merges them in memory.
+- Inbox: hash `crm:ax:in:<ws>` + `crm:ax:unread:<ws>`; WhatsApp replies via webhook, e-mail replies via `_ax/imap.js` (`pollMailbox`, every ~2 min from cron/tick, only from known contacts, starts from "now", BODY.PEEK). `send_reply` sends immediately (e-mail keeps In-Reply-To). UI tab Inbox, unread badge on the nav item.
+- Cancel while sending: `crm:ax:cancel:<ws>:<taskId>` checked right before each message. Meta `mode: auto` falls back to the approved template on 24-hour-window errors (131047 etc.).
+- Tests: `node scripts/ax-test2.mjs` (fake IMAP in `scripts/fake-services.mjs`).

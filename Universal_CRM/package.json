@@ -1,0 +1,12 @@
+{
+  "name": "universal-crm",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node scripts/ax-test.mjs && node scripts/ax-test2.mjs",
+    "test:ax-e2e": "node scripts/ax-e2e.mjs",
+    "dev": "node scripts/dev-server.mjs"
+  }
+}
