@@ -1,4 +1,4 @@
-// AuraXperts v2 API tests: attachments, repeat, delivered/read receipts, open tracking, reply inbox
+// Messaging v2 API tests: attachments, repeat, delivered/read receipts, open tracking, reply inbox
 // (WhatsApp webhooks + e-mail via IMAP), replies, cancel while sending, Meta "auto" template fallback.
 import assert from 'node:assert/strict';
 import { startFakeRedis, startFakeSmtp, startFakeWa, startFakeImap } from './fake-services.mjs';
@@ -146,6 +146,6 @@ globalThis.fetch = realFetch; ok('Meta "auto": outside the 24-hour window it sen
 const m2 = parseMail(Buffer.from('From: "Zed" <zed@x.test>\r\nSubject: Hi\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n' + Buffer.from('<div>Yes please</div><blockquote>old</blockquote>').toString('base64')));
 assert.equal(m2.text, 'Yes please'); assert.equal(stripQuoted('Ok\n\n-----Original Message-----\nFrom: a'), 'Ok'); ok('MIME: html-only and Outlook-style quotes');
 
-console.log(`\nAll ${n} AuraXperts v2 checks passed in ${Date.now() - t0} ms.`);
+console.log(`\nAll ${n} Messaging v2 checks passed in ${Date.now() - t0} ms.`);
 async function redis(...cmd) { const r2 = await fetch(R.url, { method: 'POST', body: JSON.stringify(cmd) }); return (await r2.json()).result; }
 R.close(); S.close(); W.close(); I.close(); process.exit(0);

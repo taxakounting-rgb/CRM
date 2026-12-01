@@ -41,7 +41,7 @@ export class Smtp {
       s.once('error', rej); s.setTimeout(timeoutMs, () => s.destroy(new Error('Mail server did not answer in time'))); this._attach(s);
     });
     await this.cmd(null, 220);
-    const helo = 'EHLO ' + (this.o.heloName || 'auraxperts.local');
+    const helo = 'EHLO ' + (this.o.heloName || 'crm.local');
     let r = await this.cmd(helo, 250);
     if (security === 'starttls') {
       await this.cmd('STARTTLS', 220);
@@ -82,7 +82,7 @@ const clean = (s) => String(s || '').replace(/[\r\n]+/g, ' ').trim();
 /* m: {from, fromName, to, toName, replyTo, subject, text, html, inReplyTo, attachments:[{name,type,data(base64)}]} */
 export function buildMime(m) {
   const id = () => 'ax_' + randomUUID().replace(/-/g, '');
-  const domain = (String(m.from).split('@')[1] || 'auraxperts.local').replace(/[^\w.-]/g, '');
+  const domain = (String(m.from).split('@')[1] || 'crm.local').replace(/[^\w.-]/g, '');
   const alt = id(); const mixed = id();
   const atts = (m.attachments || []).filter((a) => a && a.data);
   const ref = m.inReplyTo ? clean(m.inReplyTo).replace(/^<?/, '<').replace(/>?$/, '>') : '';

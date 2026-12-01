@@ -1,4 +1,4 @@
-// AuraXperts scheduler heartbeat. Sends every due task of every company, one message at a time.
+// Messaging scheduler heartbeat. Sends every due task of every company, one message at a time.
 // Call it every 1-5 minutes:
 //   * Vercel Cron (vercel.json) sends "Authorization: Bearer <CRON_SECRET>" automatically.
 //   * Or a free external scheduler (e.g. cron-job.org):  GET https://<your-app>/api/ax-cron?key=<CRON_SECRET>

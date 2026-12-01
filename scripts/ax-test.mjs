@@ -1,4 +1,4 @@
-// API tests for AuraXperts (no network): fake Redis + fake SMTP + fake WhatsApp gateway.
+// API tests for Messaging (no network): fake Redis + fake SMTP + fake WhatsApp gateway.
 import assert from 'node:assert/strict';
 import { startFakeRedis, startFakeSmtp, startFakeWa } from './fake-services.mjs';
 
@@ -114,5 +114,5 @@ assert.match(pv.wa, /^Dear Zed,/); assert.equal(pv.email.subject, 'S Zed'); ok('
 await A({ action: 'cfg_save', cfg: { email: { host: '127.0.0.1', port: S.port, security: 'none', user: S.user, pass: 'nope', fromEmail: 'mailer@acme.test' } } });
 r = await A({ action: 'test_email', to: 'owner@acme.test' }); assert.equal(r.code, 500); assert.match(r.error, /535/); ok('wrong SMTP password gives a clear error');
 
-console.log(`\nAll ${n} AuraXperts API checks passed in ${Date.now() - t0} ms.`);
+console.log(`\nAll ${n} Messaging API checks passed in ${Date.now() - t0} ms.`);
 R.close(); S.close(); W.close(); process.exit(0);

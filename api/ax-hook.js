@@ -1,4 +1,4 @@
-// AuraXperts public endpoint (no login; every link is signed with an HMAC):
+// Messaging public endpoint (no login; every link is signed with an HMAC):
 //   POST/GET ?w=<ws>&k=<key>          WhatsApp provider webhook: replies + delivered / read receipts
 //                                     (UltraMsg, Green-API, Meta Cloud API, or a custom gateway)
 //   GET  ?a=f&w&id&k                  attachment download (WhatsApp providers fetch files from here)
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     if (!okWs(ws) || !sigOk(q.k, 'h', ws)) return send(res, 401, { error: 'Invalid webhook link' });
     if (req.method === 'GET') { // Meta webhook verification (verify token = k)
       if (q['hub.mode'] === 'subscribe' && q['hub.verify_token'] && sigOk(q['hub.verify_token'], 'h', ws)) return send(res, 200, String(q['hub.challenge'] || ''), 'text/plain');
-      return send(res, 200, { ok: true, info: 'AuraXperts webhook is ready.' });
+      return send(res, 200, { ok: true, info: 'Webhook is ready.' });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
     let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch { b = {}; } }

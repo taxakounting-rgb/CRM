@@ -1,4 +1,4 @@
-// AuraXperts shared server helpers: Redis (Upstash REST), company-token check, secret encryption.
+// Messaging shared server helpers: Redis (Upstash REST), company-token check, secret encryption.
 // Files in api/_ax are libraries, not endpoints (Vercel ignores folders that start with "_").
 import { createHmac, createHash, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 

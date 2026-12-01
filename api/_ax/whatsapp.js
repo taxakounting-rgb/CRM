@@ -60,7 +60,7 @@ export async function sendWhatsApp(wa, to, text, vars = {}) {
     return green(wa, 'sendMessage', { chatId: to + '@c.us', message: text });
   }
   if (p === 'custom') return custom(wa, wa.bodyTemplate || '{"phone":"{phone}","message":"{message}"}', { phone: to, message: text, name: vars.name || '' });
-  fail('WhatsApp is not connected. Open AuraXperts › Connections.');
+  fail('WhatsApp is not connected. Open Messaging › Connections.');
 }
 
 /* file: {url (public, signed), name, type}. Sent after the text message. */

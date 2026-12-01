@@ -1,4 +1,4 @@
-// Browser end-to-end test of the AuraXperts module (Playwright + local dev server with fake services).
+// Browser end-to-end test of the Messaging module (Playwright + local dev server with fake services).
 //   node scripts/ax-e2e.mjs [screenshotDir]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -29,13 +29,13 @@ await page.fill('#su-form [name=admName]', 'Sara Khan'); await page.fill('#su-fo
 await page.click('#su-form button[type=submit]');
 await page.waitForSelector('#sidenav');
 ok('company sign-up + setup wizard');
-assert.ok(await page.locator('#sidenav a[href="#/auraxperts"]').count()); ok('AuraXperts appears in the menu');
+assert.ok(await page.locator('#sidenav a[href="#/messaging"]').count()); ok('Messaging appears in the menu');
 
-await page.goto(D.url + '/#/auraxperts'); await page.waitForSelector('.ax-conns'); await snap('01-overview-empty');
+await page.goto(D.url + '/#/messaging'); await page.waitForSelector('.ax-conns'); await snap('01-overview-empty');
 ok('overview loads');
 
 // Connections
-await page.click('[data-vs-set="auraxperts.tab"][data-val=connections]');
+await page.click('[data-vs-set="messaging.tab"][data-val=connections]');
 await page.selectOption('[data-ax-prov]', 'custom'); await page.waitForSelector('[data-ax-wa] [name=url]');
 await page.fill('[data-ax-wa] [name=url]', D.W.url); await page.fill('[data-ax-wa] [name=headerName]', 'x-api-key'); await page.fill('[data-ax-wa] [name=token]', 'wa-key');
 await page.fill('[data-ax-wa] [name=bodyTemplate]', '{"to":"{phone}","text":"{message}"}');
@@ -54,7 +54,7 @@ await page.click('[data-act="ax:test-em"]'); await page.fill('.modal [name=v]', 
 await page.waitForSelector('text=Test e-mail sent'); assert.equal(D.S.mails.length, 1); ok('test e-mail delivered');
 
 // Contacts
-await page.click('[data-vs-set="auraxperts.tab"][data-val=contacts]');
+await page.click('[data-vs-set="messaging.tab"][data-val=contacts]');
 const people = [['Mr.', 'Ali Raza', '0300 1234567', 'ali@client.test', 'Raza Traders', 'Customers'], ['Ms.', 'Hina Shah', '+44 7700 900123', 'hina@client.test', '', 'Customers'], ['Dr.', 'Omar Farooq', '', 'omar@client.test', 'Farooq Clinic', 'VIP']];
 for (const [sal, name, phone, email, co, g] of people) {
   await page.click('[data-act="ax:ct-new"] >> nth=0'); await page.waitForSelector('.modal form');
@@ -77,7 +77,7 @@ await page.click('.modal [data-preview]'); await page.waitForSelector('.ax-bubbl
 const bubble = await page.textContent('.ax-bubble'); assert.match(bubble, /^Dear Mr\. Ali Raza,/); assert.match(bubble, /Kind regards,Sara KhanClient Relations ManagerTaxakounting Associates/);
 await page.waitForTimeout(400); await snap('05-preview'); ok('preview shows formal WhatsApp + branded e-mail');
 await page.click('.modal:has(.ax-prev) [data-close] >> nth=0');
-await page.click('.modal [data-save]'); await page.waitForURL(/#\/auraxperts\/task\//);
+await page.click('.modal [data-save]'); await page.waitForURL(/#\/messaging\/task\//);
 ok('task scheduled');
 
 // The open CRM window drives the sender: wait for completion
@@ -89,18 +89,18 @@ assert.deepEqual(D.W.msgs.map((m) => m.to).sort(), ['447700900123', '92300123456
 ok('sent one by one on its own: 2 WhatsApp + 3 e-mails, Omar (no number) skipped');
 
 // Read receipt + a reply through the WhatsApp webhook
-await page.goto(D.url + '/#/auraxperts'); await page.click('[data-vs-set="auraxperts.tab"][data-val=connections]');
+await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=connections]');
 const hookUrl = await page.inputValue('[data-hook-url]'); assert.match(hookUrl, /\/api\/ax-hook\?w=.+&k=/);
 const post = (b) => fetch(hookUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 const waIds = await page.evaluate(() => AX.tasks()[0].recipients.map((r) => (AX.tasks()[0].log[r.cid].wa || {}).id).filter(Boolean));
 await post({ type: 'status', id: waIds[0], status: 'read' }); await post({ type: 'status', id: waIds[1], status: 'delivered' });
 await post({ type: 'message', id: 'r1', from: '923001234567', name: 'Ali', text: 'Thank you. I will share the documents by Friday.' });
-await page.goto(D.url + '/#/auraxperts/task/' + (await page.evaluate(() => AX.tasks()[0].id)));
+await page.goto(D.url + '/#/messaging/task/' + (await page.evaluate(() => AX.tasks()[0].id)));
 await page.evaluate(() => AX.load(true)); await page.waitForSelector('text=✓✓ Read'); await page.waitForSelector('text=✓✓ Delivered');
 await page.waitForTimeout(300); await snap('06b-read-receipts'); ok('WhatsApp ticks: Delivered / Read');
-await page.goto(D.url + '/#/auraxperts'); await page.click('[data-vs-set="auraxperts.tab"][data-val=inbox]');
+await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=inbox]');
 await page.waitForSelector('.ax-in.unread >> text=share the documents by Friday');
-assert.ok(await page.locator('#sidenav a[href="#/auraxperts"] .nbadge').count()); await snap('11-inbox'); ok('client reply appears in the Inbox (unread badge in the menu)');
+assert.ok(await page.locator('#sidenav a[href="#/messaging"] .nbadge').count()); await snap('11-inbox'); ok('client reply appears in the Inbox (unread badge in the menu)');
 await page.click('.ax-in [data-act="ax:in-reply"]'); await page.waitForSelector('.modal [name=text]');
 await page.fill('.modal [name=text]', 'Thank you for your prompt response. We look forward to receiving them.');
 await snap('12-reply'); const before = D.W.msgs.length;
@@ -108,7 +108,7 @@ await page.click('.modal [data-save]'); await page.waitForSelector('.ax-in-rep')
 assert.equal(D.W.msgs.length, before + 1); assert.match(D.W.msgs.at(-1).text, /^Dear Mr\. Ali Raza,\n\nThank you for your prompt response/); ok('reply sent from the Inbox (formal)');
 
 // A future task stays pending
-await page.goto(D.url + '/#/auraxperts'); await page.click('[data-vs-set="auraxperts.tab"][data-val=tasks]');
+await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=tasks]');
 await page.click('.page-actions [data-act="ax:task-new"]'); await page.waitForSelector('.modal [name=title]');
 await page.fill('.modal [name=title]', 'Payment reminder — January'); await page.selectOption('.modal [name=tpl]', 'axt_payment');
 await setChk('em', false); await setChk('wa', true);
@@ -117,13 +117,13 @@ await page.selectOption('.modal [data-pg]', 'Customers'); await page.click('.mod
 await page.selectOption('.modal [name=repeat]', 'monthly');
 await page.setInputFiles('.modal [data-fadd]', { name: 'Invoice-January.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test invoice') });
 await page.waitForSelector('.modal .ax-file:not(.up) >> text=Invoice-January.pdf'); await snap('07a-task-form-files');
-await page.click('.modal [data-save]'); await page.waitForURL(/#\/auraxperts\/task\//); await page.waitForSelector('h1 >> text=Pending');
-await page.goto(D.url + '/#/auraxperts'); await page.click('[data-vs-set="auraxperts.tab"][data-val=tasks]'); await page.waitForSelector('.tbl');
+await page.click('.modal [data-save]'); await page.waitForURL(/#\/messaging\/task\//); await page.waitForSelector('h1 >> text=Pending');
+await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=tasks]'); await page.waitForSelector('.tbl');
 await snap('07-scheduler'); assert.equal(D.W.msgs.filter((m) => /Payment/.test(m.text || '')).length, 0);
 assert.ok(await page.locator('.ax-pill.rp >> text=Monthly').count()); assert.ok(await page.locator('.ax-pill.at').count()); ok('future task stays Pending; shows Monthly repeat and attachment');
 
 // Overview + dark mode + phone width
-await page.click('[data-vs-set="auraxperts.tab"][data-val=overview]'); await page.waitForSelector('.ax-conns'); await snap('08-overview');
+await page.click('[data-vs-set="messaging.tab"][data-val=overview]'); await page.waitForSelector('.ax-conns'); await snap('08-overview');
 await page.click('[data-act=theme]'); await page.waitForTimeout(200); await snap('09-overview-dark'); await page.click('[data-act=theme]');
 await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); await snap('10-mobile');
@@ -131,5 +131,5 @@ assert.ok(overflow <= 1, 'no horizontal scroll on phones: ' + overflow); ok('wor
 
 // Viewer role: no create buttons
 assert.deepEqual(errors, []); ok('no browser errors');
-console.log(`\nAll ${n} AuraXperts browser checks passed.`);
+console.log(`\nAll ${n} Messaging browser checks passed.`);
 await browser.close(); D.close(); process.exit(0);

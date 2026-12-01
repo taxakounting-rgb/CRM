@@ -23,8 +23,8 @@ Notes
   * Company password cannot be recovered (stored only as a one-way hash). Keep it safe.
   * Opened as a local file (not hosted) the app shows "Server not connected".
 
-AuraXperts module (scheduled WhatsApp + e-mail)
-  Menu > AuraXperts. Each company links its OWN WhatsApp and e-mail, adds contacts, and creates
+Messaging module (scheduled WhatsApp + e-mail)
+  Menu > Messaging. Each company links its OWN WhatsApp and e-mail, adds contacts, and creates
   tasks (message + contacts + date/time). At that time the server sends every contact their own
   personalised message, one by one: a formal WhatsApp text and a professional branded e-mail.
   Every task and every contact shows Pending / Sent / Failed / Skipped, and Completed at the end.
@@ -36,7 +36,7 @@ AuraXperts module (scheduled WhatsApp + e-mail)
      free plan allows only daily cron jobs. On Vercel Pro you can change it to "*/5 * * * *".)
   Without step 2, due tasks are still sent while any CRM window is open (it checks every 15 s).
 
-  WhatsApp options (AuraXperts > Connections):
+  WhatsApp options (Messaging > Connections):
     UltraMsg or Green-API : link your normal WhatsApp by scanning a QR code; free text to anyone.
     Meta Cloud API        : official. Free text only to people who messaged you in the last 24 h;
                             for everyone else create an approved Message Template.
@@ -45,7 +45,7 @@ AuraXperts module (scheduled WhatsApp + e-mail)
     to receive them can get a WhatsApp number banned.
   E-mail: any SMTP account. Gmail needs 2-Step Verification + an App Password.
 
-  More (AuraXperts):
+  More (Messaging):
     Attachments  : up to 5 files (3 MB each) per task. E-mail: attached. WhatsApp: sent after the
                    message from a private signed link of your app.
     Repeat       : daily / weekly / monthly / every 3 months / yearly, optional "until" date. The next
@@ -60,7 +60,7 @@ AuraXperts module (scheduled WhatsApp + e-mail)
 
 Develop / test
   node scripts/build.mjs        bundle src/ -> dist/
-  node scripts/ax-test.mjs      AuraXperts API tests (fake database, fake SMTP, fake WhatsApp)
+  node scripts/ax-test.mjs      Messaging API tests (fake database, fake SMTP, fake WhatsApp)
   node scripts/ax-test2.mjs     attachments, repeat, receipts, inbox (webhooks + fake IMAP), replies
   node scripts/dev-server.mjs   local server with fake database / SMTP / WhatsApp gateway
-  node scripts/ax-e2e.mjs [dir] AuraXperts browser test (needs playwright), optional screenshots
+  node scripts/ax-e2e.mjs [dir] Messaging browser test (needs playwright), optional screenshots

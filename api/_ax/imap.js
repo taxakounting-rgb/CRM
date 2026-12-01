@@ -1,5 +1,5 @@
 // Minimal IMAP client + MIME parser (no npm dependencies) to read replies from the company's mailbox.
-// Only new messages from known contacts are copied into the AuraXperts inbox; nothing is changed in the mailbox
+// Only new messages from known contacts are copied into the Messaging inbox; nothing is changed in the mailbox
 // (BODY.PEEK keeps messages unread).
 import net from 'node:net';
 import tls from 'node:tls';

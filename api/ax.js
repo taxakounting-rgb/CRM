@@ -1,4 +1,4 @@
-// AuraXperts API (Vercel function): contacts, scheduled message tasks, WhatsApp / e-mail connections.
+// Messaging API (Vercel function): contacts, scheduled message tasks, WhatsApp / e-mail connections.
 // Authorised with the same company token as /api/sync. Data is private to each company workspace.
 import { randomUUID } from 'node:crypto';
 import { configured, verify, redis, getJ, setJ, enc, K, allTasks, getTask, putTask, LIVE, sig } from './_ax/core.js';
@@ -248,7 +248,7 @@ export default async function handler(req, res) {
       case 'test_email': {
         const cfg = await loadCfg(ws); if (!emailReady(cfg.email)) return bad(res, 'Save the e-mail settings first');
         const to = str(b.to, 160); if (!validEmail(to)) return bad(res, 'Enter a valid e-mail address to send the test to');
-        const task = { title: 'Test message', subject: 'Test e-mail from {company}', body: 'This is a test message from the AuraXperts module of your CRM.\n\nIf you can read this, your e-mail connection is working correctly and scheduled e-mails will be delivered from this address.', formal: true };
+        const task = { title: 'Test message', subject: 'Test e-mail from {company}', body: 'This is a test message from your CRM.\n\nIf you can read this, your e-mail connection is working correctly and scheduled e-mails will be delivered from this address.', formal: true };
         const m = composeEmail(task, { name: str(b.name, 80) || 'Team', email: to }, cfg);
         const s = new Smtp(cfg.email);
         try { await s.open(); await s.send({ from: cfg.email.fromEmail, fromName: cfg.email.fromName || (cfg.brand || {}).name, to, replyTo: cfg.email.replyTo, subject: m.subject, text: m.text, html: m.html }); }
@@ -263,7 +263,7 @@ export default async function handler(req, res) {
       case 'test_wa': {
         const cfg = await loadCfg(ws); if (!waReady(cfg.wa)) return bad(res, 'Save the WhatsApp settings first');
         const to = normPhone(b.to, (cfg.brand || {}).dialCode); if (to.length < 8) return bad(res, 'Enter a valid WhatsApp number with country code');
-        const task = { title: 'Test message', body: 'This is a test message from the AuraXperts module of your CRM. Your WhatsApp connection is working correctly.', formal: true };
+        const task = { title: 'Test message', body: 'This is a test message from your CRM. Your WhatsApp connection is working correctly.', formal: true };
         const c = { name: str(b.name, 80) || 'Team', phone: to };
         const r = await sendWhatsApp(cfg.wa, to, composeWhatsApp(task, c, cfg), { name: c.name, task: task.title });
         return res.json({ ok: true, id: r.id });

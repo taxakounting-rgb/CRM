@@ -44,18 +44,18 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Accounts: Cash in Hand & banks (latest)
 - `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
 
-## AuraXperts: scheduled WhatsApp + e-mail (latest)
-- UI `src/js/25-auraxperts.js` (+ `src/css/10-auraxperts.css`), module/permission key `auraxperts`, route `#/auraxperts` (tabs Overview, Scheduler, Contacts, Templates, Connections; task page `#/auraxperts/task/<id>`). Message templates live in `settings.axTemplates` (defaults `AX_TEMPLATES`).
+## Messaging: scheduled WhatsApp + e-mail (latest)
+- UI `src/js/25-messaging.js` (+ `src/css/10-messaging.css`), module/permission key `messaging`, route `#/messaging` (tabs Overview, Scheduler, Contacts, Templates, Connections; task page `#/messaging/task/<id>`). Message templates live in `settings.axTemplates` (defaults `AX_TEMPLATES`).
 - Contacts, tasks and connection settings are NOT in the synced CRM state: they live on the server via `api/ax.js` (same company token), so the sender can update statuses while nobody has the CRM open without causing sync conflicts. Keys: `crm:ax:cfg:<ws>` (secrets AES-GCM encrypted, never returned), `crm:ax:contacts:<ws>`, hash `crm:ax:tasks:<ws>`, set `crm:ax:active`, lock `crm:ax:lock:<ws>`.
 - Sender: `api/_ax/engine.js` (one company at a time under a lock, one message at a time with `gapSec` pause, marks `sending` before each send so a crash never double-sends). Runs from `api/ax-cron.js` (CRON_SECRET; Vercel Cron or cron-job.org) and from any open CRM window (`AX.beat`, every 15 s, only when a task is due).
 - WhatsApp providers in `api/_ax/whatsapp.js` (meta / ultramsg / greenapi / custom). E-mail: dependency-free SMTP client `api/_ax/smtp.js` (ssl / starttls / none). Formal text + branded HTML e-mail in `api/_ax/compose.js` (greeting "Dear {salutation} {name},", closing line, sign-off, signature; brand comes from the company profile).
 - Task status: draft, scheduled (shown as Pending), running, completed, cancelled. Delivery status per contact and channel: pending, sending, sent, failed, skipped. Started tasks cannot be edited (duplicate instead).
-- Look: AuraXperts logo (`src/assets/auraxperts-logo.png` + generated `auraxperts-logo-light.png` for dark mode) in the module header (`axHead`). `body.ax-theme` (toggled by `axThemeSync` on every chrome render) gives the module pages and their dialogs the logo's violet theme (`--brand #5b34d6`, `--ax-grad` navy→violet); the rest of the CRM keeps the company theme. Messages/e-mails stay branded with the client company, not AuraXperts.
+- The module has no brand of its own: plain `pageHead('Messaging', ...)` and the company's own theme/logo/name, like every other module (universal CRM). Old route `#/auraxperts` redirects; the old role permission key `auraxperts` is migrated to `messaging` in `Seed.ensure`.
 - Build inlines `url(asset:<file>)` in CSS from `src/assets` as data URIs (single-file app).
 - Background refreshes skip re-rendering while a Connections form has unsaved typing (`AX.dirty`).
 - Tests: `node scripts/ax-test.mjs` (API, fakes in `scripts/fake-services.mjs`), `node scripts/ax-e2e.mjs [shotsDir]` (browser).
 
-## AuraXperts v2: attachments, repeat, inbox, receipts (latest)
+## Messaging v2: attachments, repeat, inbox, receipts (latest)
 - Public endpoint `api/ax-hook.js` (HMAC-signed links via `sig()` in `_ax/core.js`): `?w&k` WhatsApp webhook (UltraMsg / Green-API / Meta incl. GET verification / custom; `parseHook`), `?a=f` attachment download, `?a=o` e-mail open pixel. Public base URL = `cfg.baseUrl` (pushed by the browser from `location.origin`).
 - Attachments: `file_upload` -> `crm:ax:file:<ws>:<id>` (base64, max 3 MB, 5 per task); e-mail multipart/mixed; WhatsApp `sendWhatsAppFile` (link). Files deleted only when no task references them.
 - Repeat: `task.repeat {every, until, count, anchorDay}`; engine `spawnNext` creates the next round (new code, `seriesId`, `occurrence`, `prevId`/`nextId`) after a round completes; `nextRun` clamps to month end.
