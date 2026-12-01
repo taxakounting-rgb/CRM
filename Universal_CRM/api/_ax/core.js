@@ -55,6 +55,7 @@ export const K = {
   unread: (ws) => 'crm:ax:unread:' + ws,       // unread replies counter
   imap: (ws) => 'crm:ax:imap:' + ws,           // {uidValidity, last, at}
   cancel: (ws, id) => `crm:ax:cancel:${ws}:${id}`, // cancel request for a task that is being sent right now
+  hooklog: (ws) => 'crm:ax:hooklog:' + ws,     // last webhook calls (for the "Last webhook received" check)
   mailbox: 'crm:ax:mailbox',                   // set of workspaces with reply-inbox (IMAP) switched on
   cfg: (ws) => 'crm:ax:cfg:' + ws,          // connection settings (secrets encrypted)
   contacts: (ws) => 'crm:ax:contacts:' + ws, // [contact]

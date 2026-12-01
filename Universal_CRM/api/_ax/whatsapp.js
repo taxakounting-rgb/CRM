@@ -14,7 +14,7 @@ export function normPhone(p, dial) {
   d = d.replace(/\D/g, '');
   if (d.startsWith('00')) return d.slice(2);
   const cc = String(dial || '').replace(/\D/g, '');
-  if (d.startsWith('0') && cc) return cc + d.replace(/^0+/, '');
+  if (d.startsWith('0') && /^\d{1,4}$/.test(cc)) return cc + d.replace(/^0+/, ''); // a full phone number typed as "country code" is ignored
   return d;
 }
 
@@ -54,13 +54,18 @@ export async function sendWhatsApp(wa, to, text, vars = {}) {
   }
   if (p === 'ultramsg') {
     if (!wa.instanceId || !wa.token) fail('UltraMsg is not fully configured');
+    await ultraCheckNumber(wa, to);
     return ultra(wa, 'chat', { to: '+' + to, body: text });
   }
   if (p === 'greenapi') {
     if (!wa.instanceId || !wa.token) fail('Green-API is not fully configured');
     return green(wa, 'sendMessage', { chatId: to + '@c.us', message: text });
   }
-  if (p === 'evolution') { const j = await evo(wa, 'POST', `/message/sendText/${encodeURIComponent(wa.instanceId)}`, { number: to, text }); return { id: (j.key && j.key.id) || j.id || '' }; }
+  if (p === 'evolution') {
+    await evoCheckNumber(wa, to);
+    const j = await evo(wa, 'POST', `/message/sendText/${encodeURIComponent(wa.instanceId)}`, { number: to, text });
+    return { id: (j.key && j.key.id) || j.id || '' };
+  }
   if (p === 'custom') return custom(wa, wa.bodyTemplate || '{"phone":"{phone}","message":"{message}"}', { phone: to, message: text, name: vars.name || '' });
   fail('WhatsApp is not connected. Open Messaging › Connections.');
 }
@@ -82,6 +87,13 @@ export async function sendWhatsAppFile(wa, to, file, caption = '') {
   fail('WhatsApp is not connected.');
 }
 
+/* UltraMsg: is this number on WhatsApp? A wrong number then fails clearly instead of showing "Sent". */
+async function ultraCheckNumber(wa, to) {
+  let j;
+  try { const r = await fetch(`https://api.ultramsg.com/${encodeURIComponent(wa.instanceId)}/contacts/check?` + new URLSearchParams({ token: wa.token, chatId: to + '@c.us', nocache: '' }).toString()); if (!r.ok) return; j = await readJson(r); }
+  catch { return; } // check not available: just send
+  if (j && String(j.status).toLowerCase() === 'invalid') fail(`+${to} is not on WhatsApp. Check the number and its country code.`);
+}
 async function ultra(wa, kind, fields) {
   const r = await fetch(`https://api.ultramsg.com/${encodeURIComponent(wa.instanceId)}/messages/${kind}`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -126,6 +138,16 @@ async function evo(wa, method, path, body) {
   const j = await readJson(r);
   if (!r.ok) { const e = new Error('Evolution API: ' + evoErr(j, r.status)); e.status = r.status; throw e; }
   return j;
+}
+/* Ask the server whether the number has WhatsApp, so a wrong number fails clearly instead of showing "Sent". */
+export async function evoCheckNumber(wa, to) {
+  let j;
+  try { j = await evo(wa, 'POST', `/chat/whatsappNumbers/${encodeURIComponent(wa.instanceId)}`, { numbers: [to] }); }
+  catch (e) { if (e.status) return null; throw e; } // older servers without this check: just send
+  const list = Array.isArray(j) ? j : (j && (j.numbers || j.data)) || [];
+  const hit = list.find((x) => String(x.number || x.jid || '').replace(/\D/g, '').endsWith(to.slice(-9))) || list[0];
+  if (hit && hit.exists === false) fail(`+${to} is not on WhatsApp. Check the number and its country code.`);
+  return hit || null;
 }
 /* Connection state: 'open' (connected), 'connecting', 'close', or 'missing' (instance not created yet). */
 export async function evoState(wa) {

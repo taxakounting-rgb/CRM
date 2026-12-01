@@ -175,7 +175,7 @@ export async function processWorkspace(ws, { budgetMs = 45000, onlyTaskId = '' }
             if (ch === 'wa') {
               const to = normPhone(r.phone, dial);
               const res = await sendWhatsApp(cfg.wa, to, composeWhatsApp(task, r, cfg), varsFor(r, task, cfg));
-              Object.assign(d, { s: 'sent', id: res.id || '', err: '', via: res.via || '' });
+              Object.assign(d, { s: 'sent', id: res.id || '', err: '', via: res.via || '', to });
               if (res.id) await redis('HSET', K.msg(ws), res.id, `${task.id}|${r.cid}|wa`);
               const fileErrs = [];
               for (const f of files) {

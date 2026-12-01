@@ -42,7 +42,7 @@ const Tpl = {
 };
 
 const Contact = {
-  waNumber(m) { const d = String(m || '').replace(/\D/g, ''); if (!d) return ''; const dial = String(((Store.s.settings.company || {}).dialCode) || '').replace(/\D/g, ''); if (String(m).trim().startsWith('+')) return d; if (d.startsWith('00')) return d.slice(2); if (d.startsWith('0') && dial) return dial + d.slice(1); return d; },
+  waNumber(m) { const d = String(m || '').replace(/\D/g, ''); if (!d) return ''; const dial = String(((Store.s.settings.company || {}).dialCode) || '').replace(/\D/g, ''); if (String(m).trim().startsWith('+')) return d; if (d.startsWith('00')) return d.slice(2); if (d.startsWith('0') && /^\d{1,4}$/.test(dial)) return dial + d.slice(1); return d; },
   /* Opens a composer that fills a template and launches wa.me or mailto. */
   compose(channel, client, task) {
     const tpls = (Store.s.settings.templates || []).filter((t) => t.channel === channel);

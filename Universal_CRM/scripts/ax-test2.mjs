@@ -88,10 +88,13 @@ await call(hook, { object: 'whatsapp_business_account', entry: [{ changes: [{ va
 let ib = await A({ action: 'inbox' }); assert.equal(ib.items.length, 2); assert.equal(ib.unread, 2);
 const aliMsg = ib.items.find((x) => x.from === '923001234567'); assert.equal(aliMsg.contactId, ali.id); assert.equal(ib.items.find((x) => x.from === '971501234567').media, 'image');
 assert.equal((await A({ action: 'get' })).unread, 2); ok('WhatsApp replies land in the inbox, linked to the contact (duplicates ignored)');
+const hl = (await A({ action: 'get' })).hookLog; assert.equal(hl[0].kind, 'Meta'); assert.equal(hl[1].kind, 'UltraMsg'); assert.equal(hl[1].added, 0); assert.equal(hl[2].added, 1);
+await call(hook, 'event_type=message_received&data=' + encodeURIComponent(JSON.stringify({ id: 'in-f', from: '447700900123@c.us', body: 'form body', type: 'chat' })), { url: hookQ });
+assert.equal((await A({ action: 'get' })).hookLog[0].added, 1); assert.equal((await A({ action: 'unread' })).unread, 3); ok('webhook log (provider, new replies) + form-encoded bodies + unread check');
 const before = W.msgs.length;
 const rep = await A({ action: 'send_reply', inboxId: aliMsg.id, ch: 'wa', text: 'Thank you, Mr. Ali. We will look out for them.', by: 'Sara' });
 assert.equal(rep.ok, true); assert.equal(W.msgs.length, before + 1); assert.equal(W.msgs.at(-1).text, 'Thank you, Mr. Ali. We will look out for them.');
-ib = await A({ action: 'inbox' }); assert.equal(ib.items.find((x) => x.id === aliMsg.id).replies.length, 1); assert.equal(ib.unread, 1); ok('reply on WhatsApp from the inbox');
+ib = await A({ action: 'inbox' }); assert.equal(ib.items.find((x) => x.id === aliMsg.id).replies.length, 1); assert.equal(ib.unread, 2); ok('reply on WhatsApp from the inbox');
 await A({ action: 'inbox_read', all: true }); assert.equal((await A({ action: 'inbox' })).unread, 0); ok('mark all as read');
 
 /* ---------- E-mail replies via IMAP ---------- */

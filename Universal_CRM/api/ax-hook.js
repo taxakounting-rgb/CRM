@@ -3,7 +3,7 @@
 //                                     (UltraMsg, Green-API, Meta Cloud API, or a custom gateway)
 //   GET  ?a=f&w&id&k                  attachment download (WhatsApp providers fetch files from here)
 //   GET  ?a=o&w&t&c&k                 e-mail open pixel ("Opened" status)
-import { configured, redis, getJ, K, sigOk } from './_ax/core.js';
+import { configured, redis, getJ, setJ, K, sigOk } from './_ax/core.js';
 import { recordStatus, addInbound, loadCfg } from './_ax/engine.js';
 
 export const config = { maxDuration: 30 };
@@ -73,6 +73,20 @@ export function parseHook(b) {
   return out;
 }
 
+/* Accept JSON, a JSON string, or form-encoded bodies (some gateways post form fields with JSON inside). */
+function readBody(raw) {
+  let b = raw;
+  if (Buffer.isBuffer(b)) b = b.toString('utf8');
+  if (typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch { b = Object.fromEntries(new URLSearchParams(b)); } }
+  if (b && typeof b.data === 'string' && /^[[{]/.test(b.data.trim())) { try { b.data = JSON.parse(b.data); } catch { /* keep */ } }
+  return b || {};
+}
+function kindOf(b) { return b.object ? 'Meta' : b.typeWebhook ? 'Green-API' : b.event_type ? 'UltraMsg' : (typeof b.event === 'string' && b.data !== undefined) ? 'Evolution API' : (b.type ? 'Custom' : 'Unknown format'); }
+async function logHook(ws, e) {
+  const log = (await getJ(K.hooklog(ws))) || [];
+  log.unshift(Object.assign({ at: new Date().toISOString() }, e)); await setJ(K.hooklog(ws), log.slice(0, 15));
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!configured()) return send(res, 503, { error: 'Cloud storage is not configured on the server.' });
@@ -95,17 +109,20 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true, info: 'Webhook is ready.' });
     }
     if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
-    let b = req.body; if (typeof b === 'string') { try { b = JSON.parse(b || '{}'); } catch { b = {}; } }
+    const b = readBody(req.body);
+    if (b && b.type === 'ping') { await logHook(ws, { kind: 'test', statuses: 0, matched: 0, messages: 0, added: 0, sample: '' }); return send(res, 200, { ok: true, pong: true }); }
     const p = parseHook(b);
+    let matched = 0, added = 0;
     for (const s of p.statuses) {
       if (!s.id || !s.s) continue;
       const ref = await redis('HGET', K.msg(ws), String(s.id)); if (!ref) continue;
-      await recordStatus(ws, ref, { s: s.s, at: new Date().toISOString(), err: s.err || '' });
+      matched++; await recordStatus(ws, ref, { s: s.s, at: new Date().toISOString(), err: s.err || '' });
     }
     if (p.messages.length) {
       const contacts = (await getJ(K.contacts(ws))) || []; const cfg = await loadCfg(ws);
-      for (const m of p.messages) if (m.from) await addInbound(ws, Object.assign({ ch: 'wa' }, m), contacts, (cfg.brand || {}).dialCode);
+      for (const m of p.messages) if (m.from && (await addInbound(ws, Object.assign({ ch: 'wa' }, m), contacts, (cfg.brand || {}).dialCode))) added++;
     }
+    await logHook(ws, { kind: kindOf(b), statuses: p.statuses.length, matched, messages: p.messages.length, added, sample: JSON.stringify(b).slice(0, 600) });
     return send(res, 200, { ok: true, statuses: p.statuses.length, messages: p.messages.length });
   } catch (e) { return send(res, 500, { error: String(e.message || e).slice(0, 200) }); }
 }

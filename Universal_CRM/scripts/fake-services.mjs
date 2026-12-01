@@ -102,6 +102,7 @@ export function startFakeEvolution({ apikey = 'evo-key' } = {}) {
     if (u === '/instance/create' && req.method === 'POST') { if (inst[body.instanceName]) return j(403, { response: { message: ['This name is already in use.'] } }); inst[body.instanceName] = { state: 'connecting' }; return j(201, { instance: { instanceName: body.instanceName, status: 'created' }, hash: 'inst-token', qrcode: { base64: QR, code: '2@abc' } }); }
     if ((m = u.match(/^\/instance\/connect\/(.+)$/))) { if (!inst[m[1]]) return j(404, { response: { message: ['not found'] } }); return inst[m[1]].state === 'open' ? j(200, { instance: { instanceName: m[1], state: 'open' } }) : j(200, { pairingCode: 'WZYEH1YY', code: '2@abc', base64: QR, count: 1 }); }
     if ((m = u.match(/^\/webhook\/set\/(.+)$/))) { if (!body.webhook) return j(400, { response: { message: ['webhook is required'] } }); inst[m[1]].webhook = body.webhook; return j(201, { webhook: body.webhook }); }
+    if ((m = u.match(/^\/chat\/whatsappNumbers\/(.+)$/))) return j(200, (body.numbers || []).map((x) => ({ exists: /^(92|44|971)\d{8,}$/.test(x), jid: x + '@s.whatsapp.net', number: x })));
     if ((m = u.match(/^\/message\/(sendText|sendMedia)\/(.+)$/))) {
       if (!inst[m[2]] || inst[m[2]].state !== 'open') return j(400, { status: 400, error: 'Bad Request', response: { message: ['Connection Closed'] } });
       const id = 'BAE5' + String(++n).padStart(4, '0'); sent.push(Object.assign({ kind: m[1], id }, body));

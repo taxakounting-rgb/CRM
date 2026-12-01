@@ -107,6 +107,17 @@ await snap('12-reply'); const before = D.W.msgs.length;
 await page.click('.modal [data-save]'); await page.waitForSelector('.ax-in-rep');
 assert.equal(D.W.msgs.length, before + 1); assert.match(D.W.msgs.at(-1).text, /^Dear Mr\. Ali Raza,\n\nThank you for your prompt response/); ok('reply sent from the Inbox (formal)');
 
+// Webhook health + notification for a new reply
+await page.evaluate(() => { AX.unreadAt = 0; return AX.checkUnread(); });
+await post({ event_type: 'message_received', data: { id: 'r2', from: '447700900123@c.us', body: 'Please call me tomorrow.', type: 'chat', pushname: 'Hina' } });
+await page.evaluate(() => { AX.unreadAt = 0; return AX.checkUnread(); });
+await page.waitForSelector('.toast >> text=New WhatsApp reply from Hina Shah');
+assert.ok(await page.evaluate(() => Store.s.notifications.some((n) => n.type === 'reply' && /Hina/.test(n.title)))); ok('new reply: toast + bell notification');
+await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=connections]');
+await page.evaluate(() => AX.load(true)); await page.waitForSelector('.ax-hookst >> text=from UltraMsg');
+await page.click('[data-act="ax:hook-test"]'); await page.waitForSelector('text=The webhook link works from the internet'); await snap('13b-webhook-check'); await page.click('.modal [data-close] >> nth=-1');
+ok('Connections shows the last webhook; "Check webhook" confirms the link is reachable');
+
 // A future task stays pending
 await page.goto(D.url + '/#/messaging'); await page.click('[data-vs-set="messaging.tab"][data-val=tasks]');
 await page.click('.page-actions [data-act="ax:task-new"]'); await page.waitForSelector('.modal [name=title]');

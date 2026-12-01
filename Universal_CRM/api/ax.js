@@ -49,12 +49,12 @@ export default async function handler(req, res) {
     switch (b.action) {
       case 'get': {
         await foldStatuses(ws).catch(() => 0); // move delivery / read receipts into the tasks when the sender is idle
-        const [cfg, contacts, tasks, dflat, unread, imap] = await Promise.all([getJ(K.cfg(ws)), getJ(K.contacts(ws)), allTasks(ws), redis('HGETALL', K.dstat(ws)), redis('GET', K.unread(ws)), getJ(K.imap(ws))]);
+        const [cfg, contacts, tasks, dflat, unread, imap, hooklog] = await Promise.all([getJ(K.cfg(ws)), getJ(K.contacts(ws)), allTasks(ws), redis('HGETALL', K.dstat(ws)), redis('GET', K.unread(ws)), getJ(K.imap(ws)), getJ(K.hooklog(ws))]);
         const byId = new Map(tasks.map((t) => [t.id, t]));
         for (let i = 0; i < (dflat || []).length; i += 2) { const [t, c, ch] = dflat[i].split('|'); const task = byId.get(t); if (task && applyStatus(task, c, ch, JSON.parse(dflat[i + 1]))) summarize(task); }
         tasks.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
         tasks.forEach((t) => (t.attachments || []).forEach((a) => { a.link = `/api/ax-hook?a=f&w=${ws}&id=${a.id}&k=${sig('f', ws, a.id)}`; }));
-        return res.json({ cfg: publicCfg(cfg), contacts: contacts || [], tasks, now: Date.now(), cron: !!process.env.CRON_SECRET, unread: Math.max(0, Number(unread) || 0), hook: { w: ws, k: sig('h', ws) }, imap: imap ? { at: imap.at || 0, err: imap.err || '', ready: !!imap.last } : null });
+        return res.json({ cfg: publicCfg(cfg), contacts: contacts || [], tasks, now: Date.now(), cron: !!process.env.CRON_SECRET, unread: Math.max(0, Number(unread) || 0), hook: { w: ws, k: sig('h', ws) }, imap: imap ? { at: imap.at || 0, err: imap.err || '', ready: !!imap.last } : null, hookLog: (hooklog || []).slice(0, 5) });
       }
 
       /* ---------- Contacts ---------- */
@@ -217,7 +217,7 @@ export default async function handler(req, res) {
       case 'cfg_save': {
         const cur = (await getJ(K.cfg(ws))) || {}; const n = b.cfg || {};
         const out = Object.assign({}, cur);
-        if (n.brand) out.brand = { name: str(n.brand.name, 120), tagline: str(n.brand.tagline, 120), phone: str(n.brand.phone, 40), email: str(n.brand.email, 160), website: str(n.brand.website, 160), address: str(n.brand.address, 300), color: /^#[0-9a-f]{6}$/i.test(n.brand.color || '') ? n.brand.color : '#1d4ed8', dialCode: str(n.brand.dialCode, 5).replace(/\D/g, '') };
+        if (n.brand) out.brand = { name: str(n.brand.name, 120), tagline: str(n.brand.tagline, 120), phone: str(n.brand.phone, 40), email: str(n.brand.email, 160), website: str(n.brand.website, 160), address: str(n.brand.address, 300), color: /^#[0-9a-f]{6}$/i.test(n.brand.color || '') ? n.brand.color : '#1d4ed8', dialCode: /^\d{1,4}$/.test(String(n.brand.dialCode || '').replace(/\D/g, '')) ? String(n.brand.dialCode).replace(/\D/g, '') : '' };
         if (n.signature) out.signature = { name: str(n.signature.name, 80), title: str(n.signature.title, 80), signOff: str(n.signature.signOff, 60) || 'Kind regards,', closing: n.signature.closing === undefined ? DEFAULT_CLOSING : str(n.signature.closing, 300) };
         if (n.tz !== undefined) out.tz = str(n.tz, 60);
         if (n.gapSec !== undefined) out.gapSec = Math.min(60, Math.max(1, Number(n.gapSec) || 3));
@@ -261,6 +261,15 @@ export default async function handler(req, res) {
         try { await c.open(); const box = await c.select('INBOX'); return res.json({ ok: true, uidNext: box.uidNext || 0 }); } finally { await c.close(); }
       }
       /* Evolution API: QR code, status and webhook, all from the CRM */
+      case 'unread': return res.json({ unread: Math.max(0, Number(await redis('GET', K.unread(ws))) || 0) });
+      case 'hook_test': { // call our own public webhook link from the server, like WhatsApp providers do
+        const cfg = await loadCfg(ws); if (!baseUrl(cfg)) return bad(res, 'Open the CRM from its web address once, then try again');
+        const url = hookUrl(cfg, ws); let status = 0, text = '';
+        try { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'ping' }), signal: AbortSignal.timeout(12000) }); status = r.status; text = (await r.text()).slice(0, 2000); }
+        catch (e) { return res.json({ ok: false, reason: 'unreachable', detail: String(e.message || e).slice(0, 200), url: url.replace(/k=[^&]+/, 'k=…') }); }
+        const protectedByVercel = (status === 401 || status === 403) && /vercel|authentication required|sso/i.test(text);
+        return res.json({ ok: status === 200 && /pong/.test(text), status, reason: protectedByVercel ? 'vercel_protection' : status === 200 ? 'ok' : 'http_' + status, detail: text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200) });
+      }
       case 'wa_connect': case 'wa_state': case 'wa_hook': {
         const cfg = await loadCfg(ws); if (cfg.wa.provider !== 'evolution') return bad(res, 'Only for Evolution API');
         if (!waReady(cfg.wa)) return bad(res, 'Save the server address, instance name and API key first');

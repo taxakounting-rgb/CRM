@@ -482,6 +482,8 @@ input[type=color]{height:38px;min-width:56px;padding:3px;cursor:pointer}
 .ax-attach{align-self:flex-start;width:auto}
 .grid-form>.chk.full{margin-bottom:10px}
 .ax-qr{text-align:center}.ax-qr-img{display:grid;place-items:center;min-height:260px;margin:10px auto;padding:10px;background:#fff;border-radius:12px;max-width:290px}.ax-qr-img img{width:100%;max-width:270px;height:auto;image-rendering:pixelated}
+.ax-hookst{display:flex;gap:8px;align-items:flex-start;padding:9px 12px;border-radius:10px;background:var(--amber-bg);color:var(--amber);font-size:12.5px;margin-bottom:10px}.ax-hookst.ok{background:var(--green-bg);color:var(--green)}.ax-hookst .ic{flex:none;margin-top:1px}
+.ax-hookraw pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;background:var(--surface2);padding:8px;border-radius:8px;font-size:11.5px}
 
 </style>
 </head>
@@ -1884,7 +1886,7 @@ const Tpl = {
 };
 
 const Contact = {
-  waNumber(m) { const d = String(m || '').replace(/\D/g, ''); if (!d) return ''; const dial = String(((Store.s.settings.company || {}).dialCode) || '').replace(/\D/g, ''); if (String(m).trim().startsWith('+')) return d; if (d.startsWith('00')) return d.slice(2); if (d.startsWith('0') && dial) return dial + d.slice(1); return d; },
+  waNumber(m) { const d = String(m || '').replace(/\D/g, ''); if (!d) return ''; const dial = String(((Store.s.settings.company || {}).dialCode) || '').replace(/\D/g, ''); if (String(m).trim().startsWith('+')) return d; if (d.startsWith('00')) return d.slice(2); if (d.startsWith('0') && /^\d{1,4}$/.test(dial)) return dial + d.slice(1); return d; },
   /* Opens a composer that fills a template and launches wa.me or mailto. */
   compose(channel, client, task) {
     const tpls = (Store.s.settings.templates || []).filter((t) => t.channel === channel);
@@ -4208,7 +4210,7 @@ Views.settings = {
   mount(root) {
     this.mountSnaps(root);
     const co = root.querySelector('[data-company]');
-    if (co) co.onsubmit = (e) => { e.preventDefault(); if (this.ro()) return; const v = Object.fromEntries(new FormData(co)); const cc = CURRENCIES.find((x) => x[0] === v.currency) || CURRENCIES[0]; delete v.currency; const old = clone(Store.s.settings.company); Store.commit((s) => { s.settings.company = Object.assign({}, s.settings.company, v); s.settings.currency = { code: cc[0], symbol: cc[1] }; }); setFavicon(); document.title = Brand.appName(); App.renderChrome(); Auth.audit('edit', 'settings', 'Company profile updated', Auth.diff(old, Store.s.settings.company)); toast('Company profile saved'); };
+    if (co) co.onsubmit = (e) => { e.preventDefault(); if (this.ro()) return; const v = Object.fromEntries(new FormData(co)); if ('dialCode' in v) { v.dialCode = String(v.dialCode || '').replace(/[\s+]/g, ''); if (v.dialCode && !/^\d{1,4}$/.test(v.dialCode)) { toast('Phone country code must be only the country code (1-4 digits), e.g. 92 for Pakistan, 44 for UK, 971 for UAE. Not a full phone number.', 'err', { timeout: 9000 }); const el = co.elements.dialCode; if (el) el.focus(); return; } } const cc = CURRENCIES.find((x) => x[0] === v.currency) || CURRENCIES[0]; delete v.currency; const old = clone(Store.s.settings.company); Store.commit((s) => { s.settings.company = Object.assign({}, s.settings.company, v); s.settings.currency = { code: cc[0], symbol: cc[1] }; }); setFavicon(); document.title = Brand.appName(); App.renderChrome(); Auth.audit('edit', 'settings', 'Company profile updated', Auth.diff(old, Store.s.settings.company)); toast('Company profile saved'); };
     const wl = root.querySelector('[data-wl]');
     if (wl) wl.onsubmit = (e) => { e.preventDefault(); const v = { appName: wl.appName.value.trim(), color: wl.color.value, side: wl.side.value }; Store.commit((s) => { s.settings.whiteLabel = v; }); Auth.audit('edit', 'settings', 'Brand colours updated', { new: v }); Theme.setSkin('brand'); document.title = Brand.appName(); toast('Brand colours saved. The Company brand theme is now active.'); };
     const lg = root.querySelector('[data-logo]');
@@ -4658,6 +4660,7 @@ const Setup = {
       if (W.email && Valid.email(W.email)) errs.email = Valid.email(W.email);
       if (W.phone && Valid.mobile(W.phone)) errs.phone = Valid.mobile(W.phone);
     }
+    if (this.step === 1 && W.dialCode && !/^\+?\d{1,4}$/.test(W.dialCode.trim())) errs.dialCode = 'Only the country code (1-4 digits), e.g. 92 — not a full phone number';
     if (this.step === 3) {
       if (!W.admName.trim()) errs.admName = 'Enter your full name';
       if (!/^[a-z0-9._-]{3,30}$/i.test(W.admUser.trim())) errs.admUser = 'Username: 3-30 letters, numbers, dot, dash or underscore';
@@ -5272,7 +5275,7 @@ const AX = {
     this.loading = true; let changed = false;
     try {
       const d = await this.api('get'); this.err = ''; this.last = Date.now(); this.skew = d.now - Date.now();
-      const sig = JSON.stringify([d.cfg, d.contacts, d.tasks, d.cron]); changed = sig !== this.sig || !this.d; this.sig = sig; this.d = d;
+      const sig = JSON.stringify([d.cfg, d.contacts, d.tasks, d.cron, d.hookLog, d.unread, d.imap]); changed = sig !== this.sig || !this.d; this.sig = sig; this.d = d;
       this.syncBrand(); this.checkEvo();
     } catch (e) { this.err = e.message; if (!quiet) toast(e.message, 'err'); changed = true; }
     this.loading = false;
@@ -5313,7 +5316,7 @@ const AX = {
   /* Brand for messages = CRM company profile; pushed to the server whenever it changes. */
   brand() {
     const c = Brand.company();
-    return { name: c.name || '', phone: c.phone || '', email: c.email || '', website: c.website || '', address: c.address || '', dialCode: String(c.dialCode || '').replace(/\D/g, ''), color: Brand.printColor(), tagline: (this.cfg().brand || {}).tagline || '' };
+    return { name: c.name || '', phone: c.phone || '', email: c.email || '', website: c.website || '', address: c.address || '', dialCode: /^\d{1,4}$/.test(String(c.dialCode || '').replace(/\D/g, '')) ? String(c.dialCode).replace(/\D/g, '') : '', color: Brand.printColor(), tagline: (this.cfg().brand || {}).tagline || '' };
   },
   syncBrand() {
     if (!Auth.user || !Auth.can('messaging', 'edit')) return;
@@ -5339,6 +5342,7 @@ const AX = {
     const onView = Router.cur.name === 'messaging';
     if (first || !this.d || (onView && Date.now() - this.last > 60000) || Date.now() - this.last > 300000) await this.load(true);
     if (onView && vs('messaging').tab === 'inbox' && Date.now() - this.inboxAt > 20000) await this.loadInbox(true);
+    if (Date.now() - (this.unreadAt || 0) > 30000) await this.checkUnread();
     const mailDue = !!(this.cfg().imap && this.cfg().imap.enabled) && Date.now() - this.mailTick > 120000;
     if (this.ticking || (!this.tasks().some((t) => this.isDue(t)) && !mailDue)) return;
     if (mailDue) this.mailTick = Date.now();
@@ -5348,6 +5352,24 @@ const AX = {
     if (onView && vs('messaging').tab === 'inbox') await this.loadInbox(true);
   },
   unread() { return this.inbox ? this.inbox.unread : ((this.d && this.d.unread) || 0); },
+  /* Cheap check every 30 s; on new replies: menu badge, toast, bell and browser notification. */
+  async checkUnread() {
+    this.unreadAt = Date.now();
+    let n; try { n = (await this.api('unread')).unread; } catch (e) { return; }
+    const before = this.lastUnread; this.lastUnread = n;
+    if (this.d) this.d.unread = n; if (this.inbox) this.inbox.unread = n;
+    if (before === undefined || n <= before) { App.renderChrome(); return; }
+    await this.loadInbox(true);
+    const fresh = ((this.inbox && this.inbox.items) || []).filter((x) => !x.read && !(this.notified || (this.notified = new Set())).has(x.id)).slice(0, 3);
+    fresh.forEach((x) => {
+      this.notified.add(x.id);
+      const c = this.contact(x.contactId); const who = c ? c.name : (x.name || x.from);
+      const txt = String(x.text || (x.media ? '[' + x.media + ']' : '')).slice(0, 90);
+      toast(`New ${x.ch === 'wa' ? 'WhatsApp' : 'e-mail'} reply from ${who}: ${txt}`, 'info', { timeout: 8000 });
+      Notify.push(Auth.user.id, 'reply', `New reply from ${who}`, txt, '#/messaging', 'axin:' + x.id);
+    });
+    App.renderChrome();
+  },
   async loadInbox(quiet) {
     if (!this.ready()) return;
     try {
@@ -5669,7 +5691,7 @@ Views.messaging = {
       <div class="grid-31"><div class="card p0"><div class="row-between" style="padding:12px 16px"><h3 style="margin:0">Delivery status per contact</h3><div class="seg">${[['', 'All'], ['pending', 'Pending'], ['sent', 'Sent'], ['failed', 'Failed'], ['skipped', 'Skipped']].map(([v, l]) => html`<button type="button" class="${fs === v ? 'on' : ''}" data-vs-set="axd.f" data-val="${v}">${l}</button>`)}</div></div>
         ${dataTable('ax-del-' + t.id, { rows: shown, empty: html`<p class="muted pad">No contacts in this view.</p>`, cols: [
           { key: 'name', label: 'Contact', render: (r) => html`<b>${[r.salutation, r.name].filter(Boolean).join(' ')}</b>${r.company ? html`<br><small class="muted">${r.company}</small>` : ''}` },
-          ...(t.channels.wa ? [{ key: 'wa', label: 'WhatsApp', sort: false, render: (r) => html`<small class="muted">${r.phone || 'no number'}</small><br>${AX.dBadge(r.log.wa)}` }] : []),
+          ...(t.channels.wa ? [{ key: 'wa', label: 'WhatsApp', sort: false, render: (r) => html`<small class="muted">${r.phone || 'no number'}${r.log.wa && r.log.wa.to ? html` → +${r.log.wa.to}` : ''}</small><br>${AX.dBadge(r.log.wa)}` }] : []),
           ...(t.channels.em ? [{ key: 'em', label: 'E-mail', sort: false, render: (r) => html`<small class="muted">${r.email || 'no e-mail'}</small><br>${AX.dBadge(r.log.em)}` }] : []),
           { key: 'err', label: 'Note', sort: false, render: (r) => html`<small class="late-txt">${[r.log.wa && r.log.wa.err, r.log.em && r.log.em.err].filter(Boolean).join(' · ')}</small>` }
         ] })}</div>
@@ -5748,10 +5770,14 @@ Views.messaging = {
         <form data-ax-wa class="grid-form"><label class="fld full"><span>Provider</span><select name="provider" data-ax-prov ${ro ? raw('disabled') : ''}>${AX_PROVIDERS.map((p) => html`<option value="${p.value}" ${p.value === prov ? raw('selected') : ''}>${p.label}</option>`)}</select></label>
         <div class="full note">${help}</div>${pf}
         ${ro ? '' : html`<div class="full row-acts" style="justify-content:flex-start"><button class="btn primary" type="submit">Save WhatsApp</button>${wa.provider === 'evolution' && prov === 'evolution' && wa.hasToken ? html`<button type="button" class="btn" data-act="ax:evo-qr">${icon('wa')}<span>Connect WhatsApp</span></button>` : ''}${wa.provider ? html`<button type="button" class="btn ghost" data-act="ax:test-wa">Send test message</button>` : ''}</div>`}</form>
-        <p class="muted sm">Numbers starting with 0 get your country code${Brand.company().dialCode ? html` (<b>+${Brand.company().dialCode}</b>)` : ''} from Settings › Company. Keep the gap between messages at 3 seconds or more to protect your number.</p></div>
+        ${String(Brand.company().dialCode || '').replace(/\D/g, '').length > 4 ? html`<div class="note err sm"><b>Wrong phone country code:</b> Settings › Company has <b>${Brand.company().dialCode}</b>. It must be only the country code, e.g. <b>92</b> (Pakistan), 44 (UK), 971 (UAE). Numbers starting with 0 cannot be sent until you fix it. <a href="#/settings/company">Fix it now</a></div>` : ''}${!String(Brand.company().dialCode || '').replace(/\D/g, '') && AX.contacts().some((c) => /^\s*0/.test(c.phone || '')) ? html`<div class="note warn sm">Some contact numbers start with 0, but no country code is set. Add it in <a href="#/settings/company">Settings › Company › Phone country code</a> (e.g. 92), otherwise those messages cannot be delivered.</div>` : ''}<p class="muted sm">Numbers starting with 0 get your country code${/^\d{1,4}$/.test(String(Brand.company().dialCode || '').replace(/\D/g, '')) ? html` (<b>+${String(Brand.company().dialCode).replace(/\D/g, '')}</b>)` : ''} from Settings › Company. Keep the gap between messages at 3 seconds or more to protect your number.</p></div>
       <div class="card"><div class="card-h"><h3>${icon('wa')} Replies &amp; read receipts</h3>${badge('WhatsApp webhook', 'blue')}</div>
         <p class="sm">Paste this link into your WhatsApp provider. Then client replies come into the <b>Inbox</b> and every message shows <b>Delivered</b> and <b>Read</b>.</p>
         <div class="ax-copy"><input class="inp" readonly value="${AX.hookUrl()}" aria-label="Webhook link" data-hook-url><button type="button" class="btn sm" data-act="ax:copy" data-copy="${AX.hookUrl()}">${icon('copy')}<span>Copy</span></button></div>
+        ${(() => { const L = (AX.d.hookLog || []).filter((x) => x.kind !== 'test'); const last = L[0];
+          return html`<div class="ax-hookst ${last ? 'ok' : ''}">${last ? html`${icon('check')} <span><b>Last webhook received ${timeAgo(last.at)}</b> from ${last.kind}${last.messages ? ` · ${last.added || 0} new repl${last.added === 1 ? 'y' : 'ies'}` : ''}${last.statuses ? ` · ${last.matched || 0}/${last.statuses} receipt(s) matched` : ''}${!last.messages && !last.statuses ? ' · nothing usable in it' : ''}</span>` : html`${icon('close')} <span><b>No webhook received yet.</b> Paste the link into your provider, save, then send a WhatsApp to your number from another phone.</span>`}</div>
+          <p class="sm">${btn('Check webhook', 'ax:hook-test', { icon: 'search', cls: 'sm' })} <span class="muted">Tests if your WhatsApp provider can reach this link from the internet.</span></p>
+          ${last && last.sample ? html`<details class="sm ax-hookraw"><summary>Last data received (for support)</summary><pre>${last.sample}</pre></details>` : ''}`; })()}
         ${{
           ultramsg: html`<ol class="sm"><li>UltraMsg dashboard › your instance › <b>Settings</b> › <b>Webhook URL</b>: paste the link.</li><li>Turn on <b>Webhook on Received</b> and <b>Webhook Message Ack</b>, then save.</li></ol>`,
           greenapi: html`<ol class="sm"><li>Green-API console › your instance › <b>Settings</b> › <b>URL for sending notifications</b>: paste the link.</li><li>Turn on <b>Receive notifications about incoming messages</b> and <b>about sent message statuses</b>.</li></ol>`,
@@ -5881,6 +5907,17 @@ act('ax:evo-qr', async () => {
   timer = setTimeout(poll, 3000);
 });
 act('ax:evo-hook', async () => { if (await AX.run('wa_hook', {}, 'Done. Replies and Delivered / Read ticks will now come in.')) Auth.audit('edit', 'messaging', 'WhatsApp webhook set (Evolution API)'); });
+act('ax:hook-test', async () => {
+  toast('Checking the webhook link from the internet…', 'info');
+  let r; try { r = await AX.api('hook_test'); } catch (e) { toast(e.message, 'err', { timeout: 8000 }); return; }
+  const msg = {
+    ok: html`<p><b>✓ The webhook link works from the internet.</b></p><p>If replies still do not appear: in your WhatsApp provider check that the link is saved exactly as copied and that the options for <b>received messages</b> and <b>message status / ack</b> are on. Then send a WhatsApp to your number from another phone and look at "Last webhook received".</p>`,
+    vercel_protection: html`<p><b>✗ Vercel is blocking outside access to your app</b> (Deployment Protection). Your browser works because you are signed in to Vercel, but WhatsApp providers are refused.</p><p><b>Fix:</b> Vercel › your project › <b>Settings › Deployment Protection</b> › <b>Vercel Authentication</b>: set to <b>Disabled</b> (or "Only Preview Deployments") › Save. Open the CRM from its main address (…vercel.app), copy the webhook link again and paste it into your provider.</p>`,
+    unreachable: html`<p><b>✗ The link could not be reached.</b> ${r.detail || ''}</p>`
+  }[r.reason] || html`<p><b>✗ The link answered with an error (${r.status}).</b></p><p class="sm muted">${r.detail || ''}</p>`;
+  Modal.open({ title: 'Webhook check', size: 'md', body: msg, foot: html`<button type="button" class="btn primary" data-close>OK</button>` });
+  AX.load(true);
+});
 act('ax:test-imap', async () => { toast('Connecting…', 'info'); await AX.run('test_imap', {}, 'Reply inbox connection works.'); });
 act('ax:copy', async (a) => { const v = a.dataset.copy || ''; try { await navigator.clipboard.writeText(v); toast('Copied'); } catch (e) { const i = a.parentElement.querySelector('input'); if (i) { i.select(); document.execCommand('copy'); toast('Copied'); } else toast(v, 'info', { timeout: 10000 }); } });
 act('ax:ct-new', () => AX.openContact());
@@ -5904,6 +5941,7 @@ const _axLeave = Cloud.leave;
 Cloud.leave = function () { AX.d = null; clearInterval(AX.timer); return _axLeave.apply(this, arguments); };
 const _axLogout = Auth.logout;
 Auth.logout = function () { AX.d = null; clearInterval(AX.timer); return _axLogout.apply(this, arguments); };
+if (typeof NT_ICON !== 'undefined') NT_ICON.reply = 'wa'; // bell icon for new replies
 
 /* ==========================================================================
    99-boot.js — First-run defaults (generic Master Lists, roles, settings) and

@@ -26,6 +26,7 @@ const Setup = {
       if (W.email && Valid.email(W.email)) errs.email = Valid.email(W.email);
       if (W.phone && Valid.mobile(W.phone)) errs.phone = Valid.mobile(W.phone);
     }
+    if (this.step === 1 && W.dialCode && !/^\+?\d{1,4}$/.test(W.dialCode.trim())) errs.dialCode = 'Only the country code (1-4 digits), e.g. 92 — not a full phone number';
     if (this.step === 3) {
       if (!W.admName.trim()) errs.admName = 'Enter your full name';
       if (!/^[a-z0-9._-]{3,30}$/i.test(W.admUser.trim())) errs.admUser = 'Username: 3-30 letters, numbers, dot, dash or underscore';
