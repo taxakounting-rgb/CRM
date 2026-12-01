@@ -23,26 +23,44 @@ Notes
   * Company password cannot be recovered (stored only as a one-way hash). Keep it safe.
   * Opened as a local file (not hosted) the app shows "Server not connected".
 
+AuraXperts module (scheduled WhatsApp + e-mail)
+  Menu > AuraXperts. Each company links its OWN WhatsApp and e-mail, adds contacts, and creates
+  tasks (message + contacts + date/time). At that time the server sends every contact their own
+  personalised message, one by one: a formal WhatsApp text and a professional branded e-mail.
+  Every task and every contact shows Pending / Sent / Failed / Skipped, and Completed at the end.
+
+  One-time server setup so tasks go out even when nobody has the CRM open:
+  1. Vercel > Settings > Environment Variables > add CRON_SECRET = any long random text. Redeploy.
+  2. Free account at cron-job.org > new job:  https://<your-app>.vercel.app/api/ax-cron?key=<CRON_SECRET>
+     every 5 minutes. (vercel.json also has a once-a-day Vercel Cron as a safety net; the Vercel
+     free plan allows only daily cron jobs. On Vercel Pro you can change it to "*/5 * * * *".)
+  Without step 2, due tasks are still sent while any CRM window is open (it checks every 15 s).
+
+  WhatsApp options (AuraXperts > Connections):
+    UltraMsg or Green-API : link your normal WhatsApp by scanning a QR code; free text to anyone.
+    Meta Cloud API        : official. Free text only to people who messaged you in the last 24 h;
+                            for everyone else create an approved Message Template.
+    Other gateway         : any HTTP/JSON API.
+    Use a gap of 3+ seconds between messages; sending bulk messages to people who did not agree
+    to receive them can get a WhatsApp number banned.
+  E-mail: any SMTP account. Gmail needs 2-Step Verification + an App Password.
+
+  More (AuraXperts):
+    Attachments  : up to 5 files (3 MB each) per task. E-mail: attached. WhatsApp: sent after the
+                   message from a private signed link of your app.
+    Repeat       : daily / weekly / monthly / every 3 months / yearly, optional "until" date. The next
+                   round is created automatically after each round is sent.
+    Inbox        : client replies. WhatsApp: paste the webhook link (Connections > Replies & read
+                   receipts) into UltraMsg / Green-API / Meta. E-mail: Connections > Reply inbox (IMAP,
+                   e.g. imap.gmail.com with the same app password). Reply from the Inbox.
+    Ticks        : WhatsApp Delivered / Read (via the same webhook). E-mail "Opened" (tracking image,
+                   can be switched off; some mail apps block or pre-load images).
+    Meta 24 hours: choose message type "Auto" and an approved template: free text when allowed,
+                   the template automatically when Meta refuses free text.
+
 Develop / test
   node scripts/build.mjs        bundle src/ -> dist/
-  node scripts/cloud-test.mjs   API tests with fake database
-  node scripts/dev-server.mjs   local server, then: python3 scripts/e2e-cloud.py   (needs playwright)
-
-Messaging module (Email + WhatsApp tasks)  -- add-on, lives in src/modules/messaging/
-  What it does: write a task in plain words ("kal 10 baje VIP clients ko payment reminder bhejo"),
-  AI makes a draft (who, what, when), you check it and press Schedule. It is sent on time and
-  shows Completed. Tabs: Assign (AI chat + Pending/Due), All tasks, Calendar.
-  Turn on/off:   Settings > Modules > Turn off / Turn on   (data is kept)
-  Its settings:  Settings > Modules > Messaging > Settings   (or the Settings button on the Messaging page)
-    * AI: Anthropic key + model (or put ANTHROPIC_API_KEY in Vercel). Without a key a simple rule parser is used.
-    * Email: Manual (opens your mail app) or Automatic SMTP. Gmail: "Fill Gmail settings" + a Google App Password.
-    * WhatsApp: Manual (opens wa.me) or Automatic via Meta WhatsApp Cloud API or Twilio.
-    * Keys are saved only on the server (never in the CRM data, never shown again).
-  Automatic sending on time (when the CRM is closed):
-    1. Deploy as above (Upstash + CRM_SECRET). api/messenger.js is deployed with it.
-    2. Copy the "Cron URL" from Messaging Settings.
-    3. cron-job.org (free) > new cron job > that URL > every 1 minute.
-       (Vercel free cron only runs once a day.) While the CRM is open it also sends by itself.
-  Optional Vercel env: ANTHROPIC_API_KEY, MESSENGER_AI_MODEL (default claude-opus-5-5), CRON_SECRET.
-  Remove a module: delete its name from src/modules.json, then node scripts/build.mjs.
-  Change/replace a module: edit or swap the folder src/modules/<name>/ (module.js + module.css), rebuild.
+  node scripts/ax-test.mjs      AuraXperts API tests (fake database, fake SMTP, fake WhatsApp)
+  node scripts/ax-test2.mjs     attachments, repeat, receipts, inbox (webhooks + fake IMAP), replies
+  node scripts/dev-server.mjs   local server with fake database / SMTP / WhatsApp gateway
+  node scripts/ax-e2e.mjs [dir] AuraXperts browser test (needs playwright), optional screenshots

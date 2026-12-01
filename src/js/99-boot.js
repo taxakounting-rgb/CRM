@@ -31,7 +31,7 @@ const Seed = {
     const all = 'vcedx';
     return [
       { id: 'role_super', name: 'Super Admin', system: true, all: true, scope: 'all', perms: {} },
-      { id: 'role_admin', name: 'Admin', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: all, vault: all, team: all, tasks: all, services: all, compliance: all, invoices: all, projects: all, documents: all, reports: 'vx', settings: 'vex', users: 'vce', audit: 'vx' }) },
+      { id: 'role_admin', name: 'Admin', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: all, vault: all, team: all, tasks: all, services: all, compliance: all, auraxperts: all, invoices: all, projects: all, documents: all, reports: 'vx', settings: 'vex', users: 'vce', audit: 'vx' }) },
       { id: 'role_staff', name: 'Staff (own clients)', system: true, scope: 'assigned', perms: this.perms({ dashboard: 'v', clients: 'vce', vault: 'vce', team: 'v', tasks: 'vce', services: 'vce', compliance: 'v', projects: 'vce', documents: 'vce', reports: 'vx' }) },
       { id: 'role_acc', name: 'Accounts', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: 'v', tasks: 'v', services: 'v', invoices: 'vcedx', projects: 'v', documents: 'vc', reports: 'vx' }) },
       { id: 'role_view', name: 'Viewer', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: 'v', team: 'v', tasks: 'v', services: 'v', compliance: 'v', projects: 'v', documents: 'v', reports: 'v' }) }
@@ -74,6 +74,8 @@ const Seed = {
     s.settings.prefixes = Object.assign({}, this.settings().prefixes, s.settings.prefixes || {});
     if (!s.settings.currency) s.settings.currency = { code: 'USD', symbol: '$' };
     if (!s.settings.setupDone) s.settings.setupDone = true;
+    // AuraXperts module: give the built-in Admin role full access on existing installs (once)
+    if (!s.settings.axPermsSeeded) { const ad = s.roles.find((r) => r.id === 'role_admin'); if (ad && ad.perms && !ad.perms.auraxperts) ad.perms.auraxperts = { view: true, create: true, edit: true, delete: true, export: true }; s.settings.axPermsSeeded = true; }
     // Projects: ensure array exists for existing installs
     if (!s.projects) s.projects = [];
     // TC Templates: seed defaults for existing installs if none exist
