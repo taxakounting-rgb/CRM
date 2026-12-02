@@ -41,7 +41,7 @@ export class Smtp {
       s.once('error', rej); s.setTimeout(timeoutMs, () => s.destroy(new Error('Mail server did not answer in time'))); this._attach(s);
     });
     await this.cmd(null, 220);
-    const helo = 'EHLO ' + (this.o.heloName || 'crm.local');
+    const helo = 'EHLO ' + (this.o.heloName || ((String(this.o.fromEmail || this.o.user || '').split('@')[1] || '').replace(/[^\w.-]/g, '')) || 'localhost');
     let r = await this.cmd(helo, 250);
     if (security === 'starttls') {
       await this.cmd('STARTTLS', 220);
@@ -94,6 +94,7 @@ export function buildMime(m) {
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: ${m.messageId || `<${randomUUID()}@${domain}>`}`,
     ref ? `In-Reply-To: ${ref}` : '', ref ? `References: ${ref}` : '',
+    !ref && m.unsubscribe ? `List-Unsubscribe: <mailto:${clean(m.unsubscribe)}?subject=Unsubscribe>` : '',
     'MIME-Version: 1.0'
   ].filter(Boolean);
   const altPart = [`Content-Type: multipart/alternative; boundary="${alt}"`, '',

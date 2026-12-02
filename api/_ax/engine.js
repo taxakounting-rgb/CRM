@@ -187,11 +187,11 @@ export async function processWorkspace(ws, { budgetMs = 45000, onlyTaskId = '' }
               if (fileErrs.length) d.err = ('Message sent, but attachment failed — ' + fileErrs.join('; ')).slice(0, 300);
             } else {
               if (!smtp) { smtp = new Smtp(cfg.email); await smtp.open(); }
-              const track = cfg.trackOpens !== false && canLink;
+              const track = cfg.trackOpens === true && canLink;
               const m = composeEmail(task, r, cfg, { pixelUrl: track ? openUrl(cfg, ws, task.id, r.cid) : '', attachments: files });
               const domain = (cfg.email.fromEmail.split('@')[1] || 'crm.local');
               const messageId = `<ax.${task.id}.${r.cid}.${Date.now().toString(36)}@${domain}>`;
-              await smtp.send({ from: cfg.email.fromEmail, fromName: cfg.email.fromName || (cfg.brand || {}).name, to: r.email.trim(), toName: r.name, replyTo: cfg.email.replyTo, subject: m.subject, text: m.text, html: m.html, messageId, attachments: files });
+              await smtp.send({ from: cfg.email.fromEmail, fromName: cfg.email.fromName || (cfg.brand || {}).name, to: r.email.trim(), toName: r.name, replyTo: cfg.email.replyTo, unsubscribe: cfg.email.replyTo || cfg.email.fromEmail, subject: m.subject, text: m.text, html: m.html, messageId, attachments: files });
               Object.assign(d, { s: 'sent', id: messageId, err: '' });
             }
             out.sent++;

@@ -5878,7 +5878,7 @@ Views.messaging = {
           ${F('closing', 'Closing line', sig.closing ?? AX_DEFAULT_CLOSING, { type: 'textarea', rows: 2, full: true })}
           <p class="full muted sm">Company name, phone, website, address and colour come from Settings › Company and your logo colour.</p>
           ${ro ? '' : html`<div class="full"><button class="btn primary" type="submit">Save signature</button></div>`}</form></div>
-      <div class="card"><h3>Automatic sending</h3><form data-ax-opt class="grid-form">${F('gapSec', 'Gap between messages (seconds)', c.gapSec || 3, { type: 'number', min: 1, max: 60, help: 'Messages are sent one by one with this pause.' })}${F('tz', 'Time zone', c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, { help: 'Used for {date} in messages.' })}<label class="chk full"><input type="checkbox" name="trackOpens" ${c.trackOpens !== false ? raw('checked') : ''}> <span>Show when an e-mail is <b>opened</b> (adds an invisible image; some mail apps block or pre-load it, so treat it as a guide)</span></label>${ro ? '' : html`<div class="full"><button class="btn primary" type="submit">Save</button></div>`}</form>
+      <div class="card"><h3>Automatic sending</h3><form data-ax-opt class="grid-form">${F('gapSec', 'Gap between messages (seconds)', c.gapSec || 3, { type: 'number', min: 1, max: 60, help: 'Messages are sent one by one with this pause.' })}${F('tz', 'Time zone', c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, { help: 'Used for {date} in messages.' })}<label class="chk full"><input type="checkbox" name="trackOpens" ${c.trackOpens === true ? raw('checked') : ''}> <span>Show when an e-mail is <b>opened</b> (adds an invisible image; some mail apps block or pre-load it, and it can push e-mails to <b>spam</b>, so it is off by default)</span></label>${ro ? '' : html`<div class="full"><button class="btn primary" type="submit">Save</button></div>`}</form>
         <div class="note ${AX.d.cron ? 'ok' : ''}">${AX.d.cron ? html`<b>Server scheduler is set up.</b> Tasks are sent at their time even when nobody has the CRM open.` : html`<b>Finish setup on the server (one time):</b> add <code>CRON_SECRET</code> in Vercel › Settings › Environment Variables and call <code>${location.origin}/api/ax-cron?key=YOUR_SECRET</code> every 5 minutes (e.g. free cron-job.org). Until then tasks are sent while a CRM window is open.`}</div></div>
     </div>`;
   },
@@ -5909,6 +5909,8 @@ Views.messaging = {
         e.preventDefault(); const v = Object.fromEntries(new FormData(ef));
         if (!v.host || !v.fromEmail) { toast('Enter the SMTP server and the "Send from" address', 'warn'); return; }
         if (!AX.cfg().email || !AX.cfg().email.hasPass) { if (!v.pass && v.user) { toast('Enter the password / app password', 'warn'); return; } }
+        const dom = (x) => String(x || '').split('@')[1] || ''; const fd = dom(v.fromEmail).toLowerCase(), ud = dom(v.user).toLowerCase();
+        if (fd && ud && fd !== ud && !(await confirmDlg(html`"Send from" (<b>${v.fromEmail}</b>) is on a different domain than the login (<b>${v.user}</b>). Mail servers often put such e-mails in <b>spam</b>. Use the same address in both unless your domain is set up to allow it. Save anyway?`))) return;
         if (await AX.run('cfg_save', { cfg: { email: v } }, 'E-mail settings saved')) Auth.audit('edit', 'messaging', `E-mail connection saved (${v.host})`);
       };
     }

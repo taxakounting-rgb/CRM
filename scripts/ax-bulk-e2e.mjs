@@ -37,7 +37,7 @@ await page.fill('[data-ax-wa] [name=bodyTemplate]', '{"to":"{phone}","text":"{me
 await page.click('[data-ax-wa] button[type=submit]'); await page.waitForSelector('text=WhatsApp settings saved');
 await page.fill('[data-ax-em] [name=host]', '127.0.0.1'); await page.fill('[data-ax-em] [name=port]', String(D.S.port)); await page.selectOption('[data-ax-em] [name=security]', 'none');
 await page.fill('[data-ax-em] [name=user]', D.S.user); await page.fill('[data-ax-em] [name=pass]', D.S.pass); await page.fill('[data-ax-em] [name=fromEmail]', 'mailer@taxa.test');
-await page.click('[data-ax-em] button[type=submit]'); await page.waitForSelector('text=E-mail settings saved');
+await page.click('[data-ax-em] button[type=submit]'); await page.waitForSelector('.modal >> text=different domain'); await page.click('.modal [data-ok]'); await page.waitForSelector('text=E-mail settings saved');
 await page.fill('[data-ax-opt] [name=gapSec]', '1'); await page.click('[data-ax-opt] button[type=submit]');
 await page.waitForFunction(() => document.querySelectorAll('.card-h .b-green').length === 2);
 ok('company created, WhatsApp + e-mail connected');
