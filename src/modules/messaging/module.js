@@ -384,7 +384,7 @@
           <label class="fld"><span>Password / App password</span><input name="email.pass" type="password" value="${e.pass || ''}" autocomplete="new-password"><small class="help">Gmail: Google Account › Security › App passwords.</small></label>
           <label class="fld full"><span>From (name and email)</span><input name="email.from" value="${e.from || ''}" placeholder="${Brand.name() || 'Company'} &lt;you@gmail.com&gt;"></label>
           <h4 class="form-sec full">WhatsApp</h4>
-          <label class="fld full"><span>How to send WhatsApp</span><select name="whatsapp.mode"><option value="manual" ${!w.mode || w.mode === 'manual' ? raw('selected') : ''}>By hand (opens WhatsApp with the message)</option><option value="meta" ${w.mode === 'meta' ? raw('selected') : ''}>Automatic: WhatsApp Cloud API (Meta)</option><option value="twilio" ${w.mode === 'twilio' ? raw('selected') : ''}>Automatic: Twilio</option></select></label>
+          <label class="fld full"><span>How to send WhatsApp</span><select name="whatsapp.mode"><option value="manual" ${!w.mode || w.mode === 'manual' ? raw('selected') : ''}>By hand (opens WhatsApp with the message)</option><option value="meta" ${w.mode === 'meta' ? raw('selected') : ''}>Automatic: WhatsApp Cloud API (Meta)</option><option value="twilio" ${w.mode === 'twilio' ? raw('selected') : ''}>Automatic: Twilio</option>${[['ultramsg', 'UltraMsg (QR, your own WhatsApp)'], ['greenapi', 'Green-API (QR, your own WhatsApp)'], ['evolution', 'Evolution API (free, own server, QR)'], ['custom', 'Custom gateway (HTTP POST JSON)']].map(([k, l]) => html`<option value="${k}" ${w.mode === k ? raw('selected') : ''}>Automatic: ${l}</option>`)}</select>${c.imported && (c.imported.took || []).length ? html`<small class="help">Connections from the earlier messaging screen were brought over: ${c.imported.took.join(' + ')}.</small>` : ''}</label>
           <label class="fld" data-wa="meta"><span>Meta access token</span><input name="whatsapp.metaToken" type="password" value="${w.metaToken || ''}" autocomplete="off"></label>
           <label class="fld" data-wa="meta"><span>Phone number ID</span><input name="whatsapp.metaPhoneId" value="${w.metaPhoneId || ''}"></label>
           <label class="fld" data-wa="meta"><span>Template name (optional)</span><input name="whatsapp.template" value="${w.template || ''}"><small class="help">Needed to message people who have not written to you in the last 24 hours. The message goes into {{1}}.</small></label>
@@ -392,6 +392,12 @@
           <label class="fld" data-wa="twilio"><span>Twilio Account SID</span><input name="whatsapp.twilioSid" value="${w.twilioSid || ''}"></label>
           <label class="fld" data-wa="twilio"><span>Twilio Auth token</span><input name="whatsapp.twilioToken" type="password" value="${w.twilioToken || ''}" autocomplete="off"></label>
           <label class="fld" data-wa="twilio"><span>Twilio WhatsApp number</span><input name="whatsapp.twilioFrom" value="${w.twilioFrom || ''}" placeholder="+14155238886"></label>
+          <label class="fld" data-wa="evolution custom greenapi"><span data-wal>Server address</span><input name="whatsapp.apiUrl" value="${w.apiUrl || ''}" placeholder="https://"></label>
+          <label class="fld" data-wa="ultramsg greenapi evolution"><span>Instance ID / name</span><input name="whatsapp.instanceId" value="${w.instanceId || ''}"></label>
+          <label class="fld" data-wa="ultramsg greenapi evolution custom"><span>API token / key</span><input name="whatsapp.apiToken" type="password" value="${w.apiToken || ''}" autocomplete="off"></label>
+          <label class="fld full" data-wa="custom"><span>Gateway URL (POST)</span><input name="whatsapp.url" value="${w.url || ''}" placeholder="https://your-gateway/send"></label>
+          <label class="fld" data-wa="custom"><span>Header name for the token</span><input name="whatsapp.headerName" value="${w.headerName || ''}" placeholder="Authorization"></label>
+          <label class="fld full" data-wa="custom"><span>Body (JSON)</span><input name="whatsapp.bodyTemplate" value="${w.bodyTemplate || ''}" placeholder='{"phone":"{phone}","message":"{message}"}'></label>
           <h4 class="form-sec full">Running on time</h4>
           <label class="fld"><span>Skip messages late by more than (hours)</span><input name="general.maxLateHours" value="${g.maxLateHours || ''}" placeholder="24" inputmode="numeric"></label>
           <div class="fld full"><span>Scheduler link</span><div class="msg-cron"><code>${M.modes.cronUrl || '(open this page from your Vercel link)'}</code>${btn('Copy', 'msg:copycron', { cls: 'sm ghost' })}</div><small class="help">While anyone has the CRM open, due messages are sent every minute. To send even when nobody is online, create a free job on cron-job.org that opens this link every minute.</small></div>
@@ -404,7 +410,7 @@
         foot.innerHTML = String(html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Close</button><button type="button" class="btn primary" data-savecfg>Save settings</button>`);
         m.el.querySelector('.modal').appendChild(foot); foot.querySelector('[data-close]').onclick = () => m.close();
         const f = m.el.querySelector('[data-cfg]'); bindPwToggle(f);
-        const showWa = () => $$('[data-wa]', f).forEach((x) => { x.hidden = x.dataset.wa !== f.elements['whatsapp.mode'].value; });
+        const showWa = () => $$('[data-wa]', f).forEach((x) => { x.hidden = !x.dataset.wa.split(' ').includes(f.elements['whatsapp.mode'].value); });
         f.elements['whatsapp.mode'].onchange = showWa; showWa();
         const collect = () => { const out = {}; $$('input,select', f).forEach((i) => { const [grp, k] = i.name.split('.'); if (!k) return; (out[grp] = out[grp] || {})[k] = i.value; }); return out; };
         foot.querySelector('[data-savecfg]').onclick = async () => {

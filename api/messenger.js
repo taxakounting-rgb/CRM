@@ -17,7 +17,7 @@
 // Env: KV_REST_API_URL / KV_REST_API_TOKEN, CRM_SECRET (same as api/sync.js)
 //      ANTHROPIC_API_KEY (optional; a company can also enter its own key in Settings)
 //      MESSENGER_AI_MODEL (optional, default claude-opus-5-5), CRON_SECRET (optional)
-import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, timingSafeEqual, createDecipheriv } from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
 
@@ -63,7 +63,7 @@ export function dueOccurrence(task, now = Date.now()) {
 }
 
 /* ---------------- config ---------------- */
-const SECRET_FIELDS = { ai: ['key'], email: ['pass'], whatsapp: ['metaToken', 'twilioToken'] };
+const SECRET_FIELDS = { ai: ['key'], email: ['pass'], whatsapp: ['metaToken', 'twilioToken', 'apiToken'] };
 const cfgKey = (ws) => 'crm:msgcfg:' + ws;
 const mask = (v) => (v ? '••••' + String(v).slice(-4) : '');
 function masked(cfg) {
@@ -88,7 +88,9 @@ function merge(old, inc) {
 function modes(cfg) {
   const e = cfg.email || {}, w = cfg.whatsapp || {};
   const emailReady = e.mode === 'smtp' && e.host && e.user && e.pass;
-  const waReady = (w.mode === 'meta' && w.metaToken && w.metaPhoneId) || (w.mode === 'twilio' && w.twilioSid && w.twilioToken && w.twilioFrom);
+  const waReady = (w.mode === 'meta' && w.metaToken && w.metaPhoneId) || (w.mode === 'twilio' && w.twilioSid && w.twilioToken && w.twilioFrom)
+    || ((w.mode === 'ultramsg' || w.mode === 'greenapi') && w.instanceId && w.apiToken) || (w.mode === 'evolution' && w.apiUrl && w.instanceId && w.apiToken)
+    || (w.mode === 'custom' && w.url);
   return {
     ai: !!((cfg.ai && cfg.ai.key) || process.env.ANTHROPIC_API_KEY),
     aiSource: cfg.ai && cfg.ai.key ? 'company' : (process.env.ANTHROPIC_API_KEY ? 'server' : ''),
@@ -178,7 +180,78 @@ async function waSend(w, to, text) {
     if (!r.ok) throw new Error(j.message || 'Twilio error ' + r.status);
     return 'Sent (' + j.sid + ')';
   }
+  if (w.mode === 'ultramsg') {
+    const r = await fetch(`https://api.ultramsg.com/${encodeURIComponent(w.instanceId)}/messages/chat`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: w.apiToken, to: '+' + to, body: text }).toString() });
+    const j = await readJ(r);
+    if (!r.ok || j.error || !(j.sent === 'true' || j.sent === true)) throw new Error('UltraMsg: ' + (typeof j.error === 'string' ? j.error : JSON.stringify(j.error || j.message || j.raw || r.status)).slice(0, 200));
+    return 'Sent (' + (j.id || 'ok') + ')';
+  }
+  if (w.mode === 'greenapi') {
+    const base = String(w.apiUrl || 'https://api.green-api.com').replace(/\/+$/, '');
+    const r = await fetch(`${base}/waInstance${encodeURIComponent(w.instanceId)}/sendMessage/${encodeURIComponent(w.apiToken)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chatId: to + '@c.us', message: text }) });
+    const j = await readJ(r);
+    if (!r.ok || !j.idMessage) throw new Error('Green-API: ' + String(j.message || j.raw || r.status).slice(0, 200));
+    return 'Sent (' + j.idMessage + ')';
+  }
+  if (w.mode === 'evolution') {
+    const base = String(w.apiUrl || '').trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/[^\s/]+/i.test(base)) throw new Error('Evolution API: the server address must start with http:// or https://');
+    let r;
+    try { r = await fetch(`${base}/message/sendText/${encodeURIComponent(w.instanceId)}`, { method: 'POST', headers: { apikey: w.apiToken, 'Content-Type': 'application/json' }, body: JSON.stringify({ number: to, text }) }); }
+    catch (e) { throw new Error('Evolution API server cannot be reached (' + ((e.cause && e.cause.code) || e.message) + ')'); }
+    const j = await readJ(r);
+    if (!r.ok) { const rr = j.response; throw new Error('Evolution API: ' + String((rr && (Array.isArray(rr.message) ? rr.message.join('; ') : rr.message)) || j.message || j.error || j.raw || r.status).slice(0, 200)); }
+    return 'Sent (' + ((j.key && j.key.id) || j.id || 'ok') + ')';
+  }
+  if (w.mode === 'custom') {
+    if (!/^https:\/\//i.test(w.url || '') && !/^http:\/\/(localhost|127\.0\.0\.1)/i.test(w.url || '')) throw new Error('Custom gateway URL must start with https://');
+    const js = (v) => JSON.stringify(String(v ?? '')).slice(1, -1);
+    const body = String(w.bodyTemplate || '{"phone":"{phone}","message":"{message}"}').replace(/\{(phone|message)\}/g, (m, k) => js(k === 'phone' ? to : text));
+    try { JSON.parse(body); } catch { throw new Error('Custom gateway body is not valid JSON'); }
+    const headers = { 'Content-Type': 'application/json' }; if (w.headerName && w.apiToken) headers[w.headerName] = w.apiToken;
+    const r = await fetch(w.url, { method: 'POST', headers, body }); const j = await readJ(r);
+    if (!r.ok) throw new Error(`Gateway HTTP ${r.status}: ${String((j.error && (j.error.message || j.error)) || j.message || j.raw || '').slice(0, 200)}`);
+    return 'Sent (' + (j.id || j.messageId || j.idMessage || 'ok') + ')';
+  }
   throw new Error('WhatsApp is set to manual');
+}
+async function readJ(r) { const t = await r.text(); try { return JSON.parse(t); } catch { return { raw: t.slice(0, 300) }; } }
+
+/* ---------------- settings: load, and bring over the connections of the older messaging version once ---------------- */
+// The older version kept its connections in crm:ax:cfg:<ws> with secrets AES-256-GCM encrypted by a key made from CRM_SECRET.
+function axDec(v) {
+  if (!v) return '';
+  try {
+    const key = createHash('sha256').update('ax-secret|' + (process.env.CRM_SECRET || '')).digest();
+    const [iv, tag, data] = String(v).split('.').map((x) => Buffer.from(x, 'base64'));
+    const d = createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
+    return Buffer.concat([d.update(data), d.final()]).toString('utf8');
+  } catch { return ''; }
+}
+export function fromOld(old) {
+  const out = {}; const e = old.email || {}, w = old.wa || {};
+  if (e.host && e.enabled !== false) {
+    const pass = axDec(e.passEnc); const user = e.user || e.fromEmail || '';
+    if (pass && user) out.email = { mode: 'smtp', host: e.host, port: String(e.port || (e.security === 'starttls' ? 587 : 465)), user, pass, from: e.fromEmail ? (e.fromName ? `${e.fromName} <${e.fromEmail}>` : e.fromEmail) : '' };
+  }
+  const tok = axDec(w.tokenEnc);
+  if (w.provider && w.enabled !== false) {
+    if (w.provider === 'meta' && w.phoneNumberId && tok) out.whatsapp = { mode: 'meta', metaPhoneId: w.phoneNumberId, metaToken: tok, template: w.mode === 'text' ? '' : (w.templateName || ''), templateLang: w.templateLang || '' };
+    else if (['ultramsg', 'greenapi', 'evolution'].includes(w.provider) && w.instanceId && tok) out.whatsapp = { mode: w.provider, instanceId: w.instanceId, apiToken: tok, apiUrl: w.apiUrl || '' };
+    else if (w.provider === 'custom' && w.url) out.whatsapp = { mode: 'custom', url: w.url, bodyTemplate: w.bodyTemplate || '', headerName: w.headerName || '', apiToken: tok };
+  }
+  return out;
+}
+async function loadCfg(ws) {
+  const cfg = (await getJ(cfgKey(ws))) || {};
+  if (cfg.imported) return cfg;
+  const old = await getJ('crm:ax:cfg:' + ws); if (!old) return cfg;
+  const got = fromOld(old); const took = [];
+  if (got.email && (cfg.email || {}).mode !== 'smtp') { cfg.email = Object.assign({}, cfg.email, got.email); took.push('email'); }
+  if (got.whatsapp && (!cfg.whatsapp || !cfg.whatsapp.mode || cfg.whatsapp.mode === 'manual')) { cfg.whatsapp = Object.assign({}, cfg.whatsapp, got.whatsapp); took.push('whatsapp'); }
+  cfg.imported = { at: new Date().toISOString(), took };
+  await setJ(cfgKey(ws), cfg);
+  return cfg;
 }
 
 /* ---------------- running tasks ---------------- */
@@ -218,7 +291,7 @@ async function sendTask(task, state, cfg, occ, manual = false, prev = null) {
 async function runCompany(ws, onlyTask = null) {
   const state = await getJ('crm:state:' + ws); if (!state) return { ran: 0 };
   if (state.settings && state.settings.modules && state.settings.modules.messaging === false) return { ran: 0, off: true };
-  const cfg = (await getJ(cfgKey(ws))) || {}; const md = modes(cfg);
+  const cfg = await loadCfg(ws); const md = modes(cfg);
   const maxLate = Number((cfg.general && cfg.general.maxLateHours) || 24) * 3600e3;
   const now = Date.now(); const hash = 'crm:msgres:' + ws; let ran = 0; const out = [];
   const pendKey = 'crm:msgpend:' + ws;
@@ -343,7 +416,7 @@ export default async function handler(req, res) {
   const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const ws = verify(b.token); if (!ws) return res.status(401).json({ error: 'Session expired.' });
   try {
-    const cfg = (await getJ(cfgKey(ws))) || {};
+    const cfg = await loadCfg(ws);
     switch (b.action) {
       case 'status': {
         const proto = String((req.headers && req.headers['x-forwarded-proto']) || 'https').split(',')[0];

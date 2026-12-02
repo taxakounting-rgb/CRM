@@ -36,7 +36,10 @@ Messaging module (Email + WhatsApp tasks)  -- add-on, lives in src/modules/messa
   Its settings:  Settings > Modules > Messaging > Settings   (or the Settings button on the Messaging page)
     * AI: Anthropic key + model (or put ANTHROPIC_API_KEY in Vercel). Without a key a simple rule parser is used.
     * Email: Manual (opens your mail app) or Automatic SMTP. Gmail: "Fill Gmail settings" + a Google App Password.
-    * WhatsApp: Manual (opens wa.me) or Automatic via Meta WhatsApp Cloud API or Twilio.
+    * WhatsApp: Manual (opens wa.me) or Automatic via Meta Cloud API, Twilio, UltraMsg, Green-API,
+      Evolution API (QR, own server) or a custom HTTP gateway.
+    * Connections saved in the earlier messaging screen (api/ax) are brought over automatically once
+      (same CRM_SECRET needed). Its reply inbox, read receipts and file attachments are not part of this module.
     * Keys are saved only on the server (never in the CRM data, never shown again).
   Automatic sending on time (when the CRM is closed):
     1. Deploy as above (Upstash + CRM_SECRET). api/messenger.js is deployed with it.
