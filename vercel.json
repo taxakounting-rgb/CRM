@@ -3,10 +3,9 @@
   "outputDirectory": "dist",
   "installCommand": "echo skip",
   "cleanUrls": true,
-  "crons": [
-    {
-      "path": "/api/ax-cron",
-      "schedule": "0 4 * * *"
+  "functions": {
+    "api/messenger.js": {
+      "maxDuration": 60
     }
-  ]
+  }
 }

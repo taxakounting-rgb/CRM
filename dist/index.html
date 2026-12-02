@@ -429,58 +429,35 @@ input[type=color]{height:38px;min-width:56px;padding:3px;cursor:pointer}
 
 .th-custom-row{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}.th-live{width:220px;pointer-events:none;cursor:default}
 
-/* ===== Messaging (scheduled WhatsApp & e-mail) ===== */
-.ic.xs{width:13px;height:13px;vertical-align:-2px}
-.fld-l{font-weight:600;font-size:12.5px;color:var(--text2);display:block;margin-bottom:6px}
-.ax-chk{display:flex;gap:8px;flex-wrap:wrap}.ax-chk .pill-chk span{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px}
-.ax-chk .pill-chk .ic{width:16px;height:16px}
-.ax-vars{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px}.ax-var{border:1px dashed var(--line)!important;border-radius:20px;font-family:Consolas,monospace;font-size:12px!important}
-.ax-pick{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.ax-pick-bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px;background:var(--surface2);border-bottom:1px solid var(--line)}.ax-pick-bar .inp{flex:1;min-width:160px}.ax-pick-bar select.inp{flex:0 1 160px}
-.ax-pick-list{max-height:260px;overflow:auto}
-.ax-pick-it{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line2);cursor:pointer}.ax-pick-it:hover{background:var(--surface2)}.ax-pick-it>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
-.ax-pick-it input{width:17px;height:17px;flex:none}.ax-pick-it .chip{padding:2px 8px;font-size:11.5px}
-.ax-ch{display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:3px}
-.ax-pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:20px}.ax-pill .ic{width:12px;height:12px;vertical-align:0}
-.ax-pill.wa{background:#e7f8ee;color:#128c4a}.ax-pill.em{background:var(--blue-bg);color:var(--blue)}
-:root[data-theme=dark] .ax-pill.wa{background:#103222;color:#4ade80}
-.ax-conns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
-.ax-conn{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
-.ax-conn>.ic{width:30px;height:30px;padding:6px;border-radius:50%;background:var(--grey-bg);color:var(--muted)}.ax-conn.ok>.ic{background:var(--green-bg);color:var(--green)}
-.ax-conn>span{flex:1}.ax-conn small{color:var(--muted)}
-.ax-how ol{margin:0;padding-left:20px;line-height:1.8}
-.ax-prog-big{max-width:520px;margin-top:6px}
-.ax-msg{white-space:pre-wrap;background:var(--surface2);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;line-height:1.55;overflow-wrap:anywhere}
-.ax-tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.ax-tpl h3{margin:0}.ax-tpl .ax-msg{max-height:170px;overflow:auto;margin:8px 0 0}
-.ax-prev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px}.ax-prev:has(> div:only-child){grid-template-columns:1fr}
-.ax-wa{background:#e5ddd5;border-radius:12px;padding:16px;min-height:200px}
-:root[data-theme=dark] .ax-wa{background:#0b141a}
-.ax-bubble{background:#dcf8c6;color:#111;border-radius:8px 0 8px 8px;padding:9px 11px;font-size:14px;line-height:1.45;margin-left:auto;max-width:95%;box-shadow:0 1px 1px rgba(0,0,0,.12);overflow-wrap:anywhere}
-:root[data-theme=dark] .ax-bubble{background:#005c4b;color:#e9edef}
-.ax-mail{width:100%;height:480px;border:1px solid var(--line);border-radius:10px;background:#f3f4f6}
-@media (max-width:760px){.ax-prev{grid-template-columns:1fr}.ax-mail{height:420px}}
-.seg>button:not(.btn){border:0;background:transparent;color:var(--text2);font:inherit;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
-.seg>button:not(.btn):hover{background:var(--grey-bg)}.seg>button.on:not(.btn){background:var(--brand);color:var(--on-brand)}.seg>button.on .cnt{color:inherit;opacity:.85}
-.seg{flex-wrap:wrap}
-.seg>button.on:not(.btn) .cnt{background:rgba(255,255,255,.25);color:inherit}
-
-/* v2: attachments, repeat, receipts, inbox */
-.ax-pill.rp{background:var(--brand-soft);color:var(--brand)}.ax-pill.at{background:var(--grey-bg);color:var(--text2)}
-.ax-files{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.ax-files:empty{display:none}
-.ax-file{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-size:12.5px;max-width:100%;color:var(--text)}
-.ax-file b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}.ax-file.up{opacity:.65}a.ax-file{padding-right:12px}a.ax-file:hover{text-decoration:none;border-color:var(--brand)}
-.ax-attach{position:relative;cursor:pointer;margin-bottom:4px}
-.ax-ds.read .badge,.ax-ds.opened .badge{background:#dbeafe;color:#1d4ed8}:root[data-theme=dark] .ax-ds.read .badge,:root[data-theme=dark] .ax-ds.opened .badge{background:#16294a;color:#93c5fd}
-.ax-kpi-btn{text-align:left;font:inherit;color:inherit;cursor:pointer}.ax-kpi-btn:hover{border-color:var(--brand)}
-.ax-copy{display:flex;gap:8px;margin:6px 0 10px}.ax-copy .inp{font-family:Consolas,monospace;font-size:12px;min-width:0}
-.ax-inbox{display:flex;flex-direction:column;gap:10px}.ax-in{padding:14px 16px;margin:0}.ax-in.unread{border-left:4px solid var(--brand)}
-.ax-in-h{display:flex;gap:12px;align-items:flex-start}.ax-in-who{flex:1;min-width:0;overflow-wrap:anywhere}.ax-in-who .ax-pill{vertical-align:1px}
-.ax-in-text{white-space:pre-wrap;margin:8px 0 0 48px;line-height:1.55;overflow-wrap:anywhere}
-.ax-in-rep{margin:10px 0 0 48px;padding:8px 12px;border-left:3px solid var(--brand);background:var(--brand-soft);border-radius:0 8px 8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ax-quote{border-left:3px solid var(--line);padding:6px 12px;margin-bottom:12px;background:var(--surface2);border-radius:0 8px 8px 0;white-space:pre-wrap;max-height:160px;overflow:auto}
-@media (max-width:760px){.ax-in-text,.ax-in-rep{margin-left:0}.ax-in-h{flex-wrap:wrap}}
-.ax-attach{align-self:flex-start;width:auto}
-.grid-form>.chk.full{margin-bottom:10px}
+/* modules/messaging/module.css — styles for the Messaging module (prefixed msg-) */
+.msg-chat{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin:10px 0}
+.msg-chat:empty{display:none}
+.msg-b{align-self:flex-start;max-width:92%;padding:8px 12px;border-radius:12px;background:var(--grey-bg);white-space:pre-wrap;font-size:13.5px}
+.msg-b.me{align-self:flex-end;background:var(--brand);color:var(--on-brand,#fff)}
+.msg-ex{margin-top:10px}.msg-ex .chip{padding:4px 10px;text-align:left}
+.msg-item{cursor:pointer;gap:10px}.msg-item:hover b{color:var(--brand)}
+.msg-recips{display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto;padding:2px 0}
+.msg-rec{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.msg-rec .msg-rn{flex:1 1 150px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msg-rec input{flex:1 1 150px;min-width:0}.msg-rec>:last-child{flex:0 0 auto}
+.msg-rec input[hidden]{display:none}
+.msg-add{display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;margin-top:8px}
+.msg-pre{white-space:pre-wrap;background:var(--grey-bg);border-radius:10px;padding:12px;margin:12px 0;font-size:13.5px}
+.msg-manual{border-left:4px solid var(--brand)}
+.msg-res{margin:6px 0 0;padding-left:16px}.msg-res li{margin:2px 0}
+.msg-cron{display:flex;gap:8px;align-items:center}.msg-cron code{flex:1;overflow:auto;white-space:nowrap;padding:6px 8px;background:var(--grey-bg);border-radius:6px;font-size:12px}
+.msg-addday{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 4px;border-radius:4px}.msg-addday:hover{background:var(--grey-bg);color:var(--brand)}
+.cal-t.msg-ev{cursor:pointer;text-decoration:none}
+.msg-ev.pend{background:var(--amber-bg);color:var(--amber)}.msg-ev.due{background:var(--blue-bg);color:var(--blue)}
+.msg-ev.done{background:var(--green-bg);color:var(--green);text-decoration:none}.msg-ev.late{background:var(--red-bg);color:var(--red)}.msg-ev.canc{background:var(--grey-bg);color:var(--muted);text-decoration:line-through}
+.msg-legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.msg-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:6px}.msg-dot.pend{background:var(--amber)}.msg-dot.due{background:var(--blue)}.msg-dot.done{background:var(--green)}.msg-dot.late{background:var(--red)}.msg-dot.canc{background:var(--muted)}
+.mod-list li{gap:12px}.mod-info{display:flex;gap:10px;align-items:flex-start}.mod-info>.ic{margin-top:3px;flex:none}
+@media (max-width:700px){.msg-rec .msg-rn{flex-basis:100%}.msg-add{grid-template-columns:1fr}}
+.msg-when{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 6px}
+.msg-bulk-f{display:grid;grid-template-columns:180px 1fr 200px;gap:8px;margin:10px 0}
+.msg-bulk-bar{margin:4px 0 8px}
+.msg-bulk-list{max-height:52vh;border:1px solid var(--line);border-radius:10px}
+.msg-bulk-list tr.msg-off td{opacity:.5}
+@media (max-width:700px){.msg-bulk-f{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -851,7 +828,7 @@ const QR = (() => {
    ========================================================================== */
 const MODULES = [
   ['dashboard', 'Dashboard'], ['clients', 'Clients'], ['vault', 'Credential Vault'], ['team', 'Team'], ['tasks', 'Tasks'],
-  ['services', 'Services'], ['compliance', 'Deadlines'], ['messaging', 'Messaging'], ['invoices', 'Invoices & Payments'],
+  ['services', 'Services'], ['compliance', 'Deadlines'], ['invoices', 'Invoices & Payments'],
   ['projects', 'Projects'], ['documents', 'Documents'], ['reports', 'Reports'], ['settings', 'Settings'], ['users', 'Users & Roles'], ['audit', 'Audit Log']
 ];
 const ACTIONS = ['view', 'create', 'edit', 'delete', 'export'];
@@ -1051,7 +1028,7 @@ const ICONS = {
   logout: 'M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z', more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z', timer: 'M15 1H9v2h6zm-4 13h2V8h-2zm8-6.6 1.4-1.4-1.4-1.4-1.4 1.4A9 9 0 1 0 21 13a9 9 0 0 0-2-5.6zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z', key: 'M12.7 10A6 6 0 1 0 7 18a6 6 0 0 0 5.7-4H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z', check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
-  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z', send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z'
+  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z'
 };
 const icon = (n, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`);
 
@@ -1507,7 +1484,7 @@ const Router = {
   nav() {
     const items = [
       ['dashboard', 'Dashboard', 'dashboard', '#/dashboard'], ['clients', 'Clients', 'clients', '#/clients'], ['tasks', 'Tasks', 'tasks', '#/tasks'],
-      ['services', 'Services', 'services', '#/services'], ['compliance', 'Deadlines', 'compliance', '#/compliance'], ['messaging', 'Messaging', 'send', '#/messaging'],
+      ['services', 'Services', 'services', '#/services'], ['compliance', 'Deadlines', 'compliance', '#/compliance'],
       ['vault', 'Credential Vault', 'vault', '#/vault'], ['projects', 'Projects', 'projects', '#/projects'], ['invoices', 'Invoices & Payments', 'invoices', '#/invoices'], ['documents', 'Documents', 'documents', '#/documents'],
       ['team', 'Team', 'team', '#/team'], ['reports', 'Reports', 'reports', '#/reports'], ['audit', 'Audit Log', 'audit', '#/audit'], ['settings', 'Settings', 'settings', '#/settings']
     ];
@@ -4086,7 +4063,7 @@ Views.settings = {
   allow: () => Auth.can('settings') || Auth.can('users'),
   render(params) {
     const tabs = [];
-    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['prefs', 'Preferences'], ['backup', 'Cloud & Data']);
+    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['prefs', 'Preferences'], ['modules', 'Modules'], ['backup', 'Cloud & Data']);
     if (Auth.can('users')) tabs.splice(2, 0, ['users', 'Users'], ['roles', 'Roles & Permissions']);
     const f = vs('settings'); const tab = params[0] && tabs.some((t) => t[0] === params[0]) ? params[0] : (f.tab && tabs.some((t) => t[0] === f.tab) ? f.tab : tabs[0][0]);
     if (params[0]) f.tab = tab;
@@ -5216,650 +5193,645 @@ act('pay:acc', (a) => {
 });
 
 /* ==========================================================================
-   25-messaging.js — Messaging: scheduled WhatsApp + e-mail messaging.
-   The company links its own WhatsApp and e-mail once (Connections). Then you add
-   contacts, create a task (message + contacts + date/time) and the server sends
-   every contact its own personalised, formal message / professional e-mail at
-   that time, one by one, without anyone pressing a button. Each task and each
-   contact shows Pending / Sent / Failed.
-   Data lives on the server (/api/ax), not in the synced CRM state, so the
-   sender can update statuses while nobody has the CRM open.
-   Message templates (Store.s.settings.axTemplates) are normal CRM settings.
+   25-modules.js — Optional add-on modules.
+   Each module lives in its own folder src/modules/<id>/ (module.js + module.css)
+   and is listed in src/modules.json; the build adds it to the single HTML file.
+   At runtime a module calls CRMModules.register({...}); an administrator can turn
+   it on/off per company in Settings › Modules, and open its own settings there.
+   Remove a module = delete it from src/modules.json and rebuild.
    ========================================================================== */
-const AX_DEFAULT_CLOSING = 'Should you require any further information, please do not hesitate to contact us.';
-const AX_VARS = [['{name}', 'Full name'], ['{first_name}', 'First name'], ['{client_company}', 'Contact\'s company'], ['{task}', 'Task title'], ['{date}', 'Today\'s date'], ['{company}', 'Your company'], ['{phone}', 'Your phone'], ['{sender}', 'Your name']];
-const AX_TEMPLATES = [
-  { id: 'axt_doc', name: 'Document request', subject: 'Request for documents: {task}', body: 'We are writing to request the documents required to proceed with {task}.\n\nWe would be grateful if you could share them with us at your earliest convenience, so that we may complete the work within the agreed timeline.' },
-  { id: 'axt_deadline', name: 'Deadline reminder', subject: 'Reminder: {task}', body: 'This is a courteous reminder that the deadline for {task} is approaching.\n\nKindly ensure that any pending information is provided in good time, so that everything can be completed and submitted without delay.' },
-  { id: 'axt_payment', name: 'Payment reminder', subject: 'Payment reminder: {task}', body: 'We would like to remind you that the payment for {task} is now due.\n\nIf you have already arranged the payment, please accept our thanks and disregard this message. Otherwise, we would appreciate it if the payment could be made at your earliest convenience.' },
-  { id: 'axt_thanks', name: 'Thank you for your purchase', subject: 'Thank you for choosing {company}', body: 'Thank you for choosing {company}. We sincerely appreciate your trust in our services.\n\nOur team will be in touch shortly regarding the next steps. We look forward to serving you.' },
-  { id: 'axt_meeting', name: 'Meeting confirmation', subject: 'Meeting confirmation: {task}', body: 'We are pleased to confirm our meeting regarding {task}.\n\nShould the proposed time not suit you, kindly let us know and we will be happy to arrange an alternative.' },
-  { id: 'axt_done', name: 'Work completed', subject: 'Completed: {task}', body: 'We are pleased to inform you that {task} has been completed successfully.\n\nThe relevant details and documents will be shared with you shortly. Thank you for your cooperation throughout the process.' },
-  { id: 'axt_update', name: 'Service update', subject: 'An update regarding {task}', body: 'We would like to share an update regarding {task}.\n\nPlease review the information at your convenience and let us know if you have any questions.' },
-  { id: 'axt_greet', name: 'Seasonal greetings', subject: 'Warm greetings from {company}', body: 'On behalf of everyone at {company}, we extend our warmest greetings to you and your family.\n\nThank you for your continued trust and support. We look forward to working with you in the year ahead.' }
-];
-const AX_STATUS = { scheduled: ['Pending', 'amber'], running: ['Sending…', 'blue'], completed: ['Completed', 'green'], cancelled: ['Cancelled', 'grey'], draft: ['Draft', 'grey'] };
-const AX_REPEAT = [{ value: 'none', label: 'Does not repeat' }, { value: 'daily', label: 'Every day' }, { value: 'weekly', label: 'Every week' }, { value: 'monthly', label: 'Every month' }, { value: 'quarterly', label: 'Every 3 months' }, { value: 'yearly', label: 'Every year' }];
-const AX_REPEAT_SHORT = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
-const AX_IMAP = { 'smtp.gmail.com': 'imap.gmail.com', 'smtp.office365.com': 'outlook.office365.com', 'smtp.zoho.com': 'imap.zoho.com', 'smtp.hostinger.com': 'imap.hostinger.com', 'smtp.mail.yahoo.com': 'imap.mail.yahoo.com' };
-const AX_MAX_FILE = 3 * 1024 * 1024;
-const AX_DSTATUS = { pending: ['Pending', 'amber'], sending: ['Sending', 'blue'], sent: ['Sent', 'green'], failed: ['Failed', 'red'], skipped: ['Skipped', 'grey'] };
-const AX_PROVIDERS = [
-  { value: 'ultramsg', label: 'UltraMsg (link your WhatsApp by QR code)' },
-  { value: 'greenapi', label: 'Green-API (link your WhatsApp by QR code)' },
-  { value: 'meta', label: 'WhatsApp Business Cloud API (official, Meta)' },
-  { value: 'custom', label: 'Other gateway (HTTP / JSON)' }
-];
-const AX_MAIL_PRESETS = { gmail: ['smtp.gmail.com', 465, 'ssl'], outlook: ['smtp.office365.com', 587, 'starttls'], zoho: ['smtp.zoho.com', 465, 'ssl'], hostinger: ['smtp.hostinger.com', 465, 'ssl'], yahoo: ['smtp.mail.yahoo.com', 465, 'ssl'] };
-
-const AX = {
-  API: '/api/ax',
-  d: null, loading: false, err: '', last: 0, ticking: false, timer: null, inbox: null, inboxAt: 0, mailTick: 0,
-
-  ready() { return Cloud.linked(); },
-  async api(action, body = {}) {
-    const r = await fetch(this.API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: Cloud.st.token }, body)) });
-    let j = {}; try { j = await r.json(); } catch (e) { /* non-JSON */ }
-    if (!r.ok) { const e = new Error(j.error || 'Server error ' + r.status); e.status = r.status; throw e; }
-    return j;
+const CRMModules = {
+  list: [],
+  register(def) {
+    if (this.list.some((m) => m.id === def.id)) return;
+    this.list.push(def);
+    if (def.perm && !MODULES.some(([m]) => m === def.perm[0])) MODULES.push(def.perm);
+    if (def.icons) Object.assign(ICONS, def.icons);
   },
-  sig: '', dirty: false,
-  /* force: re-render even if a settings form has unsaved typing (used right after a save). */
-  async load(quiet, force) {
-    if (!this.ready() || this.loading) return;
-    this.loading = true; let changed = false;
-    try {
-      const d = await this.api('get'); this.err = ''; this.last = Date.now(); this.skew = d.now - Date.now();
-      const sig = JSON.stringify([d.cfg, d.contacts, d.tasks, d.cron]); changed = sig !== this.sig || !this.d; this.sig = sig; this.d = d;
-      this.syncBrand();
-    } catch (e) { this.err = e.message; if (!quiet) toast(e.message, 'err'); changed = true; }
-    this.loading = false;
-    // Background refreshes never wipe what someone is typing in a settings form.
-    if ((changed || force) && (force || !this.dirty) && Router.cur.name === 'messaging') { this.dirty = false; Router.refresh(); }
+  get(id) { return this.list.find((m) => m.id === id); },
+  enabled(id) { const m = (Store.s && Store.s.settings && Store.s.settings.modules) || {}; return m[id] !== false; },
+  set(id, on) {
+    const def = this.get(id); if (!def) return;
+    Store.commit((s) => { s.settings.modules = Object.assign({}, s.settings.modules, { [id]: !!on }); });
+    Auth.audit('edit', 'settings', `Module "${def.name}" turned ${on ? 'on' : 'off'}`);
+    if (on && def.onEnable) def.onEnable(); if (!on && def.onDisable) def.onDisable();
+    App.renderChrome(); Router.refresh();
   },
-  async run(action, body, okMsg) {
-    try { const j = await this.api(action, body); this.sig = ''; await this.load(true, true); if (okMsg) toast(okMsg); return j; }
-    catch (e) { toast(e.message, 'err', { timeout: 7000 }); return null; }
-  },
-  tasks() { return (this.d && this.d.tasks) || []; },
-  contacts() { return (this.d && this.d.contacts) || []; },
-  cfg() { return (this.d && this.d.cfg) || {}; },
-  task(id) { return this.tasks().find((t) => t.id === id); },
-  contact(id) { return this.contacts().find((c) => c.id === id); },
-  groups() { return [...new Set(this.contacts().map((c) => c.group).filter(Boolean))].sort(); },
-  isDue(t) { return (t.status === 'scheduled' || t.status === 'running') && Date.parse(t.scheduleAt) <= Date.now() + (this.skew || 0); },
-  live(t) { return t.status === 'scheduled' || t.status === 'running'; },
-  waOk() { const w = this.cfg().wa || {}; return !!(w.provider && w.enabled !== false && (w.provider === 'custom' ? w.url : w.hasToken)); },
-  mailOk() { const e = this.cfg().email || {}; return !!(e.host && e.fromEmail && e.enabled !== false); },
-  templates() { const t = Store.s.settings.axTemplates; return Array.isArray(t) ? t : AX_TEMPLATES; },
-
-  /* Brand for messages = CRM company profile; pushed to the server whenever it changes. */
-  brand() {
-    const c = Brand.company();
-    return { name: c.name || '', phone: c.phone || '', email: c.email || '', website: c.website || '', address: c.address || '', dialCode: String(c.dialCode || '').replace(/\D/g, ''), color: Brand.printColor(), tagline: (this.cfg().brand || {}).tagline || '' };
-  },
-  syncBrand() {
-    if (!Auth.user || !Auth.can('messaging', 'edit')) return;
-    const want = this.brand(); const have = this.cfg().brand || {};
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const diff = ['name', 'phone', 'email', 'website', 'address', 'dialCode', 'color'].some((k) => String(have[k] || '') !== String(want[k] || ''));
-    const patch = {};
-    if (diff) patch.brand = want;
-    if (!this.cfg().tz && tz) patch.tz = tz;
-    if (/^https?:/.test(location.origin) && this.cfg().baseUrl !== location.origin) patch.baseUrl = location.origin;
-    if (!this.cfg().signature && Auth.user) patch.signature = { name: Auth.user.name, title: '', signOff: 'Kind regards,', closing: AX_DEFAULT_CLOSING };
-    if (Object.keys(patch).length) this.api('cfg_save', { cfg: patch }).then((j) => { if (this.d) this.d.cfg = j.cfg; }).catch(() => {});
-  },
-
-  /* Heartbeat: while a CRM window is open it also nudges the sender for due tasks. */
-  start() {
-    clearInterval(this.timer);
-    this.timer = setInterval(() => this.beat(), 15000);
-    setTimeout(() => this.beat(true), 1500);
-  },
-  async beat(first) {
-    if (!Auth.user || Auth.locked || !this.ready() || !Auth.can('messaging')) return;
-    const onView = Router.cur.name === 'messaging';
-    if (first || !this.d || (onView && Date.now() - this.last > 60000) || Date.now() - this.last > 300000) await this.load(true);
-    if (onView && vs('messaging').tab === 'inbox' && Date.now() - this.inboxAt > 20000) await this.loadInbox(true);
-    const mailDue = !!(this.cfg().imap && this.cfg().imap.enabled) && Date.now() - this.mailTick > 120000;
-    if (this.ticking || (!this.tasks().some((t) => this.isDue(t)) && !mailDue)) return;
-    if (mailDue) this.mailTick = Date.now();
-    this.ticking = true;
-    try { let r; let n = 0; do { r = await this.api('tick'); n++; } while (r && r.more && n < 5); } catch (e) { /* the server cron will retry */ }
-    this.ticking = false; await this.load(true);
-    if (onView && vs('messaging').tab === 'inbox') await this.loadInbox(true);
-  },
-  unread() { return this.inbox ? this.inbox.unread : ((this.d && this.d.unread) || 0); },
-  async loadInbox(quiet) {
-    if (!this.ready()) return;
-    try {
-      const j = await this.api('inbox'); const sig = JSON.stringify(j.items) + j.unread;
-      const changed = sig !== this.inboxSig; this.inboxSig = sig; this.inbox = j; this.inboxAt = Date.now(); if (this.d) this.d.unread = j.unread;
-      if (changed && Router.cur.name === 'messaging' && (!this.dirty)) Router.refresh();
-      else App.renderChrome();
-    } catch (e) { if (!quiet) toast(e.message, 'err'); }
-  },
-  hookUrl() { const h = this.d && this.d.hook; return h ? `${location.origin}/api/ax-hook?w=${h.w}&k=${h.k}` : ''; },
-
-  /* ---------- small renderers ---------- */
-  stBadge(t) {
-    const [l, tone] = AX_STATUS[t.status] || [t.status, 'grey'];
-    if (t.status === 'completed' && t.stats && t.stats.failed) return html`${badge('Completed', 'green')} ${badge(`${t.stats.failed} failed`, 'red')}`;
-    if (t.status === 'scheduled' && this.isDue(t)) return badge('Due now', 'blue');
-    return badge(l, tone);
-  },
-  dBadge(d) {
-    if (!d) return html`<span class="muted">—</span>`;
-    if (d.s === 'sent' && d.ds) { const L = { delivered: ['✓✓ Delivered', 'grey'], read: ['✓✓ Read', 'blue'], opened: ['Opened', 'blue'] }[d.ds] || ['Sent', 'green']; return html`<span ${d.err ? raw(`data-tip="${esc(d.err)}"`) : ''} class="ax-ds ${d.ds}">${badge(L[0], L[1])}</span><br><small class="muted">${fmtDateTime(d.dsAt || d.at)}</small>`; }
-    const [l, tone] = AX_DSTATUS[d.s] || [d.s, 'grey']; return html`<span ${d.err ? raw(`data-tip="${esc(d.err)}"`) : ''}>${badge(l, tone)}</span>${d.at && d.s !== 'pending' ? html`<br><small class="muted">${fmtDateTime(d.at)}</small>` : ''}`; },
-  rep(t) { return t.repeat && AX_REPEAT_SHORT[t.repeat.every] ? html`<span class="ax-pill rp" title="Repeats ${AX_REPEAT_SHORT[t.repeat.every].toLowerCase()}${t.repeat.until ? ' until ' + fmtDate(t.repeat.until) : ''}">↻ ${AX_REPEAT_SHORT[t.repeat.every]}</span>` : ''; },
-  chans(t) { return html`<span class="ax-ch">${this.rep(t)}${(t.attachments || []).length ? html`<span class="ax-pill at" title="${(t.attachments || []).map((a) => a.name).join(', ')}">📎 ${(t.attachments || []).length}</span>` : ''}${t.channels.wa ? html`<span class="ax-pill wa" title="WhatsApp">${icon('wa')} WhatsApp</span>` : ''}${t.channels.em ? html`<span class="ax-pill em" title="E-mail">${icon('mail')} E-mail</span>` : ''}</span>`; },
-  prog(t) { const s = t.stats || {}; const done = (s.sent || 0) + (s.failed || 0) + (s.skipped || 0); return html`${progress(s.total ? done / s.total * 100 : 0, s.failed ? 'red' : 'green')}<small class="muted">${s.sent || 0} sent${s.read ? ` · ${s.read} read` : s.delivered ? ` · ${s.delivered} delivered` : ''} · ${s.pending || 0} pending${s.failed ? ` · ${s.failed} failed` : ''}${s.skipped ? ` · ${s.skipped} skipped` : ''}</small>`; },
-  when(iso) { const d = new Date(iso); return isNaN(d) ? '—' : fmtDateTime(d); },
-  rel(iso) { const ms = Date.parse(iso) - Date.now(); if (isNaN(ms)) return ''; const a = Math.abs(ms) / 60000; const s = a < 60 ? Math.round(a) + ' min' : a < 1440 ? Math.round(a / 60) + ' h' : Math.round(a / 1440) + ' days'; return ms > 0 ? 'in ' + s : s + ' ago'; },
-
-  /* ---------- Task form ---------- */
-  openTask(t, preset = {}) {
-    if (!this.contacts().length) { toast('Add contacts first (Contacts tab).', 'warn'); vs('messaging').tab = 'contacts'; location.hash = '#/messaging'; Router.refresh(); return; }
-    const isNew = !t || preset.duplicate || preset.template;
-    const base = t ? clone(t) : {};
-    const at = t && !isNew ? new Date(t.scheduleAt) : new Date(Date.now() + 15 * 60000);
-    const v = {
-      title: preset.duplicate ? base.title + ' (copy)' : base.title || '', subject: base.subject || '', body: base.body || '',
-      wa: t ? !!base.channels.wa : this.waOk() || !this.mailOk(), em: t ? !!base.channels.em : this.mailOk(), formal: t ? base.formal !== false : true,
-      date: isoDate(at), time: `${pad(at.getHours(), 2)}:${pad(at.getMinutes(), 2)}`,
-      repeat: (base.repeat && base.repeat.every) || '', until: (base.repeat && base.repeat.until) || ''
-    };
-    const files = clone(base.attachments || []).map((a) => ({ id: a.id, name: a.name, size: a.size, type: a.type }));
-    const picked = new Set(preset.contactIds || (t ? (t.recipients || []).map((r) => r.cid) : []));
-    const pick = { q: '', g: '' };
-    const tplOpts = this.templates().map((x) => ({ value: x.id, label: x.name }));
-    const fields = [
-      { name: 'title', label: 'Task title', required: true, full: true, placeholder: 'e.g. Tax return documents — December', help: 'Used in the message as {task}.' },
-      { name: 'tpl', label: 'Start from a formal template (optional)', type: 'select', options: tplOpts, placeholder: '— Write my own —', full: true },
-      { type: 'html', name: '', html: html`<span class="fld-l">Send by<b class="req">*</b></span><div class="ax-chk"><label class="pill-chk"><input type="checkbox" name="wa" ${v.wa ? raw('checked') : ''}><span>${icon('wa')} WhatsApp</span></label><label class="pill-chk"><input type="checkbox" name="em" ${v.em ? raw('checked') : ''}><span>${icon('mail')} E-mail</span></label></div>${!this.waOk() || !this.mailOk() ? html`<small class="help">${!this.waOk() ? 'WhatsApp is not connected yet. ' : ''}${!this.mailOk() ? 'E-mail is not connected yet. ' : ''}Set it up in the Connections tab.</small>` : ''}` },
-      { name: 'date', label: 'Send on (date)', type: 'date', required: true },
-      { name: 'time', label: 'At (time)', type: 'time', required: true, help: 'Your local time. Messages go out one after another from this time.' },
-      { name: 'repeat', label: 'Repeat', type: 'select', options: AX_REPEAT.slice(1), placeholder: 'Does not repeat', help: 'After each round is sent, the next one is scheduled automatically.' },
-      { name: 'until', label: 'Repeat until (optional)', type: 'date', help: 'Leave blank to repeat until you stop it.' },
-      { name: 'subject', label: 'E-mail subject', full: true, placeholder: 'e.g. Reminder: {task}' },
-      { name: 'body', label: 'Message', type: 'textarea', rows: 7, required: true, full: true, placeholder: 'Write only the main message. The greeting (Dear Mr. Ali,) and the formal sign-off with your name and company are added automatically.' },
-      { type: 'html', name: '', html: html`<div class="ax-vars"><small class="muted">Insert:</small>${AX_VARS.map(([k, l]) => html`<button type="button" class="chip-b ax-var" data-var="${k}" title="${l}">${k}</button>`)}</div>`, full: true },
-      { type: 'html', name: '', full: true, html: html`<span class="fld-l">Attachments <span class="muted">(optional)</span></span><div class="ax-files" data-files></div><label class="btn sm ghost ax-attach">${icon('upload')}<span>Attach files</span><input type="file" multiple hidden data-fadd accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip"></label><small class="help">PDF, images, Word, Excel. Up to 5 files, 3 MB each. On WhatsApp they follow the message; in the e-mail they are attached.</small>` },
-      { name: 'formal', label: 'Add formal greeting, closing line and signature automatically (recommended)', type: 'checkbox', full: true },
-      { type: 'html', name: '', full: true, html: html`<span class="fld-l">Contacts<b class="req">*</b> <span class="muted" data-pcount></span></span><div class="ax-pick"><div class="ax-pick-bar"><input class="inp" type="search" placeholder="Search name, phone, e-mail, company…" data-pq aria-label="Search contacts">${this.groups().length ? html`<select class="inp" data-pg aria-label="Group"><option value="">All groups</option>${this.groups().map((g) => html`<option>${g}</option>`)}</select>` : ''}<button type="button" class="btn sm ghost" data-pall>Select shown</button><button type="button" class="btn sm ghost" data-pnone>Clear</button></div><div class="ax-pick-list" data-plist></div></div>` }
-    ];
-    const m = formModal({
-      title: isNew ? 'New scheduled task' : `Edit ${t.code}`, size: 'lg', fields, values: v,
-      submit: isNew ? 'Schedule task' : 'Save changes',
-      extraFoot: html`<button type="button" class="btn ghost" data-preview>${icon('eye')}<span>Preview</span></button><button type="button" class="btn ghost" data-draft>Save as draft</button>`,
-      onSubmit: async (vals, form) => submit(vals, form, false)
-    });
-    const el = m.el; const form = el.querySelector('form');
-    const collect = (vals, form2) => {
-      const f = form2 || form; const at2 = new Date(`${vals.date}T${vals.time || '09:00'}`);
-      return { id: t && !isNew ? t.id : '', title: vals.title, subject: vals.subject, body: vals.body, formal: vals.formal, channels: { wa: f.elements.wa.checked, em: f.elements.em.checked }, scheduleAt: isNaN(at2) ? '' : at2.toISOString(), contactIds: [...picked], createdBy: Auth.user.name, updatedBy: Auth.user.name, repeat: { every: vals.repeat || 'none', until: vals.repeat ? vals.until : '' }, attachments: files.filter((x) => x.id) };
-    };
-    const submit = async (vals, f, draft) => {
-      const task = collect(vals, f); const errs = {};
-      if (!task.channels.wa && !task.channels.em) { toast('Choose WhatsApp, E-mail or both', 'warn'); return false; }
-      if (task.channels.em && !vals.subject) errs.subject = 'E-mail needs a subject';
-      if (!task.scheduleAt) errs.date = 'Choose a valid date and time';
-      if (!draft && Date.parse(task.scheduleAt) < Date.now() - 5 * 60000) errs.time = 'This time is in the past. Choose a time from now on.';
-      if (vals.repeat && vals.until && vals.until < vals.date) errs.until = 'Must be on or after the first send date';
-      if (files.some((x) => !x.id)) { toast('Please wait until the files have uploaded', 'warn'); return false; }
-      if (Object.keys(errs).length) return errs;
-      if (!picked.size) { toast('Select at least one contact', 'warn'); return false; }
-      task.draft = draft;
-      const j = await this.run('task_save', { task }, draft ? 'Saved as draft' : `Scheduled for ${this.when(task.scheduleAt)} · ${picked.size} contact(s)`);
-      if (!j) return false;
-      Auth.audit(isNew ? 'create' : 'edit', 'messaging', `${draft ? 'Draft' : 'Scheduled'} ${j.task.code} "${j.task.title}" for ${picked.size} contact(s)`, { recordId: j.task.id });
-      if (isNew) location.hash = '#/messaging/task/' + j.task.id;
-    };
-    // contact picker
-    const list = el.querySelector('[data-plist]'); const cnt = el.querySelector('[data-pcount]');
-    const shown = () => this.contacts().filter((c) => (!pick.g || c.group === pick.g) && textMatch(pick.q, c.name, c.phone, c.email, c.company, c.group)).sort((a, b) => a.name.localeCompare(b.name));
-    const draw = () => {
-      const rows = shown().slice(0, 400);
-      list.innerHTML = String(rows.length ? html`${rows.map((c) => html`<label class="ax-pick-it"><input type="checkbox" value="${c.id}" ${picked.has(c.id) ? raw('checked') : ''}><span><b>${[c.salutation, c.name].filter(Boolean).join(' ')}</b>${c.company ? html` <small class="muted">· ${c.company}</small>` : ''}<br><small class="muted">${c.phone ? html`${icon('wa', 'xs')} ${c.phone}` : ''} ${c.email ? html`${icon('mail', 'xs')} ${c.email}` : ''}</small></span>${c.group ? html`<span class="chip">${c.group}</span>` : ''}</label>`)}` : html`<p class="muted pad">No contacts match.</p>`);
-      cnt.textContent = `(${picked.size} selected)`;
-    };
-    list.addEventListener('change', (e) => { const i = e.target; if (i.type !== 'checkbox') return; if (i.checked) picked.add(i.value); else picked.delete(i.value); cnt.textContent = `(${picked.size} selected)`; });
-    el.querySelector('[data-pq]').addEventListener('input', (e) => { pick.q = e.target.value; draw(); });
-    const pg = el.querySelector('[data-pg]'); if (pg) pg.addEventListener('change', () => { pick.g = pg.value; draw(); });
-    el.querySelector('[data-pall]').onclick = () => { shown().forEach((c) => picked.add(c.id)); draw(); };
-    el.querySelector('[data-pnone]').onclick = () => { picked.clear(); draw(); };
-    draw();
-    // attachments: upload as soon as they are chosen
-    const fbox = el.querySelector('[data-files]');
-    const drawFiles = () => { fbox.innerHTML = String(html`${files.map((x, i) => html`<span class="ax-file ${x.id ? '' : 'up'}">📎 <b>${x.name}</b> <small class="muted">${x.id ? fmtSize(x.size || 0) : 'uploading…'}</small>${x.id ? html`<button type="button" class="chip-x" data-frm="${i}" aria-label="Remove ${x.name}">×</button>` : ''}</span>`)}`); };
-    fbox.addEventListener('click', (e) => { const b = e.target.closest('[data-frm]'); if (b) { files.splice(+b.dataset.frm, 1); drawFiles(); } });
-    el.querySelector('[data-fadd]').addEventListener('change', async (e) => {
-      const list = Array.from(e.target.files || []); e.target.value = '';
-      for (const f of list) {
-        if (files.length >= 5) { toast('Up to 5 files per task', 'warn'); break; }
-        if (f.size > AX_MAX_FILE) { toast(`${f.name} is larger than 3 MB`, 'warn'); continue; }
-        const item = { name: f.name, size: f.size, type: f.type }; files.push(item); drawFiles();
-        try {
-          const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(f); });
-          const j = await this.api('file_upload', { name: f.name, type: f.type || 'application/octet-stream', data });
-          Object.assign(item, j.file);
-        } catch (err) { files.splice(files.indexOf(item), 1); toast(`${f.name}: ${err.message}`, 'err'); }
-        drawFiles();
-      }
-    });
-    drawFiles();
-    // templates + placeholders
-    form.elements.tpl.addEventListener('change', () => {
-      const x = this.templates().find((y) => y.id === form.elements.tpl.value); if (!x) return;
-      if ((form.elements.body.value.trim() || form.elements.subject.value.trim()) && !window.confirm('Replace the current subject and message with this template?')) return;
-      form.elements.subject.value = x.subject || ''; form.elements.body.value = x.body || ''; if (!form.elements.title.value) form.elements.title.value = x.name;
-    });
-    let lastFocus = form.elements.body;
-    [form.elements.body, form.elements.subject].forEach((i) => i.addEventListener('focus', () => { lastFocus = i; }));
-    el.querySelectorAll('[data-var]').forEach((b) => b.onclick = () => { const i = lastFocus; const s = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, s) + b.dataset.var + i.value.slice(i.selectionEnd ?? s); i.focus(); i.selectionStart = i.selectionEnd = s + b.dataset.var.length; });
-    el.querySelector('[data-preview]').onclick = () => { const task = collect(readForm(form, fields)); const c = this.contact([...picked][0]) || this.contacts()[0]; this.preview(task, c); };
-    el.querySelector('[data-draft]').onclick = async () => { const vals = readForm(form, fields); const errs = validateForm(vals, fields); if (Object.keys(errs).length) { showErrors(form, errs); return; } const r = await submit(vals, form, true); if (r && typeof r === 'object') showErrors(form, r); else if (r !== false) m.close(); };
-  },
-
-  async preview(task, contact) {
-    let p; try { p = await this.api('preview', { task, contact, brand: this.brand() }); } catch (e) { toast(e.message, 'err'); return; }
-    Modal.open({
-      title: `Preview for ${contact ? contact.name : 'a contact'}`, size: 'lg',
-      body: html`<div class="ax-prev">${task.channels.wa ? html`<div><h4>${icon('wa')} WhatsApp</h4><div class="ax-wa"><div class="ax-bubble">${waFormat(p.wa)}</div></div></div>` : ''}
-        ${task.channels.em ? html`<div><h4>${icon('mail')} E-mail</h4><p class="sm"><b>Subject:</b> ${p.email.subject}</p><iframe class="ax-mail" sandbox="" title="E-mail preview" srcdoc="${p.email.html}"></iframe></div>` : ''}</div>`,
-      foot: html`<button type="button" class="btn primary" data-close>Close</button>`
-    });
-  },
-
-  /* ---------- Reply / direct message (sent immediately) ---------- */
-  reply({ item, contact } = {}) {
-    const c = contact || (item && this.contact(item.contactId)) || (item ? { name: item.name || item.from, phone: item.ch === 'wa' ? item.from : '', email: item.ch === 'em' ? item.from : '' } : null);
-    if (!c) return;
-    const chs = [];
-    if (c.phone) chs.push({ value: 'wa', label: 'WhatsApp · ' + c.phone + (this.waOk() ? '' : ' (not connected)') });
-    if (c.email) chs.push({ value: 'em', label: 'E-mail · ' + c.email + (this.mailOk() ? '' : ' (not connected)') });
-    if (!chs.length) { toast('This contact has no WhatsApp number or e-mail', 'warn'); return; }
-    const ch0 = item ? item.ch : chs[0].value;
-    const subj = item && item.subject ? (/^re:/i.test(item.subject) ? item.subject : 'Re: ' + item.subject) : '';
-    const m = formModal({
-      title: `${item ? 'Reply to' : 'Message'} ${[c.salutation, c.name].filter(Boolean).join(' ')}`, size: 'md', submit: 'Send now',
-      intro: item ? html`<div class="ax-quote"><small class="muted">${item.ch === 'wa' ? 'WhatsApp' : 'E-mail'} · ${fmtDateTime(item.at)}</small><div>${item.text}</div></div>` : '',
-      fields: [
-        { name: 'ch', label: 'Send by', type: 'select', options: chs, required: true },
-        { name: 'subject', label: 'E-mail subject', full: true },
-        { name: 'text', label: 'Message', type: 'textarea', rows: 6, required: true, full: true },
-        { name: 'formal', label: 'Add formal greeting and signature', type: 'checkbox', full: true }
-      ],
-      values: { ch: ch0, subject: subj, formal: true },
-      onSubmit: async (v) => {
-        if (v.ch === 'em' && !v.subject) return { subject: 'E-mail needs a subject' };
-        const j = await this.run('send_reply', { inboxId: item ? item.id : '', contactId: c.id || '', ch: v.ch, subject: v.subject, text: v.text, formal: v.formal, by: Auth.user.name }, 'Sent');
-        if (!j) return false;
-        Auth.audit('create', 'messaging', `${item ? 'Replied to' : 'Messaged'} ${c.name} by ${v.ch === 'wa' ? 'WhatsApp' : 'e-mail'}`);
-        await this.loadInbox(true);
-      }
-    });
-    const f = m.el.querySelector('form'); const sw = () => { f.elements.subject.closest('.fld').hidden = f.elements.ch.value !== 'em'; };
-    f.elements.ch.addEventListener('change', sw); sw();
-  },
-
-  /* ---------- Contact form ---------- */
-  openContact(c) {
-    formModal({
-      title: c ? `Edit contact · ${c.name}` : 'New contact', size: 'md',
-      fields: [
-        { name: 'salutation', label: 'Title', type: 'select', options: ['Mr.', 'Ms.', 'Mrs.', 'Dr.', 'Prof.', 'Engr.', 'Sir', 'Madam'].map((x) => ({ value: x, label: x })), placeholder: '— None —' },
-        { name: 'name', label: 'Full name', required: true },
-        { name: 'phone', label: 'WhatsApp number', type: 'mobile', help: 'With country code, e.g. +92 300 1234567. Numbers starting with 0 use the country code from Settings › Company.' },
-        { name: 'email', label: 'E-mail', type: 'email' },
-        { name: 'company', label: 'Company / organisation' },
-        { name: 'group', label: 'Group', placeholder: 'e.g. Customers, Suppliers, VIP', help: 'Lets you pick a whole group in a task.' },
-        { name: 'notes', label: 'Notes', type: 'textarea', rows: 2, full: true }
-      ],
-      values: c ? clone(c) : {},
-      onSubmit: async (v) => {
-        if (!v.phone && !v.email) return { phone: 'Add a WhatsApp number or an e-mail' };
-        const j = await this.run('contact_save', { contact: Object.assign({}, c || {}, v) }, c ? 'Contact updated' : 'Contact added');
-        if (!j) return false;
-        Auth.audit(c ? 'edit' : 'create', 'messaging', `${c ? 'Edited' : 'Added'} contact ${v.name}`);
-      }
-    });
-  },
-  importCrm() {
-    const list = Auth.clients().filter((c) => (c.whatsapp || c.mobile || c.email));
-    if (!list.length) { toast('No CRM clients with a phone or e-mail yet', 'warn'); return; }
-    const contacts = list.map((c) => ({ name: c.name, phone: c.whatsapp || c.mobile || '', email: c.email || '', company: c.businessName || '', group: Lists.name('businessTypes', c.businessType) !== '—' ? Lists.name('businessTypes', c.businessType) : 'CRM clients', crmId: c.id, source: 'crm' }));
-    return confirmDlg(`Import ${contacts.length} client(s) from the CRM into Messaging contacts? Existing contacts with the same phone or e-mail are kept (missing details are filled in).`, { ok: 'Import' }).then(async (ok) => {
-      if (!ok) return; const j = await this.run('contacts_import', { contacts }); if (j) { toast(`${j.added} added · ${j.updated} updated${j.skipped ? ` · ${j.skipped} skipped` : ''}`); Auth.audit('create', 'messaging', `Imported ${j.added} contact(s) from CRM clients`); }
-    });
-  },
-  importCsv() {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,text/csv';
-    inp.onchange = async () => {
-      const f = inp.files[0]; if (!f) return; const rows = parseCSV(await f.text()); if (rows.length < 2) { toast('The file has no rows', 'warn'); return; }
-      const H = rows[0].map((h) => h.trim().toLowerCase());
-      const col = (...names) => H.findIndex((h) => names.some((n) => h === n || h.includes(n)));
-      const ix = { name: col('name', 'full name'), phone: col('whatsapp', 'phone', 'mobile', 'number'), email: col('email', 'e-mail'), company: col('company', 'organisation', 'organization'), salutation: col('title', 'salutation'), group: col('group', 'category') };
-      if (ix.name < 0) { toast('The CSV needs a "Name" column (plus Phone and/or Email)', 'warn'); return; }
-      const contacts = rows.slice(1).map((r) => Object.fromEntries(Object.entries(ix).filter(([, i]) => i >= 0).map(([k, i]) => [k, (r[i] || '').trim()])));
-      const j = await this.run('contacts_import', { contacts }); if (j) toast(`${j.added} added · ${j.updated} updated${j.skipped ? ` · ${j.skipped} skipped (no name / phone / e-mail)` : ''}`, 'ok', { timeout: 6000 });
-    };
-    inp.click();
-  },
-
-  /* ---------- Template form (stored in CRM settings) ---------- */
-  openTemplate(i) {
-    const list = this.templates(); const x = i === undefined ? null : list[i];
-    formModal({
-      title: x ? `Edit template · ${x.name}` : 'New message template', size: 'lg',
-      fields: [{ name: 'name', label: 'Template name', required: true, full: true }, { name: 'subject', label: 'E-mail subject', full: true }, { name: 'body', label: 'Message', type: 'textarea', rows: 7, required: true, full: true, help: 'Write the main message only; the greeting and signature are added when sending. Placeholders: ' + AX_VARS.map((v) => v[0]).join(' ') }],
-      values: x ? clone(x) : {},
-      onSubmit: (v) => {
-        Store.commit((s) => { if (!Array.isArray(s.settings.axTemplates)) s.settings.axTemplates = clone(AX_TEMPLATES); if (x) Object.assign(s.settings.axTemplates[i], v); else s.settings.axTemplates.push(Object.assign({ id: uid('axt_') }, v)); });
-        Auth.audit(x ? 'edit' : 'create', 'messaging', `Message template "${v.name}" saved`); toast('Template saved');
-      }
-    });
-  }
+  /* Called after Seed.ensure: lets modules add their own data arrays / permissions to old installs. */
+  ensure(s) { this.list.forEach((m) => { if (m.ensure) { try { m.ensure(s); } catch (e) { console.warn('module ensure', m.id, e); } } }); }
 };
 
-/* Module header: same plain page head as every other module (the company's own theme, logo and name apply). */
-function axHead(acts = '') { return pageHead('Messaging', 'Schedule WhatsApp messages and e-mails once — each contact receives their own personalised message at the chosen time.', acts); }
-/* Unread replies badge on the menu item. */
-const _axChrome = App.renderChrome;
-App.renderChrome = function () {
-  const r = _axChrome.apply(this, arguments);
-  const a = document.querySelector('#sidenav a[href="#/messaging"]'); const n = Auth.user && Auth.can('messaging') ? AX.unread() : 0;
-  if (a && n && !a.querySelector('.nbadge')) a.insertAdjacentHTML('beforeend', `<em class="nbadge" title="Unread replies">${n > 99 ? '99+' : n}</em>`);
-  return r;
+/* Menu: enabled modules appear after the item named in def.nav.after */
+(() => {
+  const baseNav = Router.nav;
+  Router.nav = function () {
+    const items = baseNav.call(Router);
+    CRMModules.list.forEach((m) => {
+      if (!m.nav || !CRMModules.enabled(m.id) || !Auth.can(m.perm ? m.perm[0] : m.id)) return;
+      const i = items.findIndex((x) => x.mod === m.nav.after);
+      items.splice(i >= 0 ? i + 1 : Math.max(0, items.length - 1), 0, { mod: m.id, label: m.nav.label, ic: m.nav.icon, href: '#/' + m.id });
+    });
+    return items;
+  };
+  // Seed is defined later (99-boot.js), so hook it when the app starts.
+  const baseBoot = App.boot;
+  App.boot = function () {
+    const baseEnsure = Seed.ensure;
+    Seed.ensure = async function () { await baseEnsure.call(Seed); if (Store.s && Store.s.users && Store.s.users.length) CRMModules.ensure(Store.s); };
+    return baseBoot.call(App);
+  };
+})();
+
+/* Settings › Modules tab */
+Views.settings.t_modules = function () {
+  const canE = Auth.can('settings', 'edit');
+  if (!CRMModules.list.length) return emptyState('No modules installed', 'Add a module folder to src/modules and list it in src/modules.json, then rebuild.');
+  return html`<div class="card"><div class="card-h"><h3>Modules</h3></div><p class="muted sm">Turn add-on modules on or off for your company. A module that is off is hidden from the menu and stops running; its data is kept.</p>
+    <ul class="list mod-list">${CRMModules.list.map((m) => { const on = CRMModules.enabled(m.id); return html`<li class="row-between wrap">
+      <span class="mod-info">${icon(m.nav ? m.nav.icon : 'grid')}<span><b>${m.name}</b> ${badge(on ? 'On' : 'Off', on ? 'green' : 'grey')} <small class="muted">v${m.version || '1.0'}</small><br><small class="muted">${m.description || ''}</small></span></span>
+      <span class="row-acts">${m.settings && on && canE ? btn('Settings', 'mod:settings', { id: m.id, cls: 'sm ghost', icon: 'settings' }) : ''}${canE ? btn(on ? 'Turn off' : 'Turn on', 'mod:toggle', { id: m.id, cls: 'sm ' + (on ? 'ghost' : 'primary') }) : ''}</span></li>`; })}</ul></div>`;
 };
-
-/* WhatsApp-style formatting for the preview bubble: *bold*, _italic_, line breaks. */
-function waFormat(t) { return raw(esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_/g, '$1<i>$2</i>').replace(/\n/g, '<br>')); }
-
-/* ---------- View ---------- */
-Views.auraxperts = { perm: 'messaging', render() { setTimeout(() => location.replace('#/messaging'), 0); return skeleton(3); } }; // old links
-Views.messaging = {
-  perm: 'messaging',
-  onNew() { if (Auth.can('messaging', 'create')) AX.openTask(); },
-  render(params) {
-    if (!AX.ready()) return html`${axHead()}<div class="card"><h3>Needs the hosted app</h3><p>Messaging sends messages from the server, so it works when the CRM is opened from its web address (Vercel) and signed in to your company. It is not available in a local file copy.</p></div>`;
-    if (!AX.d) { if (!AX.loading) AX.load(); return html`${axHead()}${AX.err ? html`<div class="note">${AX.err} ${btn('Try again', 'ax:reload', { cls: 'sm' })}</div>` : skeleton(6)}`; }
-    if (params[0] === 'task' && params[1]) return this.detail(params[1]);
-    const f = vs('messaging', { tab: 'overview' });
-    const T = AX.tasks(); const live = T.filter((t) => AX.live(t)).length;
-    const tabs = [['overview', 'Overview'], ['tasks', 'Scheduler', live || undefined], ['inbox', 'Inbox', AX.unread() || undefined], ['contacts', 'Contacts', AX.contacts().length], ['templates', 'Templates'], ['connections', 'Connections']];
-    const body = this['t_' + f.tab] ? this['t_' + f.tab]() : this.t_overview();
-    const acts = html`${btn('', 'ax:reload', { icon: 'timer', cls: 'icon-btn', title: 'Refresh status' })}${Auth.can('messaging', 'create') ? btn('New task', 'ax:task-new', { icon: 'plus', cls: 'primary' }) : ''}`;
-    return html`${axHead(acts)}${tabsBar('messaging', tabs, f.tab)}<div class="tab-body">${body}</div>`;
-  },
-
-  t_overview() {
-    const T = AX.tasks(); const sent = sum(T, (t) => (t.stats || {}).sent); const failed = sum(T, (t) => (t.stats || {}).failed);
-    const pend = T.filter((t) => t.status === 'scheduled'); const run = T.filter((t) => t.status === 'running'); const done = T.filter((t) => t.status === 'completed');
-    const upcoming = T.filter((t) => AX.live(t)).sort((a, b) => a.scheduleAt.localeCompare(b.scheduleAt)).slice(0, 6);
-    const recent = done.slice().sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).slice(0, 6);
-    const conn = (ok, label, tab) => html`<div class="ax-conn ${ok ? 'ok' : ''}">${icon(ok ? 'check' : 'close')}<span><b>${label}</b><br><small>${ok ? 'Connected' : 'Not connected'}</small></span>${ok ? '' : html`<button type="button" class="btn sm" data-vs-set="messaging.tab" data-val="${tab}">Connect</button>`}</div>`;
-    const row = (t) => html`<a class="mini-row" href="#/messaging/task/${t.id}"><div class="mr-main"><b>${t.title}</b><small class="muted">${t.code} · ${(t.recipients || []).length} contact(s) · ${AX.when(t.scheduleAt)}</small></div><div class="mr-side">${AX.stBadge(t)}</div></a>`;
-    return html`<div class="kpis sm4"><div class="kpi"><small>Pending tasks</small><b>${pend.length}</b></div><div class="kpi"><small>Completed tasks${run.length ? ` · ${run.length} sending` : ''}</small><b>${done.length}</b></div><div class="kpi ${failed ? 'warn' : ''}"><small>Messages sent · ${sum(T, (t) => (t.stats || {}).read)} read${failed ? ` · ${failed} failed` : ''}</small><b>${sent}</b></div><button type="button" class="kpi ax-kpi-btn ${AX.unread() ? 'warn' : ''}" data-vs-set="messaging.tab" data-val="inbox"><small>Unread replies</small><b>${AX.unread()}</b></button></div>
-      <div class="ax-conns">${conn(AX.waOk(), 'WhatsApp', 'connections')}${conn(AX.mailOk(), 'E-mail', 'connections')}<div class="ax-conn ${AX.contacts().length ? 'ok' : ''}">${icon('clients')}<span><b>${AX.contacts().length} contacts</b><br><small>${AX.groups().length} group(s)</small></span>${AX.contacts().length ? '' : html`<button type="button" class="btn sm" data-vs-set="messaging.tab" data-val="contacts">Add</button>`}</div></div>
-      <div class="grid2"><div class="card"><div class="card-h"><h3>Coming up</h3><button type="button" class="btn sm ghost" data-vs-set="messaging.tab" data-val="tasks">All tasks</button></div>${upcoming.length ? upcoming.map(row) : emptyState('Nothing scheduled', 'Create a task to send messages at a time you choose.', Auth.can('messaging', 'create') ? btn('New task', 'ax:task-new', { cls: 'primary', icon: 'plus' }) : '')}</div>
-      <div class="card"><h3>Recently completed</h3>${recent.length ? recent.map(row) : html`<p class="muted">No completed tasks yet.</p>`}</div></div>
-      <div class="card ax-how"><h3>How it works</h3><ol><li><b>Connect</b> your WhatsApp and e-mail once (Connections).</li><li><b>Add contacts</b> by hand, from your CRM clients, or from a CSV file.</li><li><b>Create a task</b>: write the message, pick the contacts, choose the date and time.</li><li>At that time the system sends <b>each contact their own message</b>, one by one — formal WhatsApp text and a professional e-mail with your company branding. You watch the status change from <b>Pending</b> to <b>Completed</b>.</li></ol></div>`;
-  },
-
-  t_tasks() {
-    const f = vs('messaging'); const st = f.st || '';
-    let rows = AX.tasks().filter((t) => (!st || (st === 'scheduled' ? AX.live(t) : t.status === st)) && textMatch(f.q, t.title, t.code, t.subject));
-    const c = (s) => AX.tasks().filter((t) => (s === 'scheduled' ? AX.live(t) : t.status === s)).length;
-    const can = (a) => Auth.can('messaging', a);
-    return html`<div class="card filters">${fInput('messaging.q', 'Search task…')}<div class="seg">${[['', 'All', AX.tasks().length], ['scheduled', 'Pending', c('scheduled')], ['completed', 'Completed', c('completed')], ['cancelled', 'Cancelled', c('cancelled')], ['draft', 'Drafts', c('draft')]].map(([v, l, n]) => html`<button type="button" class="${st === v ? 'on' : ''}" data-vs-set="messaging.st" data-val="${v}">${l} <span class="cnt">${n}</span></button>`)}</div></div>
-      <div class="card p0">${dataTable('ax-tasks', {
-        rows, empty: emptyState('No tasks', 'Create a task: message + contacts + date and time.', can('create') ? btn('New task', 'ax:task-new', { cls: 'primary', icon: 'plus' }) : ''),
-        cols: [
-          { key: 'code', label: 'ID', render: (t) => html`<a class="code" href="#/messaging/task/${t.id}">${t.code}</a>` },
-          { key: 'title', label: 'Task', render: (t) => html`<a href="#/messaging/task/${t.id}" class="strong">${t.title}</a><br>${AX.chans(t)}` },
-          { key: 'scheduleAt', label: 'Scheduled for', render: (t) => html`${AX.when(t.scheduleAt)}${AX.live(t) ? html`<br><small class="muted">${AX.rel(t.scheduleAt)}</small>` : ''}` },
-          { key: 'n', label: 'Contacts', cls: 'num', get: (t) => (t.recipients || []).length, render: (t) => (t.recipients || []).length },
-          { key: 'p', label: 'Progress', sort: false, render: (t) => AX.prog(t) },
-          { key: 'status', label: 'Status', render: (t) => AX.stBadge(t) },
-          { key: 'x', label: '', sort: false, cls: 'act', render: (t) => html`<span class="row-acts">${can('edit') && ['scheduled', 'draft', 'cancelled'].includes(t.status) && !t.startedAt ? btn('', 'ax:task-edit', { id: t.id, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' }) : ''}${can('create') ? btn('', 'ax:task-dup', { id: t.id, icon: 'copy', cls: 'icon-btn sm', title: 'Duplicate' }) : ''}${can('delete') && t.status !== 'running' ? btn('', 'ax:task-del', { id: t.id, icon: 'trash', cls: 'icon-btn sm danger-txt', title: 'Delete' }) : ''}</span>` }
-        ]
-      })}</div>`;
-  },
-
-  detail(id) {
-    const t = AX.task(id); if (!t) return emptyState('Task not found', 'It may have been deleted.', btn('Back to tasks', 'nav', { extra: 'data-href="#/messaging"' }));
-    const can = (a) => Auth.can('messaging', a); const recips = t.recipients || []; const L = t.log || {};
-    const byCid = new Map(AX.contacts().map((c) => [c.id, c]));
-    const rows = recips.map((r) => Object.assign({ id: r.cid }, r, byCid.get(r.cid) || {}, { log: L[r.cid] || {} }));
-    const sfx = vs('axd'); const fs = sfx.f || '';
-    const shown = rows.filter((r) => !fs || ['wa', 'em'].some((ch) => r.log[ch] && r.log[ch].s === fs));
-    const editable = ['scheduled', 'draft', 'cancelled'].includes(t.status) && !t.startedAt;
-    return html`<div class="crumbs"><a href="#/messaging">Messaging</a> › <a href="#/messaging" data-vs-set="messaging.tab" data-val="tasks">Scheduler</a> › ${t.code}</div>
-      <div class="card"><div class="row-between wrap"><div><h1>${t.title} ${AX.stBadge(t)}</h1><p class="muted">${t.code} · ${AX.chans(t)} · ${recips.length} contact(s) · scheduled for <b>${AX.when(t.scheduleAt)}</b>${AX.live(t) ? ` (${AX.rel(t.scheduleAt)})` : ''}${t.completedAt ? ` · completed ${AX.when(t.completedAt)}` : ''}${t.createdBy ? ` · by ${t.createdBy}` : ''}</p></div>
-        <div class="row-acts">${btn('Preview', 'ax:task-prev', { id: t.id, icon: 'eye', cls: 'ghost' })}
-          ${can('edit') && (t.status === 'scheduled' || t.status === 'running') ? btn('Send now', 'ax:task-now', { id: t.id, icon: 'check', cls: 'primary' }) : ''}
-          ${can('edit') && editable ? btn('Edit', 'ax:task-edit', { id: t.id, icon: 'edit', cls: 'ghost' }) : ''}
-          ${can('edit') && (t.status === 'cancelled' || t.status === 'draft') ? btn(t.status === 'draft' ? 'Schedule' : 'Resume', 'ax:task-resume', { id: t.id, cls: 'ghost' }) : ''}
-          ${can('edit') && (t.stats || {}).failed && !AX.live(t) ? btn('Retry failed', 'ax:task-retry', { id: t.id, cls: 'ghost' }) : ''}
-          ${can('edit') && t.repeat ? btn('Stop repeating', 'ax:task-norepeat', { id: t.id, cls: 'ghost' }) : ''}
-          ${can('edit') && AX.live(t) ? btn('Cancel', 'ax:task-cancel', { id: t.id, cls: 'ghost danger-txt' }) : ''}
-          ${can('create') ? btn('', 'ax:task-dup', { id: t.id, icon: 'copy', cls: 'icon-btn', title: 'Duplicate' }) : ''}
-          ${can('delete') && t.status !== 'running' ? btn('', 'ax:task-del', { id: t.id, icon: 'trash', cls: 'icon-btn danger-txt', title: 'Delete' }) : ''}</div></div>
-        <div class="ax-prog-big">${AX.prog(t)}</div></div>
-      <div class="grid-31"><div class="card p0"><div class="row-between" style="padding:12px 16px"><h3 style="margin:0">Delivery status per contact</h3><div class="seg">${[['', 'All'], ['pending', 'Pending'], ['sent', 'Sent'], ['failed', 'Failed'], ['skipped', 'Skipped']].map(([v, l]) => html`<button type="button" class="${fs === v ? 'on' : ''}" data-vs-set="axd.f" data-val="${v}">${l}</button>`)}</div></div>
-        ${dataTable('ax-del-' + t.id, { rows: shown, empty: html`<p class="muted pad">No contacts in this view.</p>`, cols: [
-          { key: 'name', label: 'Contact', render: (r) => html`<b>${[r.salutation, r.name].filter(Boolean).join(' ')}</b>${r.company ? html`<br><small class="muted">${r.company}</small>` : ''}` },
-          ...(t.channels.wa ? [{ key: 'wa', label: 'WhatsApp', sort: false, render: (r) => html`<small class="muted">${r.phone || 'no number'}</small><br>${AX.dBadge(r.log.wa)}` }] : []),
-          ...(t.channels.em ? [{ key: 'em', label: 'E-mail', sort: false, render: (r) => html`<small class="muted">${r.email || 'no e-mail'}</small><br>${AX.dBadge(r.log.em)}` }] : []),
-          { key: 'err', label: 'Note', sort: false, render: (r) => html`<small class="late-txt">${[r.log.wa && r.log.wa.err, r.log.em && r.log.em.err].filter(Boolean).join(' · ')}</small>` }
-        ] })}</div>
-        <div class="card"><h3>Message</h3>${t.channels.em ? html`<p class="sm"><b>Subject:</b> ${t.subject}</p>` : ''}<div class="ax-msg">${t.body}</div>
-          ${(t.attachments || []).length ? html`<h4 class="mt">Attachments</h4><div class="ax-files">${t.attachments.map((a) => html`<a class="ax-file" href="${a.link || '#'}" target="_blank" rel="noopener">📎 <b>${a.name}</b> <small class="muted">${fmtSize(a.size || 0)}</small></a>`)}</div>` : ''}
-          ${t.repeat || t.prevId || t.nextId ? html`<h4 class="mt">Repeat</h4><p class="sm">${t.repeat ? html`↻ <b>${(AX_REPEAT.find((x) => x.value === t.repeat.every) || {}).label}</b>${t.repeat.until ? ` until ${fmtDate(t.repeat.until)}` : ''}` : 'Repeating stopped.'}${t.occurrence > 1 ? ` · round ${t.occurrence}` : ''}</p><p class="sm">${t.prevId && AX.task(t.prevId) ? html`<a href="#/messaging/task/${t.prevId}">‹ Previous (${AX.task(t.prevId).code})</a> ` : ''}${t.nextId && AX.task(t.nextId) ? html`<a href="#/messaging/task/${t.nextId}">Next (${AX.task(t.nextId).code}, ${AX.when(AX.task(t.nextId).scheduleAt)}) ›</a>` : t.repeat && t.status !== 'completed' ? html`<span class="muted">The next round is scheduled after this one is sent.</span>` : ''}</p>` : ''}
-          <p class="muted sm mt">${t.formal !== false ? 'Formal greeting, closing line and signature are added automatically.' : 'Sent exactly as written.'} Placeholders such as {name} are filled in for each contact.</p></div></div>`;
-  },
-
-  t_inbox() {
-    if (!AX.inbox) { AX.loadInbox(true); return skeleton(5); }
-    const f = vs('messaging'); const im = AX.cfg().imap || {}; const can = (a) => Auth.can('messaging', a);
-    const items = AX.inbox.items.filter((x) => (f.iu !== '1' || !x.read) && (!f.ich || x.ch === f.ich) && textMatch(f.iq, x.name, x.from, x.text, x.subject));
-    const who = (x) => { const c = AX.contact(x.contactId); return c ? [c.salutation, c.name].filter(Boolean).join(' ') : (x.name || x.from); };
-    const setupNote = !AX.inbox.items.length ? html`<div class="card"><h3>No replies yet</h3><p>Replies from your contacts appear here automatically:</p><ul class="sm"><li><b>WhatsApp:</b> paste the webhook link from <a href="#/messaging" data-vs-set="messaging.tab" data-val="connections">Connections</a> into your WhatsApp provider. You also get <b>Delivered</b> and <b>Read</b> ticks.</li><li><b>E-mail:</b> switch on <b>Reply inbox</b> in Connections (uses your mailbox, e.g. Gmail IMAP).</li></ul></div>` : '';
-    return html`<div class="card filters">${fInput('messaging.iq', 'Search replies…')}<div class="seg"><button type="button" class="${f.iu !== '1' ? 'on' : ''}" data-vs-set="messaging.iu" data-val="">All</button><button type="button" class="${f.iu === '1' ? 'on' : ''}" data-vs-set="messaging.iu" data-val="1">Unread <span class="cnt">${AX.inbox.unread}</span></button></div>${fSelect('messaging.ich', 'All channels', [{ value: 'wa', label: 'WhatsApp' }, { value: 'em', label: 'E-mail' }])}<span class="grow"></span>
-        ${im.enabled ? btn('Check e-mail now', 'ax:in-poll', { icon: 'mail', cls: 'ghost sm' }) : ''}${AX.inbox.unread && can('edit') ? btn('Mark all read', 'ax:in-allread', { icon: 'check', cls: 'ghost sm' }) : ''}</div>
-      ${setupNote}
-      <div class="ax-inbox">${items.map((x) => html`<div class="card ax-in ${x.read ? '' : 'unread'}">
-        <div class="ax-in-h">${avatar(who(x), '', 36)}<div class="ax-in-who"><b>${who(x)}</b> ${x.ch === 'wa' ? html`<span class="ax-pill wa">${icon('wa')} WhatsApp</span>` : html`<span class="ax-pill em">${icon('mail')} E-mail</span>`}${x.contactId ? '' : html` <span class="chip">Not in contacts</span>`}<br><small class="muted">${x.from} · ${fmtDateTime(x.at)}</small></div>
-          <span class="row-acts">${can('create') ? btn('Reply', 'ax:in-reply', { id: x.id, cls: 'sm primary' }) : ''}${can('edit') ? btn('', x.read ? 'ax:in-unread' : 'ax:in-read', { id: x.id, icon: x.read ? 'mail' : 'check', cls: 'icon-btn sm', title: x.read ? 'Mark as unread' : 'Mark as read' }) : ''}${can('delete') ? btn('', 'ax:in-del', { id: x.id, icon: 'trash', cls: 'icon-btn sm danger-txt', title: 'Delete' }) : ''}</span></div>
-        ${x.subject ? html`<p class="sm"><b>${x.subject}</b></p>` : ''}<div class="ax-in-text">${x.text}${x.media ? html` <span class="chip">${x.media}</span>` : ''}</div>
-        ${(x.replies || []).map((r) => html`<div class="ax-in-rep"><small class="muted">${r.by || 'You'} replied by ${r.ch === 'wa' ? 'WhatsApp' : 'e-mail'} · ${fmtDateTime(r.at)}</small><div>${r.text}</div></div>`)}
-      </div>`)}${!items.length && AX.inbox.items.length ? html`<p class="muted pad">No replies match.</p>` : ''}</div>`;
-  },
-
-  t_contacts() {
-    const f = vs('messaging'); const sel = tstate('ax-contacts').sel;
-    const rows = AX.contacts().filter((c) => (!f.g || c.group === f.g) && textMatch(f.cq, c.name, c.phone, c.email, c.company, c.group));
-    const can = (a) => Auth.can('messaging', a);
-    return html`<div class="card filters">${fInput('messaging.cq', 'Search name, phone, e-mail…')}${AX.groups().length ? fSelect('messaging.g', 'All groups', AX.groups().map((g) => ({ value: g, label: g }))) : ''}<span class="grow"></span>
-        ${can('create') ? html`${btn('From CRM clients', 'ax:ct-crm', { icon: 'clients', cls: 'ghost sm' })}${btn('Import CSV', 'ax:ct-csv', { icon: 'upload', cls: 'ghost sm' })}${btn('Add contact', 'ax:ct-new', { icon: 'plus', cls: 'primary sm' })}` : ''}</div>
-      ${sel.size ? html`<div class="bulk card"><b>${sel.size} selected</b>${can('create') ? btn('Create task for selected', 'ax:ct-task', { cls: 'sm primary' }) : ''}${can('delete') ? btn('Delete', 'ax:ct-bulkdel', { cls: 'sm danger' }) : ''}</div>` : ''}
-      <div class="card p0">${dataTable('ax-contacts', {
-        rows, selectable: true, empty: emptyState('No contacts yet', 'Add contacts by hand, import your CRM clients, or upload a CSV file (columns: Name, Phone, Email, Company, Title, Group).', can('create') ? html`${btn('Import CRM clients', 'ax:ct-crm', { cls: 'ghost' })} ${btn('Add contact', 'ax:ct-new', { cls: 'primary', icon: 'plus' })}` : ''),
-        cols: [
-          { key: 'name', label: 'Name', render: (c) => html`<b>${[c.salutation, c.name].filter(Boolean).join(' ')}</b>${c.company ? html`<br><small class="muted">${c.company}</small>` : ''}` },
-          { key: 'phone', label: 'WhatsApp', render: (c) => c.phone || html`<span class="muted">—</span>` },
-          { key: 'email', label: 'E-mail', render: (c) => c.email || html`<span class="muted">—</span>` },
-          { key: 'group', label: 'Group', render: (c) => c.group ? html`<span class="chip">${c.group}</span>` : '' },
-          { key: 'n', label: 'Tasks', cls: 'num', get: (c) => AX.tasks().filter((t) => (t.recipients || []).some((r) => r.cid === c.id)).length, render: (c) => AX.tasks().filter((t) => (t.recipients || []).some((r) => r.cid === c.id)).length },
-          { key: 'x', label: '', sort: false, cls: 'act', render: (c) => html`<span class="row-acts">${can('create') ? btn('', 'ax:ct-msg', { id: c.id, icon: 'send', cls: 'icon-btn sm', title: 'Send a message now' }) : ''}${can('edit') ? btn('', 'ax:ct-edit', { id: c.id, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' }) : ''}${can('delete') ? btn('', 'ax:ct-del', { id: c.id, icon: 'trash', cls: 'icon-btn sm danger-txt', title: 'Delete' }) : ''}</span>` }
-        ]
-      })}</div>`;
-  },
-
-  t_templates() {
-    const list = AX.templates(); const can = Auth.can('messaging', 'edit');
-    return html`<div class="row-between"><p class="muted">Ready-made formal messages. Pick one when creating a task, then adjust it. The greeting (e.g. "Dear Mr. Ali Raza,") and your signature are added automatically.</p>${can ? btn('New template', 'ax:tpl-new', { icon: 'plus', cls: 'primary sm' }) : ''}</div>
-      <div class="ax-tpls">${list.map((x, i) => html`<div class="card ax-tpl"><div class="row-between"><h3>${x.name}</h3><span class="row-acts">${Auth.can('messaging', 'create') ? btn('Use', 'ax:tpl-use', { id: i, cls: 'sm' }) : ''}${can ? btn('', 'ax:tpl-edit', { id: i, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' }) : ''}${can ? btn('', 'ax:tpl-del', { id: i, icon: 'trash', cls: 'icon-btn sm danger-txt', title: 'Delete' }) : ''}</span></div>${x.subject ? html`<p class="sm"><b>Subject:</b> ${x.subject}</p>` : ''}<p class="ax-msg sm">${x.body}</p></div>`)}</div>`;
-  },
-
-  t_connections() {
-    const c = AX.cfg(); const wa = c.wa || {}; const em = c.email || {}; const sig = c.signature || {}; const im = c.imap || {}; const ro = !Auth.can('messaging', 'edit');
-    const prov = vs('messaging').prov || wa.provider || 'ultramsg';
-    const F = (name, label, val, o = {}) => fieldHTML(Object.assign({ name, label }, o), val);
-    const secret = (name, label, has, help) => html`<label class="fld"><span>${label}</span><input name="${name}" type="password" autocomplete="new-password" placeholder="${has ? '•••••••• saved — leave blank to keep' : ''}"><small class="help">${help || ''}</small></label>`;
-    const help = {
-      ultramsg: html`<ol class="sm"><li>Create an account at <b>ultramsg.com</b> and create an instance.</li><li>Scan the QR code with WhatsApp on your phone (Linked devices) — this links <b>your own number</b>.</li><li>Copy the <b>Instance ID</b> (e.g. instance12345) and <b>Token</b> here.</li></ol>`,
-      greenapi: html`<ol class="sm"><li>Create an account at <b>green-api.com</b> and create an instance.</li><li>Scan the QR code with WhatsApp on your phone (Linked devices).</li><li>Copy <b>idInstance</b>, <b>apiTokenInstance</b> and the <b>apiUrl</b> shown in the console.</li></ol>`,
-      meta: html`<ol class="sm"><li>In Meta for Developers create a WhatsApp Business app and add your number.</li><li>Copy the <b>Phone number ID</b> and a <b>permanent access token</b> (System User).</li><li>Meta only allows free text to people who messaged you in the last 24 hours. For reminders to anyone else, create and get approval for a <b>Message Template</b> and choose "Approved template" below.</li></ol>`,
-      custom: html`<p class="sm">Any gateway that accepts an HTTP POST with JSON. Use <code>{phone}</code>, <code>{message}</code> and <code>{name}</code> in the body.</p>`
-    }[prov];
-    const pf = {
-      ultramsg: html`${F('instanceId', 'Instance ID', wa.provider === 'ultramsg' ? wa.instanceId : '', { placeholder: 'instance12345' })}${secret('token', 'Token', wa.provider === 'ultramsg' && wa.hasToken)}`,
-      greenapi: html`${F('instanceId', 'idInstance', wa.provider === 'greenapi' ? wa.instanceId : '', { placeholder: '1101000000' })}${secret('token', 'apiTokenInstance', wa.provider === 'greenapi' && wa.hasToken)}${F('apiUrl', 'apiUrl', wa.provider === 'greenapi' ? wa.apiUrl : '', { placeholder: 'https://1101.api.green-api.com', full: true })}`,
-      meta: html`${F('phoneNumberId', 'Phone number ID', wa.phoneNumberId)}${secret('token', 'Permanent access token', wa.provider === 'meta' && wa.hasToken)}${F('mode', 'Message type', wa.mode || 'auto', { type: 'select', options: [{ value: 'auto', label: 'Auto: free text, approved template when needed (recommended)' }, { value: 'text', label: 'Free text only (24-hour window)' }, { value: 'template', label: 'Always the approved template' }] })}${F('templateName', 'Template name', wa.templateName, { placeholder: 'e.g. client_reminder' })}${F('templateLang', 'Template language code', wa.templateLang || 'en', { placeholder: 'en / en_US / ur' })}${F('templateParams', 'Template variables, in order', wa.templateParams || '{name}|{task}', { help: 'Separated by |, e.g. {name}|{task}|{date}' })}`,
-      custom: html`${F('url', 'Gateway URL', wa.url, { full: true, placeholder: 'https://api.example.com/send' })}${F('headerName', 'Auth header name', wa.headerName, { placeholder: 'e.g. Authorization or x-api-key' })}${secret('token', 'Auth header value', wa.provider === 'custom' && wa.hasToken)}${F('bodyTemplate', 'JSON body', wa.bodyTemplate || '{"phone":"{phone}","message":"{message}"}', { type: 'textarea', rows: 3, full: true })}${F('fileBodyTemplate', 'JSON body for files (optional)', wa.fileBodyTemplate, { type: 'textarea', rows: 2, full: true, placeholder: '{"phone":"{phone}","url":"{file_url}","filename":"{file_name}"}', help: 'Without it, files are sent as a download link.' })}`
-    }[prov];
-    const mailPreset = Object.entries(AX_MAIL_PRESETS).find(([, p]) => p[0] === em.host);
-    return html`<div class="grid2">
-      <div class="card"><div class="card-h"><h3>${icon('wa')} WhatsApp</h3>${badge(AX.waOk() ? 'Connected' : 'Not connected', AX.waOk() ? 'green' : 'grey')}</div>
-        <form data-ax-wa class="grid-form"><label class="fld full"><span>Provider</span><select name="provider" data-ax-prov ${ro ? raw('disabled') : ''}>${AX_PROVIDERS.map((p) => html`<option value="${p.value}" ${p.value === prov ? raw('selected') : ''}>${p.label}</option>`)}</select></label>
-        <div class="full note">${help}</div>${pf}
-        ${ro ? '' : html`<div class="full row-acts" style="justify-content:flex-start"><button class="btn primary" type="submit">Save WhatsApp</button>${wa.provider ? html`<button type="button" class="btn ghost" data-act="ax:test-wa">Send test message</button>` : ''}</div>`}</form>
-        <p class="muted sm">Numbers starting with 0 get your country code${Brand.company().dialCode ? html` (<b>+${Brand.company().dialCode}</b>)` : ''} from Settings › Company. Keep the gap between messages at 3 seconds or more to protect your number.</p></div>
-      <div class="card"><div class="card-h"><h3>${icon('wa')} Replies &amp; read receipts</h3>${badge('WhatsApp webhook', 'blue')}</div>
-        <p class="sm">Paste this link into your WhatsApp provider. Then client replies come into the <b>Inbox</b> and every message shows <b>Delivered</b> and <b>Read</b>.</p>
-        <div class="ax-copy"><input class="inp" readonly value="${AX.hookUrl()}" aria-label="Webhook link" data-hook-url><button type="button" class="btn sm" data-act="ax:copy" data-copy="${AX.hookUrl()}">${icon('copy')}<span>Copy</span></button></div>
-        ${{
-          ultramsg: html`<ol class="sm"><li>UltraMsg dashboard › your instance › <b>Settings</b> › <b>Webhook URL</b>: paste the link.</li><li>Turn on <b>Webhook on Received</b> and <b>Webhook Message Ack</b>, then save.</li></ol>`,
-          greenapi: html`<ol class="sm"><li>Green-API console › your instance › <b>Settings</b> › <b>URL for sending notifications</b>: paste the link.</li><li>Turn on <b>Receive notifications about incoming messages</b> and <b>about sent message statuses</b>.</li></ol>`,
-          meta: html`<ol class="sm"><li>Meta for Developers › your app › WhatsApp › <b>Configuration</b> › Webhook › Edit.</li><li><b>Callback URL</b>: the link above. <b>Verify token</b>: <code>${(AX.d.hook || {}).k || ''}</code> ${btn('', 'ax:copy', { icon: 'copy', cls: 'icon-btn sm', title: 'Copy verify token', extra: `data-copy="${esc((AX.d.hook || {}).k || '')}"` })}</li><li>Subscribe to the <b>messages</b> field.</li></ol>`,
-          custom: html`<p class="sm">Ask your gateway to POST JSON to the link: <code>{"type":"message","id","from","name","text"}</code> for replies and <code>{"type":"status","id","status":"delivered|read|failed"}</code> for receipts.</p>`
-        }[wa.provider || prov] || ''}</div>
-      <div class="card"><div class="card-h"><h3>${icon('mail')} E-mail</h3>${badge(AX.mailOk() ? 'Connected' : 'Not connected', AX.mailOk() ? 'green' : 'grey')}</div>
-        <form data-ax-em class="grid-form"><label class="fld full"><span>Mail service</span><select data-ax-mailpreset ${ro ? raw('disabled') : ''}><option value="">Other (enter server details)</option>${[['gmail', 'Gmail / Google Workspace'], ['outlook', 'Outlook / Microsoft 365'], ['zoho', 'Zoho Mail'], ['hostinger', 'Hostinger'], ['yahoo', 'Yahoo']].map(([k, l]) => html`<option value="${k}" ${mailPreset && mailPreset[0] === k ? raw('selected') : ''}>${l}</option>`)}</select><small class="help">Gmail: turn on 2-Step Verification, then create an <b>App password</b> (Google Account › Security › App passwords) and paste it below.</small></label>
-          ${F('host', 'SMTP server', em.host, { placeholder: 'smtp.gmail.com' })}${F('port', 'Port', em.port || 465, { type: 'number' })}
-          ${F('security', 'Security', em.security || 'ssl', { type: 'select', options: [{ value: 'ssl', label: 'SSL/TLS (465)' }, { value: 'starttls', label: 'STARTTLS (587)' }, { value: 'none', label: 'None (not recommended)' }] })}
-          ${F('user', 'Username (usually your e-mail)', em.user)}${secret('pass', 'Password / App password', em.hasPass)}
-          ${F('fromEmail', 'Send from (e-mail)', em.fromEmail, { type: 'email' })}${F('fromName', 'Sender name', em.fromName || Brand.name())}${F('replyTo', 'Replies go to (optional)', em.replyTo, { type: 'email' })}
-          ${ro ? '' : html`<div class="full row-acts" style="justify-content:flex-start"><button class="btn primary" type="submit">Save e-mail</button>${em.host ? html`<button type="button" class="btn ghost" data-act="ax:test-em">Send test e-mail</button>` : ''}</div>`}</form></div>
-      <div class="card"><div class="card-h"><h3>${icon('mail')} Reply inbox (e-mail)</h3>${badge(im.enabled ? 'On' : 'Off', im.enabled ? 'green' : 'grey')}</div>
-        <p class="sm">Reads new e-mails from your mailbox every few minutes and puts <b>replies from your contacts</b> into the Inbox. Other e-mails are ignored and nothing in your mailbox is changed.</p>
-        <form data-ax-imap class="grid-form"><label class="chk full"><input type="checkbox" name="enabled" ${im.enabled ? raw('checked') : ''} ${ro ? raw('disabled') : ''}> <span>Bring e-mail replies into the Inbox</span></label>
-          ${F('host', 'IMAP server', im.host || AX_IMAP[em.host] || '', { placeholder: 'imap.gmail.com' })}${F('port', 'Port', im.port || 993, { type: 'number' })}
-          ${F('security', 'Security', im.security || 'ssl', { type: 'select', options: [{ value: 'ssl', label: 'SSL/TLS (993)' }, { value: 'none', label: 'None (not recommended)' }] })}
-          ${F('user', 'Username', im.user, { placeholder: 'Same as the sending account' })}${secret('pass', 'Password / App password', im.hasPass, 'Leave blank to use the sending account\'s password.')}
-          ${AX.d.imap && (AX.d.imap.at || AX.d.imap.err) ? html`<p class="full sm ${AX.d.imap.err ? 'late-txt' : 'muted'}">${AX.d.imap.err ? 'Last check failed: ' + AX.d.imap.err : 'Last checked ' + timeAgo(AX.d.imap.at)}</p>` : ''}
-          <p class="full muted sm">Outlook / Microsoft 365 accounts usually block password sign-in for IMAP; Gmail, Zoho, Hostinger and cPanel mail work with a password or app password.</p>
-          ${ro ? '' : html`<div class="full row-acts" style="justify-content:flex-start"><button class="btn primary" type="submit">Save reply inbox</button>${im.host ? html`<button type="button" class="btn ghost" data-act="ax:test-imap">Test connection</button>` : ''}</div>`}</form></div>
-      <div class="card"><h3>Signature &amp; formal wording</h3><form data-ax-sig class="grid-form">
-          ${F('name', 'Signed by (name)', sig.name)}${F('title', 'Designation', sig.title, { placeholder: 'e.g. Client Relations Manager' })}
-          ${F('signOff', 'Sign-off', sig.signOff || 'Kind regards,', { type: 'select', options: ['Kind regards,', 'Best regards,', 'Yours sincerely,', 'Yours faithfully,', 'With warm regards,', 'Thank you,'].map((x) => ({ value: x, label: x })) })}
-          ${F('tagline', 'E-mail header tagline (optional)', (c.brand || {}).tagline, { placeholder: 'e.g. Tax & Accounting Advisors' })}
-          ${F('closing', 'Closing line', sig.closing ?? AX_DEFAULT_CLOSING, { type: 'textarea', rows: 2, full: true })}
-          <p class="full muted sm">Company name, phone, website, address and colour come from Settings › Company and your logo colour.</p>
-          ${ro ? '' : html`<div class="full"><button class="btn primary" type="submit">Save signature</button></div>`}</form></div>
-      <div class="card"><h3>Automatic sending</h3><form data-ax-opt class="grid-form">${F('gapSec', 'Gap between messages (seconds)', c.gapSec || 3, { type: 'number', min: 1, max: 60, help: 'Messages are sent one by one with this pause.' })}${F('tz', 'Time zone', c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone, { help: 'Used for {date} in messages.' })}<label class="chk full"><input type="checkbox" name="trackOpens" ${c.trackOpens !== false ? raw('checked') : ''}> <span>Show when an e-mail is <b>opened</b> (adds an invisible image; some mail apps block or pre-load it, so treat it as a guide)</span></label>${ro ? '' : html`<div class="full"><button class="btn primary" type="submit">Save</button></div>`}</form>
-        <div class="note ${AX.d.cron ? 'ok' : ''}">${AX.d.cron ? html`<b>Server scheduler is set up.</b> Tasks are sent at their time even when nobody has the CRM open.` : html`<b>Finish setup on the server (one time):</b> add <code>CRON_SECRET</code> in Vercel › Settings › Environment Variables and call <code>${location.origin}/api/ax-cron?key=YOUR_SECRET</code> every 5 minutes (e.g. free cron-job.org). Until then tasks are sent while a CRM window is open.`}</div></div>
-    </div>`;
-  },
-
-  mount(root) {
-    AX.dirty = false;
-    root.querySelectorAll('[data-ax-wa],[data-ax-em],[data-ax-sig],[data-ax-opt],[data-ax-imap]').forEach((f) => f.addEventListener('input', () => { AX.dirty = true; }));
-    const wf = root.querySelector('[data-ax-wa]');
-    if (wf) {
-      const p = wf.querySelector('[data-ax-prov]'); if (p) p.onchange = () => { vs('messaging').prov = p.value; Router.refresh(); };
-      bindPwToggle(wf);
-      wf.onsubmit = async (e) => {
-        e.preventDefault(); const v = Object.fromEntries(new FormData(wf)); v.provider = p.value;
-        const old = AX.cfg().wa || {};
-        const keep = ['phoneNumberId', 'mode', 'templateName', 'templateLang', 'templateParams', 'instanceId', 'apiUrl', 'url', 'headerName', 'bodyTemplate', 'fileBodyTemplate'];
-        const wa = Object.assign({}, ...keep.map((k) => ({ [k]: v[k] !== undefined ? v[k] : (old.provider === v.provider ? old[k] : '') })), { provider: v.provider, token: v.token || '' });
-        if (old.provider && old.provider !== v.provider && !v.token) { toast('Enter the token for the new provider', 'warn'); return; }
-        if (await AX.run('cfg_save', { cfg: { wa } }, 'WhatsApp settings saved')) Auth.audit('edit', 'messaging', `WhatsApp connection saved (${v.provider})`);
-      };
-    }
-    const ef = root.querySelector('[data-ax-em]');
-    if (ef) {
-      bindPwToggle(ef);
-      const ps = ef.querySelector('[data-ax-mailpreset]');
-      if (ps) ps.onchange = () => { const x = AX_MAIL_PRESETS[ps.value]; if (!x) return; ef.elements.host.value = x[0]; ef.elements.port.value = x[1]; ef.elements.security.value = x[2]; if (!ef.elements.user.value) ef.elements.user.focus(); };
-      ef.elements.user.addEventListener('change', () => { if (!ef.elements.fromEmail.value && /@/.test(ef.elements.user.value)) ef.elements.fromEmail.value = ef.elements.user.value; });
-      ef.onsubmit = async (e) => {
-        e.preventDefault(); const v = Object.fromEntries(new FormData(ef));
-        if (!v.host || !v.fromEmail) { toast('Enter the SMTP server and the "Send from" address', 'warn'); return; }
-        if (!AX.cfg().email || !AX.cfg().email.hasPass) { if (!v.pass && v.user) { toast('Enter the password / app password', 'warn'); return; } }
-        if (await AX.run('cfg_save', { cfg: { email: v } }, 'E-mail settings saved')) Auth.audit('edit', 'messaging', `E-mail connection saved (${v.host})`);
-      };
-    }
-    const sf = root.querySelector('[data-ax-sig]');
-    if (sf) sf.onsubmit = async (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(sf)); const b = AX.brand(); b.tagline = v.tagline; await AX.run('cfg_save', { cfg: { signature: { name: v.name, title: v.title, signOff: v.signOff, closing: v.closing }, brand: b } }, 'Signature saved'); };
-    const of = root.querySelector('[data-ax-opt]');
-    if (of) of.onsubmit = async (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(of)); await AX.run('cfg_save', { cfg: { gapSec: Number(v.gapSec), tz: v.tz, trackOpens: !!of.elements.trackOpens.checked } }, 'Saved'); };
-    const imf = root.querySelector('[data-ax-imap]');
-    if (imf) {
-      bindPwToggle(imf);
-      imf.onsubmit = async (e) => {
-        e.preventDefault(); const v = Object.fromEntries(new FormData(imf)); v.enabled = imf.elements.enabled.checked;
-        if (v.enabled && !v.host) { toast('Enter the IMAP server', 'warn'); return; }
-        if (await AX.run('cfg_save', { cfg: { imap: v } }, v.enabled ? 'Reply inbox switched on. New replies will appear in the Inbox.' : 'Reply inbox saved')) { Auth.audit('edit', 'messaging', `Reply inbox ${v.enabled ? 'on' : 'off'} (${v.host})`); if (v.enabled) AX.api('inbox_poll').catch(() => {}); }
-      };
-    }
-  }
-};
-
-/* ---------- Actions ---------- */
-const axTask = (a) => AX.task(a.dataset.id);
-act('ax:reload', () => AX.load());
-act('ax:task-new', () => AX.openTask());
-act('ax:task-edit', (a) => { const t = axTask(a); if (t) AX.openTask(t); });
-act('ax:task-dup', (a) => { const t = axTask(a); if (t) AX.openTask(t, { duplicate: true }); });
-act('ax:task-prev', (a) => { const t = axTask(a); if (t) AX.preview(t, AX.contact((t.recipients[0] || {}).cid) || t.recipients[0]); });
-act('ax:task-now', async (a) => {
-  const t = axTask(a); if (!t || !(await confirmDlg(html`Start sending <b>${t.title}</b> to ${(t.recipients || []).length} contact(s) now?`, { ok: 'Send now' }))) return;
-  toast('Sending… you can keep working; the status updates by itself.', 'info');
-  const j = await AX.run('send_now', { id: t.id }); if (j) { Auth.audit('edit', 'messaging', `${t.code} sent now (${j.sent} sent, ${j.failed} failed)`); toast(`${j.sent} sent${j.failed ? ` · ${j.failed} failed` : ''}${j.more ? ' · continuing in the background' : ''}`, j.failed ? 'warn' : 'ok'); if (j.more) AX.beat(); }
+act('mod:toggle', async (a) => {
+  const m = CRMModules.get(a.dataset.id); if (!m) return;
+  const on = CRMModules.enabled(m.id);
+  if (on && !(await confirmDlg(html`Turn off <b>${m.name}</b>? It will be hidden from the menu and stop running. Its data is kept, and you can turn it on again any time.`, { ok: 'Turn off' }))) return;
+  CRMModules.set(m.id, !on); toast(`${m.name} ${on ? 'turned off' : 'turned on'}`);
 });
-const axStatus = (to, msg) => async (a) => { const t = axTask(a); if (!t) return; if (to === 'cancel' && !(await confirmDlg(html`Cancel <b>${t.title}</b>? Messages already sent stay sent; the rest will not go out.`, { ok: 'Cancel task', danger: true }))) return; if (await AX.run('task_status', { id: t.id, to }, msg)) Auth.audit('edit', 'messaging', `${t.code}: ${to}`); };
-act('ax:task-cancel', axStatus('cancel', 'Task cancelled'));
-act('ax:task-resume', axStatus('resume', 'Task scheduled'));
-act('ax:task-retry', axStatus('retry', 'Failed messages will be sent again now'));
-act('ax:task-del', async (a) => { const t = axTask(a); if (!t || !(await confirmDlg(html`Delete task <b>${t.code} · ${t.title}</b> and its delivery history?`, { danger: true, ok: 'Delete' }))) return; if (await AX.run('task_del', { id: t.id }, 'Task deleted')) { Auth.audit('delete', 'messaging', `Deleted ${t.code} "${t.title}"`); if (Router.cur.params[0] === 'task') location.hash = '#/messaging'; } });
-act('ax:task-norepeat', axStatus('norepeat', 'This task will not repeat any more'));
-act('ax:ct-msg', (a) => { const c = AX.contact(a.dataset.id); if (c) AX.reply({ contact: c }); });
-const axIn = (a) => AX.inbox && AX.inbox.items.find((x) => x.id === a.dataset.id);
-act('ax:in-reply', (a) => { const x = axIn(a); if (x) AX.reply({ item: x }); });
-act('ax:in-read', async (a) => { await AX.api('inbox_read', { ids: [a.dataset.id] }).catch((e) => toast(e.message, 'err')); AX.loadInbox(true); });
-act('ax:in-unread', async (a) => { await AX.api('inbox_read', { ids: [a.dataset.id], unread: true }).catch((e) => toast(e.message, 'err')); AX.loadInbox(true); });
-act('ax:in-allread', async () => { await AX.api('inbox_read', { all: true }).catch((e) => toast(e.message, 'err')); AX.loadInbox(true); });
-act('ax:in-del', async (a) => { if (!(await confirmDlg('Delete this reply from the inbox?', { danger: true, ok: 'Delete' }))) return; await AX.api('inbox_del', { ids: [a.dataset.id] }).catch((e) => toast(e.message, 'err')); AX.loadInbox(true); });
-act('ax:in-poll', async () => { toast('Checking the mailbox…', 'info'); try { const r = await AX.api('inbox_poll'); toast(r.err ? 'Could not read the mailbox: ' + r.err : r.started ? 'Connected. New replies from now on will appear here.' : `${r.added || 0} new repl${r.added === 1 ? 'y' : 'ies'}`, r.err ? 'err' : 'ok', { timeout: 6000 }); } catch (e) { toast(e.message, 'err'); } AX.loadInbox(true); AX.load(true); });
-act('ax:test-imap', async () => { toast('Connecting…', 'info'); await AX.run('test_imap', {}, 'Reply inbox connection works.'); });
-act('ax:copy', async (a) => { const v = a.dataset.copy || ''; try { await navigator.clipboard.writeText(v); toast('Copied'); } catch (e) { const i = a.parentElement.querySelector('input'); if (i) { i.select(); document.execCommand('copy'); toast('Copied'); } else toast(v, 'info', { timeout: 10000 }); } });
-act('ax:ct-new', () => AX.openContact());
-act('ax:ct-edit', (a) => { const c = AX.contact(a.dataset.id); if (c) AX.openContact(c); });
-act('ax:ct-del', async (a) => { const c = AX.contact(a.dataset.id); if (c && (await confirmDlg(html`Delete contact <b>${c.name}</b>?`, { danger: true, ok: 'Delete' }))) { if (await AX.run('contact_del', { ids: [c.id] }, 'Contact deleted')) Auth.audit('delete', 'messaging', `Deleted contact ${c.name}`); } });
-act('ax:ct-bulkdel', async () => { const st = tstate('ax-contacts'); const ids = [...st.sel]; if (!(await confirmDlg(`Delete ${ids.length} contact(s)?`, { danger: true, ok: 'Delete' }))) return; if (await AX.run('contact_del', { ids }, `${ids.length} contact(s) deleted`)) { st.sel.clear(); Auth.audit('delete', 'messaging', `Deleted ${ids.length} contacts`); } });
-act('ax:ct-task', () => { const st = tstate('ax-contacts'); AX.openTask(null, { contactIds: [...st.sel] }); });
-act('ax:ct-crm', () => AX.importCrm());
-act('ax:ct-csv', () => AX.importCsv());
-act('ax:tpl-new', () => AX.openTemplate());
-act('ax:tpl-edit', (a) => AX.openTemplate(+a.dataset.id));
-act('ax:tpl-del', async (a) => { const i = +a.dataset.id; const x = AX.templates()[i]; if (!x || !(await confirmDlg(`Delete template "${x.name}"?`, { danger: true, ok: 'Delete' }))) return; Store.commit((s) => { if (!Array.isArray(s.settings.axTemplates)) s.settings.axTemplates = clone(AX_TEMPLATES); s.settings.axTemplates.splice(i, 1); }); });
-act('ax:tpl-use', (a) => { const x = AX.templates()[+a.dataset.id]; if (!x) return; AX.openTask({ title: x.name, subject: x.subject, body: x.body, channels: { wa: AX.waOk() || !AX.mailOk(), em: AX.mailOk() }, formal: true, scheduleAt: new Date(Date.now() + 15 * 60000).toISOString(), recipients: [] }, { template: true }); });
-act('ax:test-wa', async () => { const to = await promptDlg('Send a test WhatsApp', 'Your WhatsApp number (with country code)', { value: Auth.user.mobile || Brand.company().phone || '', inputmode: 'tel' }); if (to) { toast('Sending test…', 'info'); await AX.run('test_wa', { to, name: Auth.user.name }, 'Test WhatsApp sent. Check your phone.'); } });
-act('ax:test-em', async () => { const to = await promptDlg('Send a test e-mail', 'Send the test to', { value: Auth.user.email || Brand.company().email || '', type: 'email' }); if (to) { toast('Sending test…', 'info'); await AX.run('test_email', { to, name: Auth.user.name }, 'Test e-mail sent. Check the inbox (and spam folder).'); } });
+act('mod:settings', (a) => { const m = CRMModules.get(a.dataset.id); if (m && m.settings) m.settings(); });
 
-/* Start the heartbeat after sign-in; forget data when the company changes. */
-const _axEnter = App.enter;
-App.enter = function () { _axEnter.apply(this, arguments); if (Auth.can('messaging')) AX.start(); };
-const _axLeave = Cloud.leave;
-Cloud.leave = function () { AX.d = null; clearInterval(AX.timer); return _axLeave.apply(this, arguments); };
-const _axLogout = Auth.logout;
-Auth.logout = function () { AX.d = null; clearInterval(AX.timer); return _axLogout.apply(this, arguments); };
+/* ===== module: messaging ===== */
+/* ==========================================================================
+   modules/messaging/module.js — Email + WhatsApp task module (optional add-on).
+   Write a task in plain words ("kal 10 baje sab VIP clients ko WhatsApp karo…"),
+   AI turns it into a draft, the task is scheduled, runs at its time and shows
+   Completed / Failed. Pending list, calendar, per-recipient results.
+   Data: Store.s.msgTasks (synced to the cloud with the rest of the CRM).
+   Sending: api/messenger.js (SMTP email, WhatsApp Cloud API / Twilio, Claude AI).
+   Without a server (file://) or in "manual" mode the CRM opens WhatsApp / the
+   email app for each recipient and you mark the task as sent.
+   ========================================================================== */
+(() => {
+  const ID = 'messaging';
+  const API = '/api/messenger';
+  const STATUS = {
+    pending: ['Pending', 'amber'], due: ['Due now', 'blue'], completed: ['Completed', 'green'],
+    partial: ['Partly sent', 'amber'], sending: ['Sending…', 'blue'], failed: ['Failed', 'red'], cancelled: ['Cancelled', 'grey'], repeating: ['Repeating', 'blue']
+  };
+  const CH = { email: 'Email', whatsapp: 'WhatsApp', both: 'Email + WhatsApp' };
+  const MAX_R = 500; // recipients per task (same limit on the server)
+  const REP = { none: 'Once', daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
+
+  const M = {
+    modes: { ai: false, email: 'manual', whatsapp: 'manual', cronUrl: '' },
+    modesAt: 0, lastResults: 0, chat: [], draft: null, input: '', busy: false, notified: new Set(),
+
+    /* ---------- data ---------- */
+    all() { return Store.s.msgTasks || []; },
+    visible() { const me = Auth.user && Auth.user.username; return this.all().filter((t) => !Auth.assignedOnly() || t.createdBy === me); },
+    byId(id) { return this.all().find((t) => t.id === id); },
+    server() { return typeof Cloud !== 'undefined' && Cloud.linked(); },
+    async api(action, body = {}) {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action, token: Cloud.st.token }, body)) });
+      let j = {}; try { j = await r.json(); } catch (e) { /* not JSON */ }
+      if (!r.ok) { const e = new Error(j.error || 'Server error ' + r.status); e.status = r.status; throw e; }
+      return j;
+    },
+    async loadModes(force) {
+      if (!this.server()) { this.modes = { ai: false, email: 'manual', whatsapp: 'manual', cronUrl: '' }; return; }
+      if (!force && Date.now() - this.modesAt < 300000) return;
+      try { this.modes = await this.api('status'); this.modesAt = Date.now(); } catch (e) { /* keep last */ }
+    },
+
+    /* ---------- schedule ---------- */
+    step(d, rep) { const x = new Date(d); if (rep === 'daily') x.setUTCDate(x.getUTCDate() + 1); else if (rep === 'weekly') x.setUTCDate(x.getUTCDate() + 7); else if (rep === 'monthly') x.setUTCMonth(x.getUTCMonth() + 1); else return null; return x; },
+    dueOcc(t, now = Date.now()) {
+      let d = new Date(t.scheduledAt); if (isNaN(d) || d.getTime() > now) return null;
+      if (!t.repeat || t.repeat === 'none') return d.toISOString();
+      for (let i = 0; i < 5000; i++) { const n = this.step(d, t.repeat); if (!n || n.getTime() > now) break; d = n; }
+      return d.toISOString();
+    },
+    nextOcc(t, now = Date.now()) {
+      let d = new Date(t.scheduledAt); if (isNaN(d)) return null;
+      if (d.getTime() > now) return d.toISOString();
+      if (!t.repeat || t.repeat === 'none') return null;
+      for (let i = 0; i < 5000; i++) { d = this.step(d, t.repeat); if (!d) return null; if (d.getTime() > now) return d.toISOString(); }
+      return null;
+    },
+    occIn(t, from, to) {
+      const out = []; let d = new Date(t.scheduledAt); if (isNaN(d)) return out;
+      for (let i = 0; i < 5000 && d && d.getTime() <= to; i++) { if (d.getTime() >= from) out.push(d.toISOString()); if (!t.repeat || t.repeat === 'none') break; d = this.step(d, t.repeat); }
+      return out;
+    },
+    run(t, occ) { return (t.runs || []).find((r) => r.at === occ); },
+    runStatus(r) { if (!r) return null; if (r.sending) return 'sending'; if (r.manualLeft && !r.manualDone) return 'due'; return r.ok || r.manualDone ? 'completed' : r.partial ? 'partial' : 'failed'; },
+    status(t) {
+      if (t.status === 'cancelled') return 'cancelled';
+      const occ = this.dueOcc(t);
+      if (!occ) return 'pending';
+      const r = this.run(t, occ);
+      if (!r) return 'due';
+      if (t.repeat && t.repeat !== 'none') return this.runStatus(r) === 'due' ? 'due' : 'repeating';
+      return this.runStatus(r);
+    },
+    lastRun(t) { return (t.runs || []).slice().sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt)))[0]; },
+    /* Channels of a task that have to be sent by hand (manual mode or no server). */
+    manualChannels(t) {
+      const out = []; const m = this.server() ? this.modes : { email: 'manual', whatsapp: 'manual' };
+      if (t.channel !== 'whatsapp' && m.email === 'manual') out.push('email');
+      if (t.channel !== 'email' && m.whatsapp === 'manual') out.push('whatsapp');
+      return out;
+    },
+    autoChannels(t) { const man = this.manualChannels(t); return ['email', 'whatsapp'].filter((c) => (t.channel === c || t.channel === 'both') && !man.includes(c)); },
+
+    /* ---------- recipients ---------- */
+    phoneOf(c) { return c.whatsapp || c.mobile || ''; },
+    fromClient(c) { return { clientId: c.id, code: c.code || '', name: c.name, email: c.email || '', phone: this.phoneOf(c) }; },
+    resolve(targets) {
+      const out = []; const seen = new Set(); const cls = Auth.clients();
+      const add = (r) => { const k = r.clientId || (r.email || '').toLowerCase() || (r.phone || '').replace(/\D/g, '') || r.name; if (!k || seen.has(k)) return; seen.add(k); out.push(r); };
+      (targets || []).forEach((t) => {
+        if (t.kind === 'client') { const c = cls.find((x) => x.id === t.ref); if (c) add(this.fromClient(c)); else if (t.name) add({ name: t.name, email: t.email || '', phone: t.phone || '' }); }
+        else if (t.kind === 'tag') cls.filter((c) => (c.tags || []).includes(t.ref)).forEach((c) => add(this.fromClient(c)));
+        else if (t.kind === 'all_clients') cls.forEach((c) => add(this.fromClient(c)));
+        else add({ name: t.name || t.email || t.phone || 'Recipient', email: t.email || '', phone: t.phone || '' });
+      });
+      return out;
+    },
+    candidates(text) {
+      const cls = Auth.clients(); if (cls.length <= 150) return cls;
+      const words = String(text).toLowerCase().split(/[^\p{L}\p{N}@.+]+/u).filter((w) => w.length >= 3);
+      return cls.filter((c) => words.some((w) => [c.name, c.code, c.email, c.businessName].some((v) => v && String(v).toLowerCase().includes(w)))).slice(0, 150);
+    },
+    tagsInfo() { const cls = Auth.clients(); return Lists.all('tags').map((t) => ({ id: t.id, name: t.name, count: cls.filter((c) => (c.tags || []).includes(t.id)).length })); },
+
+    /* ---------- AI ---------- */
+    async interpret(text) {
+      const prev = this.draft ? { title: this.draft.title, channel: this.draft.channel, targets: this.draft.targets, subject: this.draft.subject, message: this.draft.message, scheduled_at: this.draft.scheduled_at, repeat: this.draft.repeat } : null;
+      await this.loadModes();
+      let d = null, engine = 'rules', warning = '';
+      if (this.server() && this.modes.ai) {
+        const tagName = (id) => Lists.name('tags', id);
+        try {
+          d = await this.api('interpret', {
+            instruction: text, previousDraft: prev, now: new Date().toString(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            company: Brand.name(), totalClients: Auth.clients().length, tags: this.tagsInfo(),
+            clients: this.candidates(text).map((c) => ({ id: c.id, code: c.code, name: c.name, email: c.email, phone: this.phoneOf(c), tags: (c.tags || []).map(tagName) }))
+          });
+          engine = 'claude';
+        } catch (e) { warning = 'AI: ' + e.message + '. The simple reader was used instead.'; }
+      } else if (this.server()) warning = 'AI key is not set (Settings › Modules › Messaging). The simple reader was used.';
+      if (!d) d = this.rules(text, prev);
+      d.engine = engine; d.warning = warning;
+      d.recipients = this.resolve(d.targets);
+      return d;
+    },
+    /* Simple reader used without AI: names, tags, emails, numbers, times. */
+    rules(text, prev) {
+      const t = text.toLowerCase();
+      const d = prev ? clone(prev) : { title: '', channel: 'whatsapp', targets: [], subject: '', message: '', scheduled_at: '', repeat: 'none', questions: [], summary: '' };
+      const wa = /whats\s?app|watsapp|whatsap|\bwa\b/.test(t), em = /e-?mail|\bmail\b/.test(t);
+      if (wa && em) d.channel = 'both'; else if (em) d.channel = 'email'; else if (wa) d.channel = 'whatsapp';
+      const T = d.targets = d.targets || [];
+      const has = (k, r) => T.some((x) => x.kind === k && x.ref === r);
+      (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []).forEach((e) => T.push({ kind: 'custom', ref: '', name: e.split('@')[0], email: e, phone: '' }));
+      (text.match(/\+?\d[\d\s-]{8,14}\d/g) || []).forEach((p) => T.push({ kind: 'custom', ref: '', name: p.trim(), email: '', phone: p.replace(/[\s-]/g, '') }));
+      if (/\b(sab|sare|saare|tamam|all)\b.{0,12}\b(client|clients|customer|customers)\b/.test(t) && !has('all_clients', '')) T.push({ kind: 'all_clients', ref: '', name: '', email: '', phone: '' });
+      Lists.all('tags').forEach((g) => { if (t.includes(g.name.toLowerCase()) && !has('tag', g.id)) T.push({ kind: 'tag', ref: g.id, name: g.name, email: '', phone: '' }); });
+      Auth.clients().forEach((c) => { const n = String(c.name || '').toLowerCase(); const first = n.split(/\s+/)[0]; if (n && (t.includes(n) || (first.length > 2 && new RegExp('\\b' + first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t)) || (c.code && new RegExp('\\b' + c.code.toLowerCase() + '\\b').test(t))) && !has('client', c.id)) T.push({ kind: 'client', ref: c.id, name: c.name, email: '', phone: '' }); });
+      const q = text.match(/["“](.+?)["”]/s);
+      if (q) d.message = q[1]; else if (!d.message) d.message = `Dear {name},\n\n${text}\n\n{company}`;
+      if (!d.subject && d.channel !== 'whatsapp') d.subject = (text.match(/subject:\s*(.+)/i) || [])[1] || text.slice(0, 60);
+      if (!d.title) d.title = text.replace(/["“].*?["”]/gs, '').slice(0, 60).trim() || 'Message task';
+      const when = this.parseWhen(t); if (when) d.scheduled_at = when.toISOString();
+      if (/daily|\broz\b|har din|every day/.test(t)) d.repeat = 'daily'; else if (/weekly|har hafte|every week/.test(t)) d.repeat = 'weekly'; else if (/monthly|har mahine|every month/.test(t)) d.repeat = 'monthly';
+      d.questions = T.length ? [] : ['Kis ko bhejna hai? Client ka naam, tag, email ya number likhein.'];
+      d.summary = `${CH[d.channel]} · ${d.scheduled_at ? fmtDateTime(d.scheduled_at) : 'abhi'}${d.repeat !== 'none' ? ' · ' + REP[d.repeat] : ''}`;
+      return d;
+    },
+    parseWhen(t) {
+      const now = new Date(); const d = new Date(now);
+      if (/\babhi\b|\bnow\b/.test(t)) return null;
+      const h = t.match(/(\d+)\s*(ghant|hour)/); if (h) return new Date(now.getTime() + h[1] * 3600e3);
+      const mi = t.match(/(\d+)\s*(minute|mint|min)\b/); if (mi) return new Date(now.getTime() + mi[1] * 60e3);
+      const rel = /parson|day after/.test(t) ? 2 : /\bkal\b|tomorrow/.test(t) ? 1 : 0; d.setDate(d.getDate() + rel);
+      const dm = t.match(/(\d{4})-(\d{2})-(\d{2})/); if (dm) d.setFullYear(+dm[1], +dm[2] - 1, +dm[3]);
+      const hm = t.match(/(\d{1,2})(?::(\d{2}))?\s*(baje|bje|am|pm)/);
+      if (!hm && !dm && !rel) return null;
+      let hr = hm ? +hm[1] : 10; const mn = hm && hm[2] ? +hm[2] : 0;
+      if (hm && hr < 12 && (hm[3] === 'pm' || /shaam|sham|raat|dopahar|evening|night/.test(t))) hr += 12;
+      d.setHours(hr, mn, 0, 0);
+      if (d < now && !rel && !dm) d.setDate(d.getDate() + 1);
+      return d;
+    },
+
+    /* ---------- saving ---------- */
+    nextCode() { const s = Store.s; s.counters.msg = (s.counters.msg || 0) + 1; return 'MSG-' + pad(s.counters.msg, 4); },
+    save(vals, existing) {
+      const now = new Date().toISOString();
+      if (existing) {
+        const old = clone(existing);
+        Store.commit(() => { Object.assign(existing, vals, { updatedAt: now, updatedBy: Auth.user.username }); });
+        Auth.audit('edit', ID, `Message task ${existing.code} edited`, { recordId: existing.id, old: { title: old.title, scheduledAt: old.scheduledAt }, new: { title: vals.title, scheduledAt: vals.scheduledAt } });
+        toast(`${existing.code} updated`); return existing;
+      }
+      const rec = Object.assign({ id: uid('msg'), status: 'active', runs: [], createdAt: now, createdBy: Auth.user.username }, vals);
+      Store.commit((s) => { s.msgTasks = s.msgTasks || []; rec.code = this.nextCode(); s.msgTasks.push(rec); });
+      Auth.audit('create', ID, `Message task ${rec.code} "${rec.title}" scheduled`, { recordId: rec.id });
+      toast(`${rec.code} scheduled for ${fmtDateTime(rec.scheduledAt)}`);
+      setTimeout(() => this.tick(), 3500);
+      return rec;
+    },
+    fill(text, r) { return Tpl.fill(text, { name: r.name || '', client: r.name || '', code: r.code || '' }); },
+
+    /* ---------- background runner (while the CRM is open) ---------- */
+    async tick() {
+      if (!Auth.user || Auth.locked || !CRMModules.enabled(ID) || !Auth.can(ID) || this.busy) return;
+      this.busy = true;
+      try {
+        if (this.server()) {
+          await this.loadModes();
+          const dueAuto = this.all().some((t) => { const s = this.status(t); return s === 'due' && !this.run(t, this.dueOcc(t)) && this.autoChannels(t).length; }) || this.all().some((t) => (t.runs || []).some((r) => r.sending));
+          if (dueAuto && !Cloud.busy) {
+            // make sure the server has the latest tasks before it sends
+            if (Store.saveTimer) Store.saveNow();
+            if (Cloud.timer) { clearTimeout(Cloud.timer); Cloud.timer = null; await Cloud.push(); }
+            const r = await this.api('run'); if (r.ran) await this.syncResults(true);
+          }
+          if (Date.now() - this.lastResults > 60000) await this.syncResults();
+        }
+        this.notifyManual();
+      } catch (e) { /* offline: try again next minute */ }
+      this.busy = false;
+    },
+    async syncResults(announce) {
+      if (!this.server()) return;
+      const j = await this.api('results'); this.lastResults = Date.now();
+      const changes = [];
+      (j.results || []).forEach((res) => {
+        const t = this.byId(res.taskId); if (!t) return;
+        const ex = (t.runs || []).find((r) => r.at === res.at);
+        if (!ex) changes.push([t, null, res]); else if (ex.ranAt !== res.ranAt && ex.mode !== 'manual') changes.push([t, ex, res]);
+      });
+      if (!changes.length) return;
+      Store.commit(() => changes.forEach(([t, ex, res]) => {
+        const r = Object.assign({}, res); delete r.taskId;
+        if (ex) Object.assign(ex, r, { manualDone: ex.manualDone }); else { t.runs = t.runs || []; t.runs.push(r); if (t.runs.length > 400) t.runs.splice(0, t.runs.length - 400); }
+      }));
+      if (announce) changes.filter(([, , res]) => !res.sending).forEach(([t, , res]) => toast(`${t.code}: ${res.summary}`, res.ok ? 'ok' : 'warn', { timeout: 6000 }));
+    },
+    notifyManual() {
+      this.visible().forEach((t) => {
+        if (this.status(t) !== 'due' || !this.manualChannels(t).length) return;
+        const occ = this.dueOcc(t); const key = 'msg:' + t.id + ':' + occ;
+        if (this.notified.has(key)) return; this.notified.add(key);
+        Notify.push(Auth.user.id, 'messaging', `Message due: ${t.code}`, `${t.title}: send it now from the Messaging page.`, '#/messaging?open=' + t.id, key);
+      });
+    },
+
+    /* ---------- dialogs ---------- */
+    editor(d = {}, existing = null) {
+      const t = existing || {};
+      const recips = clone(existing ? existing.recipients : (d.recipients || []));
+      const sched = existing ? existing.scheduledAt : d.scheduled_at;
+      const local = (iso) => { if (!iso) return ''; const x = new Date(iso); return isNaN(x) ? '' : `${isoDate(x)}T${pad(x.getHours(), 2)}:${pad(x.getMinutes(), 2)}`; };
+      const v = { title: t.title || d.title || '', channel: t.channel || d.channel || 'whatsapp', subject: t.subject ?? d.subject ?? '', message: t.message ?? d.message ?? '', when: local(sched), repeat: t.repeat || d.repeat || 'none' };
+      const note = !existing && (d.summary || (d.questions || []).length || d.warning) ? html`<div class="note ${(d.questions || []).length || d.warning ? 'warn' : ''}">${d.engine === 'claude' ? html`<b>AI:</b> ` : ''}${d.summary || ''}${(d.questions || []).length ? html`<br><b>Please check:</b> ${d.questions.join(' · ')}` : ''}${d.warning ? html`<br><small>${d.warning}</small>` : ''}</div>` : '';
+      const clientOptions = Auth.clients().slice().sort((a, b) => a.name.localeCompare(b.name));
+      Modal.open({
+        title: existing ? `Edit ${existing.code}` : 'Check and schedule message', size: 'lg',
+        body: html`${note}<form class="grid-form msg-form" novalidate data-msgf>
+          <label class="fld full"><span>Title<b class="req">*</b></span><input name="title" value="${v.title}" required><small class="err" data-err-for="title"></small></label>
+          <label class="fld"><span>Send by</span><select name="channel">${Object.entries(CH).map(([k, l]) => html`<option value="${k}" ${k === v.channel ? raw('selected') : ''}>${l}</option>`)}</select></label>
+          <label class="fld"><span>Repeat</span><select name="repeat">${Object.entries(REP).map(([k, l]) => html`<option value="${k}" ${k === v.repeat ? raw('selected') : ''}>${l}</option>`)}</select></label>
+          <div class="fld full"><span>Recipients<b class="req">*</b> <small class="muted" data-rcount></small></span><div class="msg-recips" data-recips></div>
+            <div class="msg-add"><input class="inp" list="msg-cl-list" placeholder="Add a client: type name or code" data-addclient><datalist id="msg-cl-list">${clientOptions.map((c) => html`<option value="${c.code} · ${c.name}"></option>`)}</datalist>
+            <select class="inp" data-addtag><option value="">Add a client group (tag)…</option><option value="__all">All clients (${clientOptions.length})</option>${this.tagsInfo().map((g) => html`<option value="${g.id}">${g.name} (${g.count})</option>`)}</select>
+            <button type="button" class="btn sm ghost" data-addother>${icon('plus')}<span>Other person</span></button></div><small class="err" data-err-for="recipients"></small></div>
+          <label class="fld full" data-subj><span>Email subject</span><input name="subject" value="${v.subject}"></label>
+          <label class="fld full"><span>Message<b class="req">*</b></span><textarea name="message" rows="7" required>${v.message}</textarea><small class="help">{name} becomes each person's name, {company} your company name.</small><small class="err" data-err-for="message"></small></label>
+          <div class="fld"><span>When to send</span><div class="msg-when"><label class="chk"><input type="radio" name="whenMode" value="now" ${v.when ? '' : raw('checked')}> <span>Send now</span></label><label class="chk"><input type="radio" name="whenMode" value="later" ${v.when ? raw('checked') : ''}> <span>Schedule for later</span></label></div>
+            <input type="datetime-local" class="inp" name="when" value="${v.when}" aria-label="Send at" data-whenin><small class="err" data-err-for="when"></small></div>
+          <div class="fld"><span>How it is sent</span><small class="muted" data-how></small></div>
+        </form>`,
+        foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-save>${icon('send')}<span data-savel>${existing ? 'Save' : 'Schedule'}</span></button>`,
+        onMount: (el, m) => {
+          const f = el.querySelector('[data-msgf]');
+          const draw = () => {
+            const ch = f.channel.value;
+            el.querySelector('[data-recips]').innerHTML = String(html`${recips.length ? '' : html`<p class="muted sm">No recipients yet.</p>`}${recips.map((r, i) => html`<div class="msg-rec"><span class="msg-rn"><b>${r.name || '—'}</b>${r.code ? html` <code>${r.code}</code>` : ''}</span>
+              <input class="inp sm" placeholder="Email" value="${r.email || ''}" data-ri="${i}" data-rk="email" ${ch === 'whatsapp' ? raw('hidden') : ''}><input class="inp sm" placeholder="WhatsApp number" value="${r.phone || ''}" data-ri="${i}" data-rk="phone" ${ch === 'email' ? raw('hidden') : ''}>
+              <button type="button" class="icon-btn sm" data-rdel="${i}" aria-label="Remove">${icon('close')}</button></div>`)}`);
+            const missE = ch !== 'whatsapp' ? recips.filter((r) => !r.email).length : 0, missW = ch !== 'email' ? recips.filter((r) => !r.phone).length : 0;
+            el.querySelector('[data-rcount]').textContent = `${recips.length} selected${missE ? ` · ${missE} without email` : ''}${missW ? ` · ${missW} without WhatsApp` : ''}`;
+            el.querySelector('[data-subj]').hidden = ch === 'whatsapp';
+            const now = f.whenMode.value === 'now'; el.querySelector('[data-whenin]').hidden = now;
+            el.querySelector('[data-savel]').textContent = existing ? 'Save' : now ? `Send now${recips.length > 1 ? ` to ${recips.length}` : ''}` : `Schedule${recips.length > 1 ? ` for ${recips.length}` : ''}`;
+            const man = this.manualChannels({ channel: ch }); const auto = this.autoChannels({ channel: ch });
+            el.querySelector('[data-how]').textContent = (auto.length ? `Automatic: ${auto.map((c) => CH[c]).join(', ')}. ` : '') + (man.length ? `By hand: ${man.map((c) => CH[c]).join(', ')} (the CRM opens it for you at the time).` : '');
+            $$('[data-ri]', el).forEach((inp) => inp.oninput = () => { recips[+inp.dataset.ri][inp.dataset.rk] = inp.value.trim(); });
+            $$('[data-rdel]', el).forEach((b) => b.onclick = () => { recips.splice(+b.dataset.rdel, 1); draw(); });
+          };
+          const push = (list) => { list.forEach((r) => { if (!recips.some((x) => (r.clientId && x.clientId === r.clientId))) recips.push(r); }); draw(); };
+          f.channel.onchange = draw; $$('[name=whenMode]', f).forEach((r) => r.onchange = () => { draw(); if (r.value === 'later' && r.checked && !f.when.value) { const x = new Date(Date.now() + 3600e3); x.setMinutes(0); f.when.value = local(x.toISOString()); } });
+          const ac = el.querySelector('[data-addclient]');
+          ac.onchange = () => { const code = ac.value.split(' · ')[0].trim(); const c = clientOptions.find((x) => x.code === code); if (c) push([this.fromClient(c)]); ac.value = ''; };
+          el.querySelector('[data-addtag]').onchange = (e) => { const v2 = e.target.value; if (v2) push(this.resolve([v2 === '__all' ? { kind: 'all_clients' } : { kind: 'tag', ref: v2 }])); e.target.value = ''; };
+          el.querySelector('[data-addother]').onclick = () => { recips.push({ name: 'New person', email: '', phone: '' }); draw(); const ins = $$('.msg-rec', el); const last = ins[ins.length - 1]; if (last) last.querySelector('input:not([hidden])').focus(); };
+          draw();
+          el.querySelector('[data-save]').onclick = async () => {
+            const ch = f.channel.value; const errs = {};
+            const list = recips.filter((r) => (ch !== 'whatsapp' && r.email) || (ch !== 'email' && r.phone));
+            if (!f.title.value.trim()) errs.title = 'Enter a title';
+            if (!list.length) errs.recipients = 'Add at least one person with ' + (ch === 'email' ? 'an email address' : ch === 'whatsapp' ? 'a WhatsApp number' : 'an email or WhatsApp number');
+            if (!f.message.value.trim()) errs.message = 'Write the message';
+            const bad = recips.find((r) => r.email && Valid.email(r.email)); if (bad) errs.recipients = `Email of ${bad.name} is not valid`;
+            const sendNow = f.whenMode.value === 'now';
+            const when = sendNow ? new Date() : new Date(f.when.value);
+            if (!sendNow && (!f.when.value || isNaN(when))) errs.when = 'Pick the date and time';
+            if (Object.keys(errs).length) { showErrors(f, errs); return; }
+            if (sendNow && !existing && list.length > 1 && !(await confirmDlg(html`Send <b>${f.title.value.trim()}</b> to <b>${list.length} people</b> now?`, { ok: 'Send now' }))) return;
+            const vals = { title: f.title.value.trim(), channel: ch, recipients: list, subject: f.subject.value.trim(), message: f.message.value, scheduledAt: when.toISOString(), repeat: f.repeat.value, instruction: existing ? existing.instruction : (d.instruction || '') };
+            const rec = this.save(vals, existing);
+            if (!existing) { this.chat.push({ me: false, text: `${rec.code} scheduled: ${fmtDateTime(rec.scheduledAt)}, ${list.length} recipient(s).` }); this.draft = null; }
+            m.close();
+          };
+        }
+      });
+    },
+    /* Pick many contacts at once (select all / by tag / search), then write one message for all of them. */
+    bulk(preset = []) {
+      const all = Auth.clients().filter((c) => !c.archived).slice().sort((a, b) => a.name.localeCompare(b.name));
+      const sel = new Set(preset); const tags = this.tagsInfo().filter((g) => g.count);
+      const st = { q: '', tag: '', ch: 'whatsapp' };
+      const has = (c) => st.ch === 'email' ? !!c.email : st.ch === 'whatsapp' ? !!this.phoneOf(c) : !!(c.email || this.phoneOf(c));
+      const shown = () => all.filter((c) => (!st.tag || (c.tags || []).includes(st.tag)) && textMatch(st.q, c.name, c.code, c.email, c.mobile, c.whatsapp, c.businessName));
+      Modal.open({
+        title: 'Send to many contacts', size: 'lg',
+        body: html`<p class="muted sm">Tick the contacts (or "Select all"), then press Next to write one message for all of them. {name} in the message becomes each person's own name.</p>
+          <div class="msg-bulk-f"><select class="inp" data-bch aria-label="Send by">${Object.entries(CH).map(([k, l]) => html`<option value="${k}" ${k === st.ch ? raw('selected') : ''}>${l}</option>`)}</select>
+          <input class="inp" type="search" placeholder="Search name, code, phone, email…" data-bq aria-label="Search contacts">
+          <select class="inp" data-btag aria-label="Filter by tag"><option value="">All tags</option>${tags.map((g) => html`<option value="${g.id}">${g.name} (${g.count})</option>`)}</select></div>
+          <div class="row-between wrap msg-bulk-bar"><label class="chk"><input type="checkbox" data-ball> <span data-balll>Select all</span></label><span><b data-bcount>0</b> selected <button type="button" class="btn sm ghost" data-bclear>Clear</button></span></div>
+          <div class="tbl-wrap msg-bulk-list"><table class="tbl"><thead><tr><th class="cb"></th><th>Contact</th><th>Email</th><th>WhatsApp</th><th>Tags</th></tr></thead><tbody data-brows></tbody></table></div>`,
+        foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-bnext disabled>${icon('send')}<span data-bnextl>Next: write message</span></button>`,
+        onMount: (el, m) => {
+          const q = (s2) => el.querySelector(s2);
+          const draw = () => {
+            const rows = shown(); const ok = rows.filter(has);
+            q('[data-brows]').innerHTML = String(rows.length ? html`${rows.slice(0, 1000).map((c) => { const can = has(c); return html`<tr class="${can ? '' : 'msg-off'}"><td class="cb"><input type="checkbox" data-bid="${c.id}" ${sel.has(c.id) && can ? raw('checked') : ''} ${can ? '' : raw('disabled')} aria-label="Select ${c.name}"></td>
+              <td><b>${c.name}</b> <code>${c.code || ''}</code></td><td>${c.email || html`<small class="muted">—</small>`}</td><td>${this.phoneOf(c) || html`<small class="muted">—</small>`}</td><td>${(c.tags || []).map((t) => listBadge('tags', t))}</td></tr>`; })}` : html`<tr><td colspan="5" class="muted">No contacts match.</td></tr>`);
+            const n = all.filter((c) => sel.has(c.id) && has(c)).length;
+            q('[data-bcount]').textContent = n;
+            const allOn = ok.length > 0 && ok.every((c) => sel.has(c.id)); q('[data-ball]').checked = allOn; q('[data-ball]').indeterminate = !allOn && ok.some((c) => sel.has(c.id));
+            q('[data-balll]').textContent = `Select all${st.q || st.tag ? ' shown' : ''} (${ok.length})`;
+            q('[data-bnext]').disabled = !n; q('[data-bnextl]').textContent = n ? `Next: write message for ${n}` : 'Next: write message';
+            $$('[data-bid]', el).forEach((b) => b.onchange = () => { if (b.checked) sel.add(b.dataset.bid); else sel.delete(b.dataset.bid); draw(); });
+          };
+          q('[data-bch]').onchange = (e) => { st.ch = e.target.value; draw(); };
+          q('[data-bq]').oninput = (e) => { st.q = e.target.value; draw(); };
+          q('[data-btag]').onchange = (e) => { st.tag = e.target.value; draw(); };
+          q('[data-ball]').onchange = (e) => { shown().filter(has).forEach((c) => (e.target.checked ? sel.add(c.id) : sel.delete(c.id))); draw(); };
+          q('[data-bclear]').onclick = () => { sel.clear(); draw(); };
+          q('[data-bnext]').onclick = () => {
+            const list = all.filter((c) => sel.has(c.id) && has(c)).map((c) => this.fromClient(c));
+            m.close(); this.editor({ channel: st.ch, recipients: list.slice(0, MAX_R), warning: list.length > MAX_R ? `Only the first ${MAX_R} contacts were added (limit for one task). Make a second task for the rest.` : '' });
+          };
+          draw(); q('[data-bq]').focus();
+        }
+      });
+    },
+    detail(t) {
+      const st = this.status(t); const occ = this.dueOcc(t); const man = this.manualChannels(t);
+      const needHand = st === 'due' && man.length;
+      const runs = (t.runs || []).slice().sort((a, b) => String(b.ranAt).localeCompare(String(a.ranAt)));
+      const next = this.nextOcc(t);
+      const canE = Auth.can(ID, 'edit');
+      const doneOnce = t.repeat === 'none' && this.status(t) === 'completed';
+      Modal.open({
+        title: `${t.code} · ${t.title}`, size: 'lg',
+        body: html`<div class="row-acts" style="justify-content:flex-start">${badge(STATUS[st][0], STATUS[st][1])} ${badge(CH[t.channel], 'blue')} ${t.repeat !== 'none' ? badge(REP[t.repeat], 'grey') : ''}</div>
+          ${kv([['Scheduled', fmtDateTime(t.scheduledAt)], ['Next send', next ? fmtDateTime(next) : '—'], ['Recipients', `${t.recipients.length}: ` + t.recipients.slice(0, 8).map((r) => r.name).join(', ') + (t.recipients.length > 8 ? '…' : '')], t.subject && t.channel !== 'whatsapp' ? ['Subject', t.subject] : null, ['Created', `${fmtDateTime(t.createdAt)} by ${t.createdBy || ''}`], t.instruction ? ['Your instruction', t.instruction] : null])}
+          <div class="msg-pre">${t.message}</div>
+          ${needHand ? html`<div class="card msg-manual"><h3>${icon('send')} Send by hand (${man.map((c) => CH[c]).join(' + ')})</h3><p class="muted sm">Click each button: WhatsApp / your email app opens with the message ready. Then press "Mark as sent".</p>
+            <ul class="list">${t.recipients.map((r) => html`<li class="row-between wrap"><span><b>${r.name}</b> <small class="muted">${[r.email, r.phone].filter(Boolean).join(' · ')}</small></span><span class="row-acts">
+              ${man.includes('whatsapp') && r.phone ? html`<a class="btn sm wa" target="_blank" rel="noopener" href="https://wa.me/${Contact.waNumber(r.phone)}?text=${encodeURIComponent(this.fill(t.message, r))}">${icon('wa')}<span>WhatsApp</span></a>` : ''}
+              ${man.includes('email') && r.email ? html`<a class="btn sm ghost" href="mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(this.fill(t.subject, r))}&body=${encodeURIComponent(this.fill(t.message, r))}">${icon('mail')}<span>Email</span></a>` : ''}</span></li>`)}</ul>
+            <div class="row-acts">${btn('Mark as sent', 'msg:manualdone', { id: t.id, cls: 'primary', icon: 'check' })}</div></div>` : ''}
+          <h3>Results</h3>${runs.length ? html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Result</th><th>Details</th></tr></thead><tbody>${runs.map((r) => { const rs = this.runStatus(r); return html`<tr><td>${fmtDateTime(r.ranAt)}<br><small class="muted">${r.mode === 'manual' ? 'sent by hand' : r.mode === 'now' ? 'run now' : 'scheduled ' + fmtDateTime(r.at)}</small></td><td>${badge(STATUS[rs][0], STATUS[rs][1])}<br><small>${r.summary || ''}</small></td><td>${(r.results || []).length ? html`<details><summary>${r.results.length} message(s)</summary><ul class="msg-res">${r.results.map((x) => html`<li>${x.ok ? '✅' : x.manual ? (r.manualDone ? '✅' : '✋') : '❌'} ${x.to} <small class="muted">${x.channel} ${x.address || ''}: ${x.manual && r.manualDone ? 'sent by hand' : x.info}</small></li>`)}</ul></details>` : '—'}</td></tr>`; })}</tbody></table></div>` : html`<p class="muted">Not sent yet.</p>`}`,
+        foot: html`${Auth.can(ID, 'delete') ? btn('Delete', 'msg:del', { id: t.id, cls: 'ghost danger-txt', icon: 'trash' }) : ''}<span class="grow"></span>
+          ${Auth.can(ID, 'create') ? btn('Duplicate', 'msg:dup', { id: t.id, cls: 'ghost' }) : ''}
+          ${canE && t.status !== 'cancelled' && !doneOnce ? btn('Cancel task', 'msg:cancel', { id: t.id, cls: 'ghost' }) : ''}${canE && t.status === 'cancelled' ? btn('Restore', 'msg:restore', { id: t.id, cls: 'ghost' }) : ''}
+          ${canE && t.status !== 'cancelled' && !doneOnce ? btn('Edit', 'msg:edit', { id: t.id, cls: 'ghost', icon: 'edit' }) : ''}
+          ${canE && this.server() && this.autoChannels(t).length && t.status !== 'cancelled' ? btn(doneOnce ? 'Send again' : 'Send now', 'msg:runnow', { id: t.id, cls: 'primary', icon: 'send' }) : ''}`
+      });
+    },
+    settings() {
+      if (!M.server()) {
+        Modal.open({ title: 'Messaging settings', size: 'md', body: html`<div class="note warn">This copy of the CRM is not connected to the cloud server, so messages are sent by hand: at the scheduled time the CRM opens WhatsApp or your email app with the message ready. To send automatically and use AI, open the CRM from your Vercel link.</div>`, foot: html`<button type="button" class="btn primary" data-close>OK</button>` });
+        return;
+      }
+      const m = Modal.open({ title: 'Messaging settings', size: 'lg', body: html`<p class="muted">Loading…</p>` });
+      M.api('config_get').then((j) => {
+        const c = j.config || {}; const e = c.email || {}, w = c.whatsapp || {}, a = c.ai || {}, g = c.general || {};
+        const body = html`<form class="grid-form" novalidate data-cfg>
+          <h4 class="form-sec full">AI (understands your instruction)</h4>
+          <label class="fld"><span>Claude API key</span><input name="ai.key" type="password" value="${a.key || ''}" placeholder="${j.modes.aiSource === 'server' ? 'Using the key set on the server' : 'sk-ant-…'}" autocomplete="off"><small class="help">From console.anthropic.com. Leave empty to use the server key, if one is set.</small></label>
+          <label class="fld"><span>AI model</span><input name="ai.model" value="${a.model || ''}" placeholder="claude-opus-5-5"></label>
+          <h4 class="form-sec full">Email</h4>
+          <label class="fld"><span>How to send email</span><select name="email.mode"><option value="manual" ${e.mode !== 'smtp' ? raw('selected') : ''}>By hand (opens email app)</option><option value="smtp" ${e.mode === 'smtp' ? raw('selected') : ''}>Automatic (SMTP, e.g. Gmail)</option></select></label>
+          <div class="fld"><span>&nbsp;</span>${btn('Fill Gmail settings', 'msg:gmail', { cls: 'sm ghost' })}</div>
+          <label class="fld"><span>SMTP host</span><input name="email.host" value="${e.host || ''}" placeholder="smtp.gmail.com"></label>
+          <label class="fld"><span>Port</span><input name="email.port" value="${e.port || ''}" placeholder="465" inputmode="numeric"><small class="help">465 = SSL, 587 = STARTTLS</small></label>
+          <label class="fld"><span>Username (email)</span><input name="email.user" value="${e.user || ''}" autocomplete="off"></label>
+          <label class="fld"><span>Password / App password</span><input name="email.pass" type="password" value="${e.pass || ''}" autocomplete="new-password"><small class="help">Gmail: Google Account › Security › App passwords.</small></label>
+          <label class="fld full"><span>From (name and email)</span><input name="email.from" value="${e.from || ''}" placeholder="${Brand.name() || 'Company'} &lt;you@gmail.com&gt;"></label>
+          <h4 class="form-sec full">WhatsApp</h4>
+          <label class="fld full"><span>How to send WhatsApp</span><select name="whatsapp.mode"><option value="manual" ${!w.mode || w.mode === 'manual' ? raw('selected') : ''}>By hand (opens WhatsApp with the message)</option><option value="meta" ${w.mode === 'meta' ? raw('selected') : ''}>Automatic: WhatsApp Cloud API (Meta)</option><option value="twilio" ${w.mode === 'twilio' ? raw('selected') : ''}>Automatic: Twilio</option></select></label>
+          <label class="fld" data-wa="meta"><span>Meta access token</span><input name="whatsapp.metaToken" type="password" value="${w.metaToken || ''}" autocomplete="off"></label>
+          <label class="fld" data-wa="meta"><span>Phone number ID</span><input name="whatsapp.metaPhoneId" value="${w.metaPhoneId || ''}"></label>
+          <label class="fld" data-wa="meta"><span>Template name (optional)</span><input name="whatsapp.template" value="${w.template || ''}"><small class="help">Needed to message people who have not written to you in the last 24 hours. The message goes into {{1}}.</small></label>
+          <label class="fld" data-wa="meta"><span>Template language</span><input name="whatsapp.templateLang" value="${w.templateLang || ''}" placeholder="en"></label>
+          <label class="fld" data-wa="twilio"><span>Twilio Account SID</span><input name="whatsapp.twilioSid" value="${w.twilioSid || ''}"></label>
+          <label class="fld" data-wa="twilio"><span>Twilio Auth token</span><input name="whatsapp.twilioToken" type="password" value="${w.twilioToken || ''}" autocomplete="off"></label>
+          <label class="fld" data-wa="twilio"><span>Twilio WhatsApp number</span><input name="whatsapp.twilioFrom" value="${w.twilioFrom || ''}" placeholder="+14155238886"></label>
+          <h4 class="form-sec full">Running on time</h4>
+          <label class="fld"><span>Skip messages late by more than (hours)</span><input name="general.maxLateHours" value="${g.maxLateHours || ''}" placeholder="24" inputmode="numeric"></label>
+          <div class="fld full"><span>Scheduler link</span><div class="msg-cron"><code>${M.modes.cronUrl || '(open this page from your Vercel link)'}</code>${btn('Copy', 'msg:copycron', { cls: 'sm ghost' })}</div><small class="help">While anyone has the CRM open, due messages are sent every minute. To send even when nobody is online, create a free job on cron-job.org that opens this link every minute.</small></div>
+          <h4 class="form-sec full">Test</h4>
+          <label class="fld"><span>Send a test to (email or number)</span><input name="testTo" autocomplete="off"></label>
+          <div class="fld"><span>&nbsp;</span><div class="row-acts" style="justify-content:flex-start">${btn('Test email', 'msg:test', { cls: 'sm ghost', extra: 'data-ch="email"' })}${btn('Test WhatsApp', 'msg:test', { cls: 'sm ghost', extra: 'data-ch="whatsapp"' })}</div><small class="help" data-testres></small></div>
+        </form>`;
+        m.el.querySelector('.modal-b').innerHTML = String(body);
+        const foot = document.createElement('div'); foot.className = 'modal-f';
+        foot.innerHTML = String(html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Close</button><button type="button" class="btn primary" data-savecfg>Save settings</button>`);
+        m.el.querySelector('.modal').appendChild(foot); foot.querySelector('[data-close]').onclick = () => m.close();
+        const f = m.el.querySelector('[data-cfg]'); bindPwToggle(f);
+        const showWa = () => $$('[data-wa]', f).forEach((x) => { x.hidden = x.dataset.wa !== f.elements['whatsapp.mode'].value; });
+        f.elements['whatsapp.mode'].onchange = showWa; showWa();
+        const collect = () => { const out = {}; $$('input,select', f).forEach((i) => { const [grp, k] = i.name.split('.'); if (!k) return; (out[grp] = out[grp] || {})[k] = i.value; }); return out; };
+        foot.querySelector('[data-savecfg]').onclick = async () => {
+          try { const r = await M.api('config_set', { config: collect() }); M.modes = Object.assign({}, M.modes, r.modes); M.modesAt = Date.now(); Auth.audit('edit', ID, 'Messaging settings changed'); toast('Messaging settings saved'); m.close(); Router.refresh(); }
+          catch (err) { toast(err.message, 'err'); }
+        };
+        f._collect = collect;
+      }).catch((err) => { m.el.querySelector('.modal-b').innerHTML = String(html`<div class="note err">${err.message}</div>`); });
+    }
+  };
+  window.Messenger = M;
+
+  /* ---------- page ---------- */
+  Views.messaging = {
+    perm: ID,
+    allow() { return Auth.can(ID); },
+    onNew() { if (Auth.can(ID, 'create')) M.editor({}); },
+    render(params, query) {
+      if (!CRMModules.enabled(ID)) return emptyState('Messaging is turned off', 'An administrator can turn it on in Settings › Modules.', Auth.can('settings', 'edit') ? btn('Open Settings › Modules', 'nav', { cls: 'primary', extra: 'data-href="#/settings/modules"' }) : '');
+      const f = vs('msg', { tab: 'assign' });
+      const list = M.visible(); const st = (t) => M.status(t);
+      const cnt = (s) => list.filter((t) => st(t) === s).length;
+      const tabs = [['assign', 'Assign with AI'], ['list', 'All tasks', list.length], ['calendar', 'Calendar']];
+      const canCfg = Auth.can('settings', 'edit');
+      const mode = M.server() ? `AI ${M.modes.ai ? 'on' : 'off'} · Email ${M.modes.email === 'smtp' ? 'automatic' : 'by hand'} · WhatsApp ${M.modes.whatsapp === 'manual' ? 'by hand' : 'automatic (' + M.modes.whatsapp + ')'}` : 'Offline copy: messages are sent by hand';
+      let body;
+      if (f.tab === 'list') body = this.listTab(list);
+      else if (f.tab === 'calendar') body = this.calTab(list);
+      else body = this.assignTab(list);
+      return html`${pageHead('Messaging', 'Email + WhatsApp tasks: write what to send, to whom and when. It goes out on time.', html`${canCfg ? btn('Settings', 'msg:settings', { cls: 'ghost', icon: 'settings' }) : ''}${Auth.can(ID, 'create') ? btn('Send to many', 'msg:bulk', { cls: 'ghost', icon: 'clients' }) : ''}${Auth.can(ID, 'create') ? btn('New message task', 'msg:new', { cls: 'primary', icon: 'plus' }) : ''}`)}
+        <div class="kpis sm4"><div class="kpi"><small>Assigned</small><b>${list.length}</b></div><div class="kpi"><small>Pending</small><b>${cnt('pending') + cnt('repeating')}</b></div><div class="kpi ${cnt('due') + cnt('sending') ? 'warn' : ''}"><small>Due now</small><b>${cnt('due') + cnt('sending')}</b></div><div class="kpi"><small>Completed</small><b>${cnt('completed')}</b></div><div class="kpi ${cnt('failed') ? 'bad' : ''}"><small>Failed</small><b>${cnt('failed') + cnt('partial')}</b></div></div>
+        <div class="row-between wrap">${tabsBar('msg', tabs, f.tab)}<small class="muted">${mode}</small></div>${body}`;
+    },
+    item(t) {
+      const s = M.status(t); const next = M.nextOcc(t); const lr = M.lastRun(t);
+      return html`<li class="row-between msg-item" data-act="msg:open" data-id="${t.id}"><span><b>${t.title}</b> <code>${t.code}</code><br><small class="muted">${CH[t.channel]} · ${t.recipients.length} recipient(s) · ${s === 'due' ? 'due ' + fmtDateTime(M.dueOcc(t)) : next ? 'next ' + fmtDateTime(next) : fmtDateTime(t.scheduledAt)}${t.repeat !== 'none' ? ' · ' + REP[t.repeat] : ''}${lr ? ' · last: ' + lr.summary : ''}</small></span>${badge(STATUS[s][0], STATUS[s][1])}</li>`;
+    },
+    assignTab(list) {
+      const due = list.filter((t) => ['due', 'sending'].includes(M.status(t)));
+      const pend = list.filter((t) => ['pending', 'repeating'].includes(M.status(t))).sort((a, b) => String(M.nextOcc(a)).localeCompare(String(M.nextOcc(b))));
+      const ex = ['Kal subah 10 baje sab clients ko WhatsApp karo ke office 25 December ko band rahega', 'Har mahine 1 tareekh ko VIP clients ko payment reminder email karo', 'Abhi Ali ko email karo: meeting 3 baje hai'];
+      return html`<div class="grid2"><div><div class="card"><div class="card-h"><h3>${icon('spark')} Tell the AI what to send</h3>${M.chat.length ? btn('New', 'msg:reset', { cls: 'sm ghost' }) : ''}</div>
+        <p class="muted sm">Write in Roman Urdu, Urdu or English: what to send, to whom (client names, a tag like VIP, "all clients", or any email/number) and when.</p>
+        <div class="msg-chat">${M.chat.map((x) => html`<div class="msg-b ${x.me ? 'me' : ''}">${x.text}</div>`)}</div>
+        ${Auth.can(ID, 'create') ? html`<textarea class="inp" rows="3" id="msg-input" placeholder="e.g. ${ex[0]}">${M.input}</textarea>
+        <div class="row-acts" style="justify-content:flex-start;margin-top:8px">${btn(M.thinking ? 'Thinking…' : 'Make the task', 'msg:ask', { cls: 'primary', icon: 'spark', extra: M.thinking ? 'disabled' : '' })}${btn('Fill it myself', 'msg:new', { cls: 'ghost' })}</div>
+        <div class="chips msg-ex"><small class="muted">Try:</small>${ex.map((e) => html`<button type="button" class="chip-b chip" data-act="msg:example" data-t="${e}">${e}</button>`)}</div>` : html`<p class="muted">Your role can view message tasks but not create them.</p>`}</div></div>
+        <div>${due.length ? html`<div class="card"><h3>Due now (${due.length})</h3><ul class="list">${due.map((t) => this.item(t))}</ul></div>` : ''}
+        <div class="card"><h3>Pending (${pend.length})</h3>${pend.length ? html`<ul class="list">${pend.slice(0, 30).map((t) => this.item(t))}</ul>` : html`<p class="muted">Nothing scheduled.</p>`}</div></div></div>`;
+    },
+    listTab(list) {
+      const f = vs('msgl', { tab: 'all' });
+      const groups = [['all', 'All'], ['pending', 'Pending'], ['due', 'Due now'], ['completed', 'Completed'], ['failed', 'Failed'], ['cancelled', 'Cancelled']];
+      const match = (t) => { const s = M.status(t); return f.tab === 'all' || s === f.tab || (f.tab === 'pending' && s === 'repeating') || (f.tab === 'due' && s === 'sending') || (f.tab === 'failed' && s === 'partial'); };
+      const rows = list.filter(match).filter((t) => textMatch(f.q, t.title, t.code, t.message, ...t.recipients.map((r) => r.name))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      return html`<div class="card filters">${tabsBar('msgl', groups.map(([k, l]) => [k, l, list.filter((t) => k === 'all' || M.status(t) === k || (k === 'pending' && M.status(t) === 'repeating') || (k === 'due' && M.status(t) === 'sending') || (k === 'failed' && M.status(t) === 'partial')).length]), f.tab)}${fInput('msgl.q', 'Search title, recipient…')}</div>
+        <div class="card">${rows.length ? html`<ul class="list">${rows.map((t) => this.item(t))}</ul>` : emptyState('No message tasks here', 'Create one on the "Assign with AI" tab.')}</div>`;
+    },
+    calTab(list) {
+      const f = vs('msg'); const base = f.month || monthKey(today()); const [y, mo] = base.split('-').map(Number);
+      const first = new Date(y, mo - 1, 1); const startDow = (first.getDay() + 6) % 7; const days = new Date(y, mo, 0).getDate();
+      const from = first.getTime(), to = new Date(y, mo, 1).getTime() - 1; const now = Date.now();
+      const ev = {};
+      list.forEach((t) => {
+        M.occIn(t, from, to).slice(0, 62).forEach((occ) => {
+          const r = M.run(t, occ); let s = r ? M.runStatus(r) : t.status === 'cancelled' ? 'cancelled' : new Date(occ).getTime() <= now ? 'due' : 'pending';
+          (ev[isoDate(occ)] = ev[isoDate(occ)] || []).push({ t, s, at: occ });
+        });
+        (t.runs || []).filter((r) => String(r.at).startsWith('now:') && new Date(r.ranAt).getTime() >= from && new Date(r.ranAt).getTime() <= to).forEach((r) => (ev[isoDate(r.ranAt)] = ev[isoDate(r.ranAt)] || []).push({ t, s: M.runStatus(r), at: r.ranAt }));
+      });
+      const cells = []; for (let i = 0; i < startDow; i++) cells.push(null); for (let d = 1; d <= days; d++) cells.push(`${base}-${pad(d, 2)}`); while (cells.length % 7) cells.push(null);
+      const prev = monthKey(addMonths(base + '-01', -1)), next = monthKey(addMonths(base + '-01', 1));
+      const tone = { pending: 'pend', repeating: 'pend', due: 'due', sending: 'due', completed: 'done', partial: 'late', failed: 'late', cancelled: 'canc' };
+      return html`<div class="card"><div class="cal-h">${btn('‹', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${prev}"` })}<h3>${MONTHS[mo - 1]} ${y}</h3>${btn('›', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${next}"` })}${btn('Today', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${monthKey(today())}"` })}
+        <span class="grow"></span><span class="msg-legend">${['pending', 'due', 'completed', 'failed', 'cancelled'].map((s) => html`<i class="msg-dot ${tone[s]}"></i>${STATUS[s][0]} `)}</span></div>
+        <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => html`<div class="cal-dow">${d}</div>`)}${cells.map((d) => d ? html`<div class="cal-d ${d === today() ? 'today' : ''}"><span class="row-between"><span class="cal-n">${+d.slice(8)}</span>${Auth.can(ID, 'create') && d >= today() ? html`<button type="button" class="msg-addday" data-act="msg:newday" data-d="${d}" title="New message task on this day">+</button>` : ''}</span>${(ev[d] || []).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4).map((e) => html`<a href="#" class="cal-t msg-ev ${tone[e.s]}" data-act="msg:open" data-id="${e.t.id}" title="${e.t.code} ${e.t.title}: ${STATUS[e.s][0]}">${new Date(e.at).toTimeString().slice(0, 5)} ${e.t.title}</a>`)}${(ev[d] || []).length > 4 ? html`<small class="muted">+${ev[d].length - 4} more</small>` : ''}</div>` : html`<div class="cal-d off"></div>`)}</div>
+        <p class="help">Click a message to see its results. "+" schedules a new message on that day.</p></div>`;
+    },
+    mount(root, params, query) {
+      const i = $('#msg-input', root);
+      if (i) { i.oninput = () => { M.input = i.value; }; i.onkeydown = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) Actions['msg:ask'](); }; }
+      const ch = $('.msg-chat', root); if (ch) ch.scrollTop = 1e9;
+      if (query && query.open) { const t = M.byId(query.open); location.replace('#/messaging'); if (t) setTimeout(() => M.detail(t), 50); }
+      M.loadModes().then(() => { if (M.modesAt && Date.now() - M.modesAt < 2000) Router.refresh(); });
+    }
+  };
+
+  /* ---------- actions ---------- */
+  const T = (a) => M.byId(a.dataset.id);
+  act('msg:new', () => M.editor({}));
+  act('msg:bulk', () => M.bulk());
+  act('msg:fromclients', () => { const ids = Array.from(tstate('clients').sel); if (!ids.length) return; location.hash = '#/messaging'; setTimeout(() => M.bulk(ids), 150); });
+  /* Clients page: when clients are ticked, the bulk bar also offers "Send message" (no change to the Clients code). */
+  if (Views.clients && Views.clients.render) {
+    const baseClients = Views.clients.render;
+    Views.clients.render = function (params) {
+      const out = baseClients.apply(this, arguments);
+      if ((params && params[0]) || !CRMModules.enabled(ID) || !Auth.can(ID, 'create')) return out;
+      const s2 = String(out); const i = s2.indexOf('<div class="bulk card"><b>'); if (i < 0) return out;
+      const j = s2.indexOf('</b>', i) + 4;
+      return raw(s2.slice(0, j) + String(btn('Send message', 'msg:fromclients', { cls: 'sm primary', icon: 'send' })) + s2.slice(j));
+    };
+  }
+  act('msg:newday', (a) => { const d = new Date(a.dataset.d + 'T10:00'); M.editor({ scheduled_at: d.toISOString() }); });
+  act('msg:open', (a, e) => { if (e) e.preventDefault(); const t = T(a); if (t) M.detail(t); });
+  act('msg:edit', (a) => { const t = T(a); if (t) { Modal.closeAll(); M.editor({}, t); } });
+  act('msg:dup', (a) => { const t = T(a); if (!t) return; Modal.closeAll(); M.editor({ title: t.title + ' (copy)', channel: t.channel, recipients: t.recipients, subject: t.subject, message: t.message, repeat: t.repeat, scheduled_at: '' }); });
+  act('msg:example', (a) => { M.input = a.dataset.t; const i = $('#msg-input'); if (i) { i.value = M.input; i.focus(); } });
+  act('msg:reset', () => { M.chat = []; M.draft = null; M.input = ''; Router.refresh(); });
+  act('msg:settings', () => M.settings());
+  act('msg:ask', async () => {
+    const i = $('#msg-input'); const text = (i ? i.value : M.input).trim(); if (!text || M.thinking) return;
+    M.chat.push({ me: true, text }); M.input = ''; M.thinking = true; Router.refresh();
+    try {
+      const d = await M.interpret(text); d.instruction = M.chat.filter((x) => x.me).map((x) => x.text).join('\n'); M.draft = d;
+      M.chat.push({ me: false, text: (d.summary || 'Draft ready.') + ((d.questions || []).length ? '\n' + d.questions.join('\n') : '') + `\n→ ${d.recipients.length} recipient(s). Check the draft and press Schedule. To change something, just write it here.` });
+      M.thinking = false; Router.refresh(); M.editor(d);
+    } catch (e) { M.thinking = false; M.chat.push({ me: false, text: 'Problem: ' + e.message }); Router.refresh(); }
+  });
+  act('msg:cancel', async (a) => { const t = T(a); if (!t || !(await confirmDlg(html`Cancel <b>${t.code}</b>? It will not be sent.`, { ok: 'Cancel task' }))) return; Store.commit(() => { t.status = 'cancelled'; t.updatedAt = new Date().toISOString(); }); Auth.audit('edit', ID, `Message task ${t.code} cancelled`, { recordId: t.id }); Modal.closeAll(); toast(`${t.code} cancelled`); });
+  act('msg:restore', (a) => { const t = T(a); if (!t) return; Store.commit(() => { t.status = 'active'; }); Auth.audit('edit', ID, `Message task ${t.code} restored`, { recordId: t.id }); Modal.closeAll(); toast(`${t.code} restored`); });
+  act('msg:del', async (a) => { const t = T(a); if (!t || !(await confirmDlg(html`Delete <b>${t.code} ${t.title}</b> and its results?`, { danger: true, ok: 'Delete' }))) return; Store.commit((s) => { s.msgTasks = s.msgTasks.filter((x) => x.id !== t.id); }); Auth.audit('delete', ID, `Message task ${t.code} deleted`, { recordId: t.id }); Modal.closeAll(); toast('Deleted'); });
+  act('msg:manualdone', (a) => {
+    const t = T(a); if (!t) return; const occ = M.dueOcc(t) || new Date().toISOString(); const man = M.manualChannels(t);
+    Store.commit(() => {
+      t.runs = t.runs || []; const ex = M.run(t, occ);
+      if (ex) { ex.manualDone = true; ex.summary = (ex.summary || '') + ' · rest sent by hand'; }
+      else t.runs.push({ at: occ, ranAt: new Date().toISOString(), mode: 'manual', ok: true, manualDone: true, summary: `Sent by hand by ${Auth.user.username}`, results: t.recipients.flatMap((r) => man.map((c) => ({ to: r.name, address: c === 'email' ? r.email : r.phone, channel: c, ok: true, manual: true, info: 'sent by hand' }))) });
+    });
+    Auth.audit('edit', ID, `Message task ${t.code} marked as sent`, { recordId: t.id }); Modal.closeAll(); toast(`${t.code} marked as sent`);
+  });
+  act('msg:runnow', async (a) => {
+    const t = T(a); if (!t) return; a.disabled = true;
+    try { Store.saveNow(); await Cloud.push(); const r = await M.api('run_task', { taskId: t.id }); await M.syncResults(); Modal.closeAll(); const x = r.results && r.results[0]; toast(`${t.code}: ${x ? x.summary : 'sent'}`, x && x.ok ? 'ok' : 'warn', { timeout: 6000 }); }
+    catch (e) { toast(e.message, 'err'); a.disabled = false; }
+  });
+  act('msg:gmail', () => { const f = $('[data-cfg]'); if (!f) return; f.elements['email.mode'].value = 'smtp'; f.elements['email.host'].value = 'smtp.gmail.com'; f.elements['email.port'].value = '465'; f.elements['email.user'].focus(); });
+  act('msg:copycron', () => { if (M.modes.cronUrl && navigator.clipboard) navigator.clipboard.writeText(M.modes.cronUrl).then(() => toast('Link copied')); });
+  act('msg:test', async (a) => {
+    const f = $('[data-cfg]'); if (!f) return; const to = f.elements.testTo.value.trim(); const out = f.querySelector('[data-testres]');
+    if (!to) { out.textContent = 'Enter an email or number first.'; return; }
+    out.textContent = 'Saving settings and sending…';
+    try { await M.api('config_set', { config: f._collect() }); await M.loadModes(true); const r = await M.api('test', { channel: a.dataset.ch, to }); const x = (r.results || [])[0] || {}; out.textContent = (x.ok ? '✅ ' : '❌ ') + (x.info || r.summary); }
+    catch (e) { out.textContent = '❌ ' + e.message; }
+  });
+
+  /* ---------- register ---------- */
+  CRMModules.register({
+    id: ID, name: 'Messaging (Email + WhatsApp tasks)', version: '1.0',
+    description: 'Write message tasks in plain words, AI prepares them, they are sent on time by email or WhatsApp. Pending list, calendar and results.',
+    perm: [ID, 'Messaging'], nav: { label: 'Messaging', icon: 'send', after: 'tasks' },
+    icons: {
+      send: 'M2 21 23 12 2 3v7l15 2-15 2z',
+      spark: 'M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM19 15l1 2.5 2.5 1-2.5 1L19 22l-1-2.5-2.5-1 2.5-1z'
+    },
+    settings: () => M.settings(),
+    ensure(s) {
+      if (!s.msgTasks) s.msgTasks = [];
+      if (!s.counters.msg) s.counters.msg = s.msgTasks.length;
+      (s.roles || []).forEach((r) => { if (!r.all && r.perms && !r.perms[ID]) r.perms[ID] = Object.assign({}, r.perms.tasks || { view: false, create: false, edit: false, delete: false, export: false }); });
+    }
+  });
+  setInterval(() => M.tick(), 30000);
+  setTimeout(() => M.tick(), 8000);
+})();
 
 /* ==========================================================================
    99-boot.js — First-run defaults (generic Master Lists, roles, settings) and
@@ -5894,7 +5866,7 @@ const Seed = {
     const all = 'vcedx';
     return [
       { id: 'role_super', name: 'Super Admin', system: true, all: true, scope: 'all', perms: {} },
-      { id: 'role_admin', name: 'Admin', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: all, vault: all, team: all, tasks: all, services: all, compliance: all, messaging: all, invoices: all, projects: all, documents: all, reports: 'vx', settings: 'vex', users: 'vce', audit: 'vx' }) },
+      { id: 'role_admin', name: 'Admin', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: all, vault: all, team: all, tasks: all, services: all, compliance: all, invoices: all, projects: all, documents: all, reports: 'vx', settings: 'vex', users: 'vce', audit: 'vx' }) },
       { id: 'role_staff', name: 'Staff (own clients)', system: true, scope: 'assigned', perms: this.perms({ dashboard: 'v', clients: 'vce', vault: 'vce', team: 'v', tasks: 'vce', services: 'vce', compliance: 'v', projects: 'vce', documents: 'vce', reports: 'vx' }) },
       { id: 'role_acc', name: 'Accounts', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: 'v', tasks: 'v', services: 'v', invoices: 'vcedx', projects: 'v', documents: 'vc', reports: 'vx' }) },
       { id: 'role_view', name: 'Viewer', system: true, scope: 'all', perms: this.perms({ dashboard: 'v', clients: 'v', team: 'v', tasks: 'v', services: 'v', compliance: 'v', projects: 'v', documents: 'v', reports: 'v' }) }
@@ -5937,9 +5909,6 @@ const Seed = {
     s.settings.prefixes = Object.assign({}, this.settings().prefixes, s.settings.prefixes || {});
     if (!s.settings.currency) s.settings.currency = { code: 'USD', symbol: '$' };
     if (!s.settings.setupDone) s.settings.setupDone = true;
-    // Messaging module: move permissions saved under the old key, and give the built-in Admin role full access once
-    s.roles.forEach((r) => { if (r.perms && r.perms.auraxperts) { if (!r.perms.messaging) r.perms.messaging = r.perms.auraxperts; delete r.perms.auraxperts; } });
-    if (!s.settings.msgPermsSeeded) { const ad = s.roles.find((r) => r.id === 'role_admin'); if (ad && ad.perms && !ad.perms.messaging) ad.perms.messaging = { view: true, create: true, edit: true, delete: true, export: true }; s.settings.msgPermsSeeded = true; }
     // Projects: ensure array exists for existing installs
     if (!s.projects) s.projects = [];
     // TC Templates: seed defaults for existing installs if none exist

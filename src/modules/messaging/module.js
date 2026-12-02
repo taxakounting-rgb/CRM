@@ -13,9 +13,10 @@
   const API = '/api/messenger';
   const STATUS = {
     pending: ['Pending', 'amber'], due: ['Due now', 'blue'], completed: ['Completed', 'green'],
-    partial: ['Partly sent', 'amber'], failed: ['Failed', 'red'], cancelled: ['Cancelled', 'grey'], repeating: ['Repeating', 'blue']
+    partial: ['Partly sent', 'amber'], sending: ['Sending…', 'blue'], failed: ['Failed', 'red'], cancelled: ['Cancelled', 'grey'], repeating: ['Repeating', 'blue']
   };
   const CH = { email: 'Email', whatsapp: 'WhatsApp', both: 'Email + WhatsApp' };
+  const MAX_R = 500; // recipients per task (same limit on the server)
   const REP = { none: 'Once', daily: 'Every day', weekly: 'Every week', monthly: 'Every month' };
 
   const M = {
@@ -60,7 +61,7 @@
       return out;
     },
     run(t, occ) { return (t.runs || []).find((r) => r.at === occ); },
-    runStatus(r) { if (!r) return null; if (r.manualLeft && !r.manualDone) return 'due'; return r.ok || r.manualDone ? 'completed' : r.partial ? 'partial' : 'failed'; },
+    runStatus(r) { if (!r) return null; if (r.sending) return 'sending'; if (r.manualLeft && !r.manualDone) return 'due'; return r.ok || r.manualDone ? 'completed' : r.partial ? 'partial' : 'failed'; },
     status(t) {
       if (t.status === 'cancelled') return 'cancelled';
       const occ = this.dueOcc(t);
@@ -187,7 +188,7 @@
       try {
         if (this.server()) {
           await this.loadModes();
-          const dueAuto = this.all().some((t) => { const s = this.status(t); return s === 'due' && !this.run(t, this.dueOcc(t)) && this.autoChannels(t).length; });
+          const dueAuto = this.all().some((t) => { const s = this.status(t); return s === 'due' && !this.run(t, this.dueOcc(t)) && this.autoChannels(t).length; }) || this.all().some((t) => (t.runs || []).some((r) => r.sending));
           if (dueAuto && !Cloud.busy) {
             // make sure the server has the latest tasks before it sends
             if (Store.saveTimer) Store.saveNow();
@@ -214,7 +215,7 @@
         const r = Object.assign({}, res); delete r.taskId;
         if (ex) Object.assign(ex, r, { manualDone: ex.manualDone }); else { t.runs = t.runs || []; t.runs.push(r); if (t.runs.length > 400) t.runs.splice(0, t.runs.length - 400); }
       }));
-      if (announce) changes.forEach(([t, , res]) => toast(`${t.code}: ${res.summary}`, res.ok ? 'ok' : 'warn', { timeout: 6000 }));
+      if (announce) changes.filter(([, , res]) => !res.sending).forEach(([t, , res]) => toast(`${t.code}: ${res.summary}`, res.ok ? 'ok' : 'warn', { timeout: 6000 }));
     },
     notifyManual() {
       this.visible().forEach((t) => {
@@ -246,10 +247,11 @@
             <button type="button" class="btn sm ghost" data-addother>${icon('plus')}<span>Other person</span></button></div><small class="err" data-err-for="recipients"></small></div>
           <label class="fld full" data-subj><span>Email subject</span><input name="subject" value="${v.subject}"></label>
           <label class="fld full"><span>Message<b class="req">*</b></span><textarea name="message" rows="7" required>${v.message}</textarea><small class="help">{name} becomes each person's name, {company} your company name.</small><small class="err" data-err-for="message"></small></label>
-          <label class="fld"><span>Send at</span><input type="datetime-local" name="when" value="${v.when}"><small class="help">Leave empty to send now.</small><small class="err" data-err-for="when"></small></label>
+          <div class="fld"><span>When to send</span><div class="msg-when"><label class="chk"><input type="radio" name="whenMode" value="now" ${v.when ? '' : raw('checked')}> <span>Send now</span></label><label class="chk"><input type="radio" name="whenMode" value="later" ${v.when ? raw('checked') : ''}> <span>Schedule for later</span></label></div>
+            <input type="datetime-local" class="inp" name="when" value="${v.when}" aria-label="Send at" data-whenin><small class="err" data-err-for="when"></small></div>
           <div class="fld"><span>How it is sent</span><small class="muted" data-how></small></div>
         </form>`,
-        foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-save>${icon('send')}<span>${existing ? 'Save' : 'Schedule'}</span></button>`,
+        foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-save>${icon('send')}<span data-savel>${existing ? 'Save' : 'Schedule'}</span></button>`,
         onMount: (el, m) => {
           const f = el.querySelector('[data-msgf]');
           const draw = () => {
@@ -260,33 +262,79 @@
             const missE = ch !== 'whatsapp' ? recips.filter((r) => !r.email).length : 0, missW = ch !== 'email' ? recips.filter((r) => !r.phone).length : 0;
             el.querySelector('[data-rcount]').textContent = `${recips.length} selected${missE ? ` · ${missE} without email` : ''}${missW ? ` · ${missW} without WhatsApp` : ''}`;
             el.querySelector('[data-subj]').hidden = ch === 'whatsapp';
+            const now = f.whenMode.value === 'now'; el.querySelector('[data-whenin]').hidden = now;
+            el.querySelector('[data-savel]').textContent = existing ? 'Save' : now ? `Send now${recips.length > 1 ? ` to ${recips.length}` : ''}` : `Schedule${recips.length > 1 ? ` for ${recips.length}` : ''}`;
             const man = this.manualChannels({ channel: ch }); const auto = this.autoChannels({ channel: ch });
             el.querySelector('[data-how]').textContent = (auto.length ? `Automatic: ${auto.map((c) => CH[c]).join(', ')}. ` : '') + (man.length ? `By hand: ${man.map((c) => CH[c]).join(', ')} (the CRM opens it for you at the time).` : '');
             $$('[data-ri]', el).forEach((inp) => inp.oninput = () => { recips[+inp.dataset.ri][inp.dataset.rk] = inp.value.trim(); });
             $$('[data-rdel]', el).forEach((b) => b.onclick = () => { recips.splice(+b.dataset.rdel, 1); draw(); });
           };
           const push = (list) => { list.forEach((r) => { if (!recips.some((x) => (r.clientId && x.clientId === r.clientId))) recips.push(r); }); draw(); };
-          f.channel.onchange = draw;
+          f.channel.onchange = draw; $$('[name=whenMode]', f).forEach((r) => r.onchange = () => { draw(); if (r.value === 'later' && r.checked && !f.when.value) { const x = new Date(Date.now() + 3600e3); x.setMinutes(0); f.when.value = local(x.toISOString()); } });
           const ac = el.querySelector('[data-addclient]');
           ac.onchange = () => { const code = ac.value.split(' · ')[0].trim(); const c = clientOptions.find((x) => x.code === code); if (c) push([this.fromClient(c)]); ac.value = ''; };
           el.querySelector('[data-addtag]').onchange = (e) => { const v2 = e.target.value; if (v2) push(this.resolve([v2 === '__all' ? { kind: 'all_clients' } : { kind: 'tag', ref: v2 }])); e.target.value = ''; };
           el.querySelector('[data-addother]').onclick = () => { recips.push({ name: 'New person', email: '', phone: '' }); draw(); const ins = $$('.msg-rec', el); const last = ins[ins.length - 1]; if (last) last.querySelector('input:not([hidden])').focus(); };
           draw();
-          el.querySelector('[data-save]').onclick = () => {
+          el.querySelector('[data-save]').onclick = async () => {
             const ch = f.channel.value; const errs = {};
             const list = recips.filter((r) => (ch !== 'whatsapp' && r.email) || (ch !== 'email' && r.phone));
             if (!f.title.value.trim()) errs.title = 'Enter a title';
             if (!list.length) errs.recipients = 'Add at least one person with ' + (ch === 'email' ? 'an email address' : ch === 'whatsapp' ? 'a WhatsApp number' : 'an email or WhatsApp number');
             if (!f.message.value.trim()) errs.message = 'Write the message';
             const bad = recips.find((r) => r.email && Valid.email(r.email)); if (bad) errs.recipients = `Email of ${bad.name} is not valid`;
-            const when = f.when.value ? new Date(f.when.value) : new Date();
-            if (isNaN(when)) errs.when = 'Pick a valid date and time';
+            const sendNow = f.whenMode.value === 'now';
+            const when = sendNow ? new Date() : new Date(f.when.value);
+            if (!sendNow && (!f.when.value || isNaN(when))) errs.when = 'Pick the date and time';
             if (Object.keys(errs).length) { showErrors(f, errs); return; }
+            if (sendNow && !existing && list.length > 1 && !(await confirmDlg(html`Send <b>${f.title.value.trim()}</b> to <b>${list.length} people</b> now?`, { ok: 'Send now' }))) return;
             const vals = { title: f.title.value.trim(), channel: ch, recipients: list, subject: f.subject.value.trim(), message: f.message.value, scheduledAt: when.toISOString(), repeat: f.repeat.value, instruction: existing ? existing.instruction : (d.instruction || '') };
             const rec = this.save(vals, existing);
             if (!existing) { this.chat.push({ me: false, text: `${rec.code} scheduled: ${fmtDateTime(rec.scheduledAt)}, ${list.length} recipient(s).` }); this.draft = null; }
             m.close();
           };
+        }
+      });
+    },
+    /* Pick many contacts at once (select all / by tag / search), then write one message for all of them. */
+    bulk(preset = []) {
+      const all = Auth.clients().filter((c) => !c.archived).slice().sort((a, b) => a.name.localeCompare(b.name));
+      const sel = new Set(preset); const tags = this.tagsInfo().filter((g) => g.count);
+      const st = { q: '', tag: '', ch: 'whatsapp' };
+      const has = (c) => st.ch === 'email' ? !!c.email : st.ch === 'whatsapp' ? !!this.phoneOf(c) : !!(c.email || this.phoneOf(c));
+      const shown = () => all.filter((c) => (!st.tag || (c.tags || []).includes(st.tag)) && textMatch(st.q, c.name, c.code, c.email, c.mobile, c.whatsapp, c.businessName));
+      Modal.open({
+        title: 'Send to many contacts', size: 'lg',
+        body: html`<p class="muted sm">Tick the contacts (or "Select all"), then press Next to write one message for all of them. {name} in the message becomes each person's own name.</p>
+          <div class="msg-bulk-f"><select class="inp" data-bch aria-label="Send by">${Object.entries(CH).map(([k, l]) => html`<option value="${k}" ${k === st.ch ? raw('selected') : ''}>${l}</option>`)}</select>
+          <input class="inp" type="search" placeholder="Search name, code, phone, email…" data-bq aria-label="Search contacts">
+          <select class="inp" data-btag aria-label="Filter by tag"><option value="">All tags</option>${tags.map((g) => html`<option value="${g.id}">${g.name} (${g.count})</option>`)}</select></div>
+          <div class="row-between wrap msg-bulk-bar"><label class="chk"><input type="checkbox" data-ball> <span data-balll>Select all</span></label><span><b data-bcount>0</b> selected <button type="button" class="btn sm ghost" data-bclear>Clear</button></span></div>
+          <div class="tbl-wrap msg-bulk-list"><table class="tbl"><thead><tr><th class="cb"></th><th>Contact</th><th>Email</th><th>WhatsApp</th><th>Tags</th></tr></thead><tbody data-brows></tbody></table></div>`,
+        foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-bnext disabled>${icon('send')}<span data-bnextl>Next: write message</span></button>`,
+        onMount: (el, m) => {
+          const q = (s2) => el.querySelector(s2);
+          const draw = () => {
+            const rows = shown(); const ok = rows.filter(has);
+            q('[data-brows]').innerHTML = String(rows.length ? html`${rows.slice(0, 1000).map((c) => { const can = has(c); return html`<tr class="${can ? '' : 'msg-off'}"><td class="cb"><input type="checkbox" data-bid="${c.id}" ${sel.has(c.id) && can ? raw('checked') : ''} ${can ? '' : raw('disabled')} aria-label="Select ${c.name}"></td>
+              <td><b>${c.name}</b> <code>${c.code || ''}</code></td><td>${c.email || html`<small class="muted">—</small>`}</td><td>${this.phoneOf(c) || html`<small class="muted">—</small>`}</td><td>${(c.tags || []).map((t) => listBadge('tags', t))}</td></tr>`; })}` : html`<tr><td colspan="5" class="muted">No contacts match.</td></tr>`);
+            const n = all.filter((c) => sel.has(c.id) && has(c)).length;
+            q('[data-bcount]').textContent = n;
+            const allOn = ok.length > 0 && ok.every((c) => sel.has(c.id)); q('[data-ball]').checked = allOn; q('[data-ball]').indeterminate = !allOn && ok.some((c) => sel.has(c.id));
+            q('[data-balll]').textContent = `Select all${st.q || st.tag ? ' shown' : ''} (${ok.length})`;
+            q('[data-bnext]').disabled = !n; q('[data-bnextl]').textContent = n ? `Next: write message for ${n}` : 'Next: write message';
+            $$('[data-bid]', el).forEach((b) => b.onchange = () => { if (b.checked) sel.add(b.dataset.bid); else sel.delete(b.dataset.bid); draw(); });
+          };
+          q('[data-bch]').onchange = (e) => { st.ch = e.target.value; draw(); };
+          q('[data-bq]').oninput = (e) => { st.q = e.target.value; draw(); };
+          q('[data-btag]').onchange = (e) => { st.tag = e.target.value; draw(); };
+          q('[data-ball]').onchange = (e) => { shown().filter(has).forEach((c) => (e.target.checked ? sel.add(c.id) : sel.delete(c.id))); draw(); };
+          q('[data-bclear]').onclick = () => { sel.clear(); draw(); };
+          q('[data-bnext]').onclick = () => {
+            const list = all.filter((c) => sel.has(c.id) && has(c)).map((c) => this.fromClient(c));
+            m.close(); this.editor({ channel: st.ch, recipients: list.slice(0, MAX_R), warning: list.length > MAX_R ? `Only the first ${MAX_R} contacts were added (limit for one task). Make a second task for the rest.` : '' });
+          };
+          draw(); q('[data-bq]').focus();
         }
       });
     },
@@ -386,8 +434,8 @@
       if (f.tab === 'list') body = this.listTab(list);
       else if (f.tab === 'calendar') body = this.calTab(list);
       else body = this.assignTab(list);
-      return html`${pageHead('Messaging', 'Email + WhatsApp tasks: write what to send, to whom and when. It goes out on time.', html`${canCfg ? btn('Settings', 'msg:settings', { cls: 'ghost', icon: 'settings' }) : ''}${Auth.can(ID, 'create') ? btn('New message task', 'msg:new', { cls: 'primary', icon: 'plus' }) : ''}`)}
-        <div class="kpis sm4"><div class="kpi"><small>Assigned</small><b>${list.length}</b></div><div class="kpi"><small>Pending</small><b>${cnt('pending') + cnt('repeating')}</b></div><div class="kpi ${cnt('due') ? 'warn' : ''}"><small>Due now</small><b>${cnt('due')}</b></div><div class="kpi"><small>Completed</small><b>${cnt('completed')}</b></div><div class="kpi ${cnt('failed') ? 'bad' : ''}"><small>Failed</small><b>${cnt('failed') + cnt('partial')}</b></div></div>
+      return html`${pageHead('Messaging', 'Email + WhatsApp tasks: write what to send, to whom and when. It goes out on time.', html`${canCfg ? btn('Settings', 'msg:settings', { cls: 'ghost', icon: 'settings' }) : ''}${Auth.can(ID, 'create') ? btn('Send to many', 'msg:bulk', { cls: 'ghost', icon: 'clients' }) : ''}${Auth.can(ID, 'create') ? btn('New message task', 'msg:new', { cls: 'primary', icon: 'plus' }) : ''}`)}
+        <div class="kpis sm4"><div class="kpi"><small>Assigned</small><b>${list.length}</b></div><div class="kpi"><small>Pending</small><b>${cnt('pending') + cnt('repeating')}</b></div><div class="kpi ${cnt('due') + cnt('sending') ? 'warn' : ''}"><small>Due now</small><b>${cnt('due') + cnt('sending')}</b></div><div class="kpi"><small>Completed</small><b>${cnt('completed')}</b></div><div class="kpi ${cnt('failed') ? 'bad' : ''}"><small>Failed</small><b>${cnt('failed') + cnt('partial')}</b></div></div>
         <div class="row-between wrap">${tabsBar('msg', tabs, f.tab)}<small class="muted">${mode}</small></div>${body}`;
     },
     item(t) {
@@ -395,7 +443,7 @@
       return html`<li class="row-between msg-item" data-act="msg:open" data-id="${t.id}"><span><b>${t.title}</b> <code>${t.code}</code><br><small class="muted">${CH[t.channel]} · ${t.recipients.length} recipient(s) · ${s === 'due' ? 'due ' + fmtDateTime(M.dueOcc(t)) : next ? 'next ' + fmtDateTime(next) : fmtDateTime(t.scheduledAt)}${t.repeat !== 'none' ? ' · ' + REP[t.repeat] : ''}${lr ? ' · last: ' + lr.summary : ''}</small></span>${badge(STATUS[s][0], STATUS[s][1])}</li>`;
     },
     assignTab(list) {
-      const due = list.filter((t) => M.status(t) === 'due');
+      const due = list.filter((t) => ['due', 'sending'].includes(M.status(t)));
       const pend = list.filter((t) => ['pending', 'repeating'].includes(M.status(t))).sort((a, b) => String(M.nextOcc(a)).localeCompare(String(M.nextOcc(b))));
       const ex = ['Kal subah 10 baje sab clients ko WhatsApp karo ke office 25 December ko band rahega', 'Har mahine 1 tareekh ko VIP clients ko payment reminder email karo', 'Abhi Ali ko email karo: meeting 3 baje hai'];
       return html`<div class="grid2"><div><div class="card"><div class="card-h"><h3>${icon('spark')} Tell the AI what to send</h3>${M.chat.length ? btn('New', 'msg:reset', { cls: 'sm ghost' }) : ''}</div>
@@ -410,9 +458,9 @@
     listTab(list) {
       const f = vs('msgl', { tab: 'all' });
       const groups = [['all', 'All'], ['pending', 'Pending'], ['due', 'Due now'], ['completed', 'Completed'], ['failed', 'Failed'], ['cancelled', 'Cancelled']];
-      const match = (t) => { const s = M.status(t); return f.tab === 'all' || s === f.tab || (f.tab === 'pending' && s === 'repeating') || (f.tab === 'failed' && s === 'partial'); };
+      const match = (t) => { const s = M.status(t); return f.tab === 'all' || s === f.tab || (f.tab === 'pending' && s === 'repeating') || (f.tab === 'due' && s === 'sending') || (f.tab === 'failed' && s === 'partial'); };
       const rows = list.filter(match).filter((t) => textMatch(f.q, t.title, t.code, t.message, ...t.recipients.map((r) => r.name))).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-      return html`<div class="card filters">${tabsBar('msgl', groups.map(([k, l]) => [k, l, list.filter((t) => k === 'all' || M.status(t) === k || (k === 'pending' && M.status(t) === 'repeating') || (k === 'failed' && M.status(t) === 'partial')).length]), f.tab)}${fInput('msgl.q', 'Search title, recipient…')}</div>
+      return html`<div class="card filters">${tabsBar('msgl', groups.map(([k, l]) => [k, l, list.filter((t) => k === 'all' || M.status(t) === k || (k === 'pending' && M.status(t) === 'repeating') || (k === 'due' && M.status(t) === 'sending') || (k === 'failed' && M.status(t) === 'partial')).length]), f.tab)}${fInput('msgl.q', 'Search title, recipient…')}</div>
         <div class="card">${rows.length ? html`<ul class="list">${rows.map((t) => this.item(t))}</ul>` : emptyState('No message tasks here', 'Create one on the "Assign with AI" tab.')}</div>`;
     },
     calTab(list) {
@@ -429,7 +477,7 @@
       });
       const cells = []; for (let i = 0; i < startDow; i++) cells.push(null); for (let d = 1; d <= days; d++) cells.push(`${base}-${pad(d, 2)}`); while (cells.length % 7) cells.push(null);
       const prev = monthKey(addMonths(base + '-01', -1)), next = monthKey(addMonths(base + '-01', 1));
-      const tone = { pending: 'pend', repeating: 'pend', due: 'due', completed: 'done', partial: 'late', failed: 'late', cancelled: 'canc' };
+      const tone = { pending: 'pend', repeating: 'pend', due: 'due', sending: 'due', completed: 'done', partial: 'late', failed: 'late', cancelled: 'canc' };
       return html`<div class="card"><div class="cal-h">${btn('‹', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${prev}"` })}<h3>${MONTHS[mo - 1]} ${y}</h3>${btn('›', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${next}"` })}${btn('Today', 'nav', { cls: 'ghost sm', extra: `data-vs-set="msg.month" data-val="${monthKey(today())}"` })}
         <span class="grow"></span><span class="msg-legend">${['pending', 'due', 'completed', 'failed', 'cancelled'].map((s) => html`<i class="msg-dot ${tone[s]}"></i>${STATUS[s][0]} `)}</span></div>
         <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => html`<div class="cal-dow">${d}</div>`)}${cells.map((d) => d ? html`<div class="cal-d ${d === today() ? 'today' : ''}"><span class="row-between"><span class="cal-n">${+d.slice(8)}</span>${Auth.can(ID, 'create') && d >= today() ? html`<button type="button" class="msg-addday" data-act="msg:newday" data-d="${d}" title="New message task on this day">+</button>` : ''}</span>${(ev[d] || []).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 4).map((e) => html`<a href="#" class="cal-t msg-ev ${tone[e.s]}" data-act="msg:open" data-id="${e.t.id}" title="${e.t.code} ${e.t.title}: ${STATUS[e.s][0]}">${new Date(e.at).toTimeString().slice(0, 5)} ${e.t.title}</a>`)}${(ev[d] || []).length > 4 ? html`<small class="muted">+${ev[d].length - 4} more</small>` : ''}</div>` : html`<div class="cal-d off"></div>`)}</div>
@@ -447,6 +495,19 @@
   /* ---------- actions ---------- */
   const T = (a) => M.byId(a.dataset.id);
   act('msg:new', () => M.editor({}));
+  act('msg:bulk', () => M.bulk());
+  act('msg:fromclients', () => { const ids = Array.from(tstate('clients').sel); if (!ids.length) return; location.hash = '#/messaging'; setTimeout(() => M.bulk(ids), 150); });
+  /* Clients page: when clients are ticked, the bulk bar also offers "Send message" (no change to the Clients code). */
+  if (Views.clients && Views.clients.render) {
+    const baseClients = Views.clients.render;
+    Views.clients.render = function (params) {
+      const out = baseClients.apply(this, arguments);
+      if ((params && params[0]) || !CRMModules.enabled(ID) || !Auth.can(ID, 'create')) return out;
+      const s2 = String(out); const i = s2.indexOf('<div class="bulk card"><b>'); if (i < 0) return out;
+      const j = s2.indexOf('</b>', i) + 4;
+      return raw(s2.slice(0, j) + String(btn('Send message', 'msg:fromclients', { cls: 'sm primary', icon: 'send' })) + s2.slice(j));
+    };
+  }
   act('msg:newday', (a) => { const d = new Date(a.dataset.d + 'T10:00'); M.editor({ scheduled_at: d.toISOString() }); });
   act('msg:open', (a, e) => { if (e) e.preventDefault(); const t = T(a); if (t) M.detail(t); });
   act('msg:edit', (a) => { const t = T(a); if (t) { Modal.closeAll(); M.editor({}, t); } });

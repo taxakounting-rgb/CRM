@@ -187,12 +187,16 @@ function fill(text, r, state) {
   const map = { name: r.name || '', client: r.name || '', code: r.code || '', company: c.name || '', phone: c.phone || '', website: c.website || '' };
   return String(text || '').replace(/\{(\w+)\}/g, (m, k) => (map[k] !== undefined ? map[k] : m));
 }
-async function sendTask(task, state, cfg, occ, manual = false) {
-  const md = modes(cfg); const results = [];
+// Big lists are sent in parallel batches within a time budget; what is left is resumed on the next run.
+const BUDGET_MS = Number(process.env.MSG_BUDGET_MS || 40000); const BATCH = 4; const MAX_RECIPIENTS = 500;
+let deadline = 0; // set at the start of each request
+async function sendTask(task, state, cfg, occ, manual = false, prev = null) {
+  const md = modes(cfg); const results = prev ? prev.results.slice() : [];
   const dial = state.settings && state.settings.company && state.settings.company.dialCode;
   const useE = task.channel === 'email' || task.channel === 'both';
   const useW = task.channel === 'whatsapp' || task.channel === 'both';
-  for (const r of (task.recipients || []).slice(0, 500)) {
+  const list = (task.recipients || []).slice(0, MAX_RECIPIENTS); let i = prev ? prev.next || 0 : 0;
+  const one = async (r) => { const results = [];
     if (useE) {
       if (md.email !== 'smtp') results.push({ to: r.name, address: r.email, channel: 'email', ok: false, manual: true, info: 'Email is in manual mode' });
       else if (!r.email) results.push({ to: r.name, address: '', channel: 'email', ok: false, info: 'No email address' });
@@ -204,9 +208,12 @@ async function sendTask(task, state, cfg, occ, manual = false) {
       else if (!p) results.push({ to: r.name, address: '', channel: 'whatsapp', ok: false, info: 'No WhatsApp number' });
       else { try { results.push({ to: r.name, address: '+' + p, channel: 'whatsapp', ok: true, info: await waSend(cfg.whatsapp, p, fill(task.message, r, state)) }); } catch (e) { results.push({ to: r.name, address: '+' + p, channel: 'whatsapp', ok: false, info: e.message }); } }
     }
-  }
+    return results; };
+  do { const part = list.slice(i, i + BATCH); i += part.length; (await Promise.all(part.map(one))).forEach((x) => results.push(...x)); } while (i < list.length && Date.now() < deadline);
+  const sending = i < list.length;
   const auto = results.filter((x) => !x.manual); const ok = auto.filter((x) => x.ok).length;
-  return { taskId: task.id, at: occ, ranAt: new Date().toISOString(), mode: manual ? 'now' : 'auto', ok: auto.length ? ok === auto.length : false, partial: ok > 0 && ok < auto.length, manualLeft: results.some((x) => x.manual), summary: `${ok}/${auto.length} sent${auto.length - ok ? `, ${auto.length - ok} failed` : ''}${results.some((x) => x.manual) ? ' · rest to send by hand' : ''}`, results };
+  if (sending) return { taskId: task.id, at: occ, ranAt: new Date().toISOString(), mode: manual ? 'now' : 'auto', sending: true, next: i, total: list.length, ok: false, partial: false, manualLeft: false, summary: `Sending… ${i}/${list.length} people done (${ok} sent)`, results };
+  return { taskId: task.id, at: occ, ranAt: new Date().toISOString(), mode: manual ? 'now' : 'auto', sending: false, next: i, total: list.length, ok: auto.length ? ok === auto.length : false, partial: ok > 0 && ok < auto.length, manualLeft: results.some((x) => x.manual), summary: `${ok}/${auto.length} sent${auto.length - ok ? `, ${auto.length - ok} failed` : ''}${results.some((x) => x.manual) ? ' · rest to send by hand' : ''}`, results };
 }
 async function runCompany(ws, onlyTask = null) {
   const state = await getJ('crm:state:' + ws); if (!state) return { ran: 0 };
@@ -214,6 +221,28 @@ async function runCompany(ws, onlyTask = null) {
   const cfg = (await getJ(cfgKey(ws))) || {}; const md = modes(cfg);
   const maxLate = Number((cfg.general && cfg.general.maxLateHours) || 24) * 3600e3;
   const now = Date.now(); const hash = 'crm:msgres:' + ws; let ran = 0; const out = [];
+  const pendKey = 'crm:msgpend:' + ws;
+  if (!deadline || deadline < now) deadline = now + BUDGET_MS;
+  // 1) continue bulk sends that did not finish last time
+  for (const field of ((await redis('SMEMBERS', pendKey)) || [])) {
+    if (onlyTask && !field.startsWith(onlyTask + '|')) continue;
+    if (ran && Date.now() >= deadline) break;
+    const lock = `crm:msglock:${ws}:${field}`;
+    if (!(await redis('SET', lock, '1', 'NX', 'EX', 120))) continue;
+    try {
+      let prev = null; try { prev = JSON.parse((await redis('HGET', hash, field)) || 'null'); } catch { /* bad row */ }
+      const t = prev && (state.msgTasks || []).find((x) => x.id === prev.taskId);
+      if (!prev || !prev.sending || !t || t.status === 'cancelled') {
+        if (prev && prev.sending) { prev.sending = false; prev.summary = prev.summary.replace('Sending…', 'Stopped:') + (t ? ' (task cancelled)' : ' (task deleted)'); prev.ranAt = new Date().toISOString(); await redis('HSET', hash, field, JSON.stringify(prev)); }
+        await redis('SREM', pendKey, field); continue;
+      }
+      const r = await sendTask(t, state, cfg, prev.at, prev.mode === 'now', prev);
+      await redis('HSET', hash, field, JSON.stringify(r)); if (!r.sending) await redis('SREM', pendKey, field);
+      ran++; out.push(r);
+    } finally { await redis('DEL', lock); }
+  }
+  if (onlyTask && ran) return { ran, results: out };
+  // 2) start what is due now
   const tasks = (state.msgTasks || []).filter((t) => t.status !== 'cancelled' && (!onlyTask || t.id === onlyTask));
   for (const t of tasks) {
     const occ = onlyTask ? 'now:' + new Date().toISOString() : dueOccurrence(t, now);
@@ -224,11 +253,16 @@ async function runCompany(ws, onlyTask = null) {
     const field = t.id + '|' + occ;
     if (!onlyTask && (t.runs || []).some((r) => r.at === occ)) continue;
     if (await redis('HEXISTS', hash, field)) continue;
-    if (!(await redis('SET', `crm:msglock:${ws}:${field}`, '1', 'NX', 'EX', 900))) continue;
+    if (Date.now() >= deadline && ran) break;
+    const lock = `crm:msglock:${ws}:${field}`;
+    if (!(await redis('SET', lock, '1', 'NX', 'EX', 120))) continue;
+    if (await redis('HEXISTS', hash, field)) { await redis('DEL', lock); continue; } // another run started it meanwhile
     let res;
     if (!onlyTask && now - new Date(occ).getTime() > maxLate) res = { taskId: t.id, at: occ, ranAt: new Date().toISOString(), mode: 'auto', ok: false, missed: true, summary: 'Missed: the server was not running at that time', results: [] };
     else res = await sendTask(t, state, cfg, occ, !!onlyTask);
     await redis('HSET', hash, field, JSON.stringify(res));
+    if (res.sending) await redis('SADD', pendKey, field);
+    await redis('DEL', lock);
     ran++; out.push(res);
   }
   return { ran, results: out };
@@ -291,6 +325,7 @@ async function interpret(cfg, b) {
 /* ---------------- handler ---------------- */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  deadline = Date.now() + BUDGET_MS;
   const configured = !!(URL_() && TOK_());
   const q = req.query || {};
   if (req.method === 'GET' && q.action === 'cron') {
