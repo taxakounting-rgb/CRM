@@ -70,3 +70,8 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 - Server kit for owners: `whatsapp-server/` (docker-compose with Evolution + Postgres + Redis, env.example, optional Caddy HTTPS, Roman-Urdu guide FREE_WHATSAPP_SETUP.txt). Tests: `node scripts/ax-test3.mjs` (fake Evolution in `scripts/fake-services.mjs`).
 - Webhook diagnostics: every webhook call is logged in `crm:ax:hooklog:<ws>` (last 15: provider, replies added, receipts matched, sample); Connections shows "Last webhook received". Action `hook_test` POSTs `{type:'ping'}` to the app's own public webhook link from the server and detects Vercel Deployment Protection (401/403). Bodies may be JSON, JSON strings or form-encoded (`readBody`).
 - New replies: `AX.checkUnread` (action `unread`, every 30 s) shows a toast, a bell notification (type `reply`) and the menu badge.
+
+## Messaging: bulk send (latest)
+- `AX.bulk(presetCrmIds)` (25-messaging.js): pick many CRM clients (search, tag, business type, "has WhatsApp/e-mail", select all shown). Next = silent `contacts_import` (upsert by crmId / e-mail / phone, no duplicates) + `AX.openTask(null, {contactIds, sendNow: true})`. Entry points: "Bulk send" on the Messaging page, and "Send message" in the Clients bulk bar (added by wrapping `Views.clients.render`).
+- Task form "When": Send now (scheduleAt = now, confirm when more than 1 contact, then `AX.beat()`) or Schedule. Big lists go out one by one through the existing engine (`tick` with `more`, cron); max 1,000 contacts per task.
+- Test: `node scripts/ax-bulk-e2e.mjs [shotsDir]`.
