@@ -50,7 +50,13 @@ const AX = {
   sig: '', dirty: false,
   /* force: re-render even if a settings form has unsaved typing (used right after a save). */
   async load(quiet, force) {
-    if (!this.ready() || this.loading) return;
+    if (!this.ready()) return;
+    // A load right after a save must not be skipped (or answered by an older background request that started before the save).
+    if (this.loading) { if (!force) return; try { await this.loadP; } catch { /* ignore */ } if (this.loading) return; }
+    let done; this.loadP = new Promise((r) => { done = r; });
+    try { await this._load(quiet, force); } finally { done(); }
+  },
+  async _load(quiet, force) {
     this.loading = true; let changed = false;
     try {
       const d = await this.api('get'); this.err = ''; this.last = Date.now(); this.skew = d.now - Date.now();
@@ -62,7 +68,9 @@ const AX = {
     if ((changed || force) && (force || !this.dirty) && Router.cur.name === 'messaging') { this.dirty = false; Router.refresh(); }
   },
   async run(action, body, okMsg) {
-    try { const j = await this.api(action, body); this.sig = ''; await this.load(true, true); if (okMsg) toast(okMsg); return j; }
+    // The form being saved is no longer "unsaved"; if someone types in another settings form while this runs, keep their typing (no forced re-render).
+    this.dirty = false;
+    try { const j = await this.api(action, body); this.sig = ''; await this.load(true, !this.dirty); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); if (okMsg) toast(okMsg); return j; } // the page re-renders on the next frame; say "saved" only after that
     catch (e) { toast(e.message, 'err', { timeout: 7000 }); return null; }
   },
   tasks() { return (this.d && this.d.tasks) || []; },
@@ -708,7 +716,9 @@ const axTask = (a) => AX.task(a.dataset.id);
 act('ax:reload', () => AX.load());
 act('ax:task-new', () => AX.openTask());
 act('ax:bulk', () => AX.bulk());
-act('ax:fromclients', () => { const ids = Array.from(tstate('clients').sel); if (!ids.length) return; location.hash = '#/messaging'; setTimeout(() => AX.bulk(ids), 150); });
+act('ax:fromclients', () => { const ids = Array.from(tstate('clients').sel); if (!ids.length) return; location.hash = '#/messaging';
+  // open the picker only after the Messaging page has rendered (a page change closes open windows)
+  let n = 0; const go = () => { if ((Router.cur || {}).name === 'messaging' && !Router.pending) requestAnimationFrame(() => setTimeout(() => AX.bulk(ids), 0)); else if (++n < 60) setTimeout(go, 50); }; setTimeout(go, 50); });
 /* Clients page: when clients are ticked, the bulk bar also offers "Send message". */
 (() => {
   const base = Views.clients && Views.clients.render; if (!base) return;

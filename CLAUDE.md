@@ -76,3 +76,9 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 - Task form "When": Send now (scheduleAt = now, confirm when more than 1 contact, then `AX.beat()`) or Schedule. Big lists go out one by one through the existing engine (`tick` with `more`, cron); max 1,000 contacts per task.
 - Test: `node scripts/ax-bulk-e2e.mjs [shotsDir]`.
 - Deliverability: EHLO uses the "Send from" domain, every bulk e-mail has `List-Unsubscribe` (mailto reply-to/from), open-tracking pixel is OFF unless `cfg.trackOpens === true`, and saving an e-mail connection whose "Send from" domain differs from the login asks for confirmation (DMARC/spam warning).
+
+## Visual layer: glassmorphism + motion (latest)
+- `src/css/10-glass.css` (loaded after 00-base.css): glass cards (`backdrop-filter: blur(20px)`, top bar / sidebar / modals `blur(30px)`), dark base `#0a0a1a`, animated background gradient, glow hovers, button `glowPulse`, sidebar left-border slide, tab underline slide.
+- Colour variables: `--theme-color` (theme brand) and `--theme-rgb` ("R, G, B" for `rgba(var(--theme-rgb), a)`), set per theme in `Theme.css()` via `hexRgb()` (18-themes.js). Default colour mode is now Dark (users can still pick Light / System).
+- `src/js/25-motion.js`: on a page change only (not on refresh/typing) adds `#main.anim-in` → cards `fadeInUp` staggered 0.1s, KPI numbers count up (final text = original text), progress bars grow, bar chart bars grow, trend line draws (stroke-dashoffset with `pathLength=1`). Respects `prefers-reduced-motion`.
+- Bar chart (`Charts.barsSVG`) now has gradient bars and a trend line through the bar tops (visual only).

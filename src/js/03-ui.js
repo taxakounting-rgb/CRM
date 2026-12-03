@@ -25,7 +25,7 @@ const ICONS = {
   logout: 'M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z', more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z', timer: 'M15 1H9v2h6zm-4 13h2V8h-2zm8-6.6 1.4-1.4-1.4-1.4-1.4 1.4A9 9 0 1 0 21 13a9 9 0 0 0-2-5.6zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z', key: 'M12.7 10A6 6 0 1 0 7 18a6 6 0 0 0 5.7-4H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z', check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
-  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z', send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z'
+  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z'
 };
 const icon = (n, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`);
 
@@ -313,14 +313,22 @@ const Charts = {
     const nice = niceMax(max); const bw = (W - pl - pr) / data.length; const barW = Math.max(8, Math.min(46, bw * 0.55));
     const y = (v) => pt + (H - pt - pb) * (1 - v / nice);
     const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor((W - pl) / 58))));
-    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart">`;
+    const gid = 'bg' + (++this._n);
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:1"/><stop offset="1" style="stop-color:${color};stop-opacity:.35"/></linearGradient></defs>`;
+    const pts = [];
     for (let i = 0; i <= 4; i++) { const v = nice * i / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${pl - 8}" y="${y(v) + 4}" class="ax" text-anchor="end">${esc(fmt(v))}</text>`; }
     data.forEach((d, i) => {
       const x = pl + bw * i + (bw - barW) / 2; const top = y(d.value); const hh = H - pb - top;
       s += `<g class="hit" data-tip="${esc(d.tip || d.label + ': ' + fmt(d.value))}"><rect x="${pl + bw * i}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
-      if (hh > 0) s += `<path d="${roundTop(x, top, barW, hh, Math.min(4, barW / 2))}" fill="${color}"/>`;
+      if (hh > 0) s += `<path class="bar" style="--bi:${i}" d="${roundTop(x, top, barW, hh, Math.min(4, barW / 2))}" fill="url(#${gid})"/>`;
+      pts.push([+(x + barW / 2).toFixed(1), +top.toFixed(1)]);
       s += `</g>${i % every === 0 ? `<text x="${pl + bw * i + bw / 2}" y="${H - 9}" class="ax" text-anchor="middle">${esc(d.label)}</text>` : ''}`;
     });
+    /* Trend line through the bar tops (visual only; drawn with the stroke-dashoffset trick) */
+    if (pts.length > 1) {
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1]).join('');
+      s += `<path class="trend-glow" d="${d}" pathLength="1"/><path class="trend" d="${d}" pathLength="1"/>${pts.map((p, i) => `<circle class="trend-dot" style="--bi:${i}" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}`;
+    }
     return s + '</svg>';
   },
   ro: null,

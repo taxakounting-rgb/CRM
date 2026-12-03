@@ -49,10 +49,12 @@ await page.evaluate(() => {
 });
 await page.goto(D.url + '/#/clients'); await page.waitForSelector('[data-act="tbl:selall"][data-key="clients"]');
 await page.click('[data-act="tbl:selall"][data-key="clients"]');
-await page.waitForSelector('.bulk [data-act="ax:fromclients"]'); await snap('20-clients-bulk-bar');
+await page.waitForSelector('.bulk [data-act="ax:fromclients"]'); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // let the deferred re-render finish
+await snap('20-clients-bulk-bar');
 ok('Clients page: ticked clients show "Send message"');
 
-await page.click('.bulk [data-act="ax:fromclients"]'); await page.waitForSelector('[data-brows] [data-bid]');
+// the list below the bar can still be shifting (page animations), so fire the click on the button itself, not on a screen point
+await page.dispatchEvent('.bulk [data-act="ax:fromclients"]', 'click'); await page.waitForSelector('[data-brows] [data-bid]');
 assert.equal(await page.textContent('[data-bcount]'), '12'); ok('bulk window opens with the 12 ticked clients');
 await snap('21-bulk-picker');
 await page.click('[data-bnext]'); await page.waitForSelector('.modal [name=title]');
