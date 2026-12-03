@@ -44,8 +44,9 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Accounts: Cash in Hand & banks (latest)
 - `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
 
-## Visual layer: glassmorphism + motion (latest)
-- `src/css/10-glass.css` (loaded after 00-base.css): glass cards (`backdrop-filter: blur(20px)`, top bar / sidebar / modals `blur(30px)`), dark base `#0a0a1a`, animated background gradient, glow hovers, button `glowPulse`, sidebar left-border slide, tab underline slide.
-- Colour variables: `--theme-color` (theme brand) and `--theme-rgb` ("R, G, B" for `rgba(var(--theme-rgb), a)`), set per theme in `Theme.css()` via `hexRgb()` (18-themes.js). Default colour mode is now Dark (users can still pick Light / System).
-- `src/js/25-motion.js`: on a page change only (not on refresh/typing) adds `#main.anim-in` → cards `fadeInUp` staggered 0.1s, KPI numbers count up (final text = original text), progress bars grow, bar chart bars grow, trend line draws (stroke-dashoffset with `pathLength=1`). Respects `prefers-reduced-motion`.
-- Bar chart (`Charts.barsSVG`) now has gradient bars and a trend line through the bar tops (visual only).
+## Visual layer: clean modern design (latest)
+- `src/css/10-clean.css` (after 00-base.css): Inter font (Google Fonts link in src/index.html, falls back to system fonts offline), white cards (14px radius, soft shadow, 24px padding, lift -3px on hover), white sidebar 240px / header 64px in Light mode, spec status colours, 56px table rows. Default colour mode is Light; Dark still works.
+- Colour variables: `--theme-color` (theme brand) and `--theme-rgb` ("R, G, B" for `rgba(var(--theme-rgb), a)`), set per theme in `Theme.css()` via `hexRgb()` (18-themes.js). Every accent follows the theme / colour picker.
+- `src/js/25-motion.js`: on a page change only (not on refresh/typing) adds `#main.anim-in` → cards fadeInUp 0.4s staggered 0.08s, KPI numbers count up (final text = original text), progress bars and chart bars grow, line chart draws in.
+- Charts: `Charts.bars(data, { type: 'area' })` draws a smooth line with soft area fill (dashboard revenue); bars elsewhere. Minimal axes (3 labels + baseline). `themeSeries()` = chart palette led by the theme colour.
+- Dashboard KPI trend badges only where a real comparison exists: Total clients (new this month vs last), Completed tasks (period vs previous equal period), Revenue (this month vs last).
