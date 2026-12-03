@@ -308,27 +308,29 @@ const Charts = {
     const keys = Object.keys(this._reg); if (keys.length > 120) keys.slice(0, keys.length - 60).forEach((k) => { delete this._reg[k]; });
     return html`<div class="chart-box" data-chart="${id}" style="height:${opts.h || 230}px">${raw(this.barsSVG(data, 600, opts))}</div>`;
   },
-  barsSVG(data, W, { h = 230, fmt = (v) => v, color = 'var(--brand)' } = {}) {
-    W = Math.max(260, Math.round(W)); const H = h, pl = 58, pb = 30, pt = 12, pr = 10; const max = Math.max(...data.map((d) => d.value), 1);
-    const nice = niceMax(max); const bw = (W - pl - pr) / data.length; const barW = Math.max(8, Math.min(46, bw * 0.55));
+  /* Minimal axes (3 labels, one baseline, no grid). opts.type: 'bars' (default) or 'area' (line + soft area fill). */
+  barsSVG(data, W, { h = 230, fmt = (v) => v, color = 'var(--theme-color, var(--brand))', type = 'bars' } = {}) {
+    W = Math.max(260, Math.round(W)); const H = h, pl = 52, pb = 30, pt = 14, pr = 12; const max = Math.max(...data.map((d) => d.value), 1);
+    const nice = niceMax(max); const bw = (W - pl - pr) / data.length; const barW = Math.max(8, Math.min(36, bw * 0.5));
     const y = (v) => pt + (H - pt - pb) * (1 - v / nice);
     const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor((W - pl) / 58))));
-    const gid = 'bg' + (++this._n);
-    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:1"/><stop offset="1" style="stop-color:${color};stop-opacity:.35"/></linearGradient></defs>`;
-    const pts = [];
-    for (let i = 0; i <= 4; i++) { const v = nice * i / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${pl - 8}" y="${y(v) + 4}" class="ax" text-anchor="end">${esc(fmt(v))}</text>`; }
+    const gid = 'cg' + (++this._n);
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart chart-${type}" role="img" aria-label="${type === 'area' ? 'Line chart' : 'Bar chart'}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.20"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs>`;
+    [0, 0.5, 1].forEach((f) => { s += `<text x="${pl - 10}" y="${y(nice * f) + 4}" class="ax" text-anchor="end">${esc(fmt(nice * f))}</text>`; });
+    s += `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" class="base"/>`;
+    const pts = data.map((d, i) => [+(pl + bw * i + bw / 2).toFixed(1), +y(d.value).toFixed(1)]);
+    if (type === 'area' && pts.length) {
+      const line = pts.length > 1 ? smoothPath(pts) : `M${pts[0][0] - 8},${pts[0][1]}L${pts[0][0] + 8},${pts[0][1]}`;
+      const first = pts.length > 1 ? pts[0][0] : pts[0][0] - 8; const last = pts.length > 1 ? pts[pts.length - 1][0] : pts[0][0] + 8;
+      s += `<path class="area" d="${line}L${last},${H - pb}L${first},${H - pb}Z" fill="url(#${gid})"/><path class="line" d="${line}" pathLength="1" style="stroke:${color}"/>`;
+    }
     data.forEach((d, i) => {
       const x = pl + bw * i + (bw - barW) / 2; const top = y(d.value); const hh = H - pb - top;
       s += `<g class="hit" data-tip="${esc(d.tip || d.label + ': ' + fmt(d.value))}"><rect x="${pl + bw * i}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
-      if (hh > 0) s += `<path class="bar" style="--bi:${i}" d="${roundTop(x, top, barW, hh, Math.min(4, barW / 2))}" fill="url(#${gid})"/>`;
-      pts.push([+(x + barW / 2).toFixed(1), +top.toFixed(1)]);
+      if (type === 'area') s += `<circle class="dot" style="--bi:${i};stroke:${color}" cx="${pts[i][0]}" cy="${pts[i][1]}" r="4"/>`;
+      else if (hh > 0) s += `<path class="bar" style="--bi:${i};fill:${color}" d="${roundTop(x, top, barW, hh, Math.min(6, barW / 2))}"/>`;
       s += `</g>${i % every === 0 ? `<text x="${pl + bw * i + bw / 2}" y="${H - 9}" class="ax" text-anchor="middle">${esc(d.label)}</text>` : ''}`;
     });
-    /* Trend line through the bar tops (visual only; drawn with the stroke-dashoffset trick) */
-    if (pts.length > 1) {
-      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ',' + p[1]).join('');
-      s += `<path class="trend-glow" d="${d}" pathLength="1"/><path class="trend" d="${d}" pathLength="1"/>${pts.map((p, i) => `<circle class="trend-dot" style="--bi:${i}" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}`;
-    }
     return s + '</svg>';
   },
   ro: null,
@@ -359,6 +361,10 @@ const Charts = {
     return html`<div class="hbars">${data.map((d) => html`<div class="hb hit" data-tip="${d.label}: ${fmt(d.value)}${d.sub ? ' · ' + d.sub : ''}"><span class="hb-l">${d.label}</span><span class="hb-t"><i style="width:${Math.max(1, d.value / max * 100)}%;background:${d.color || 'var(--brand)'}"></i></span><b class="hb-v">${fmt(d.value)}</b></div>`)}</div>`;
   }
 };
+/* Smooth curve through points (monotone-ish cubic, never overshoots below the baseline much) */
+function smoothPath(p) { let d = `M${p[0][0]},${p[0][1]}`; for (let i = 0; i < p.length - 1; i++) { const [x0, y0] = p[i], [x1, y1] = p[i + 1]; const cx = (x1 - x0) / 2; d += `C${(x0 + cx).toFixed(1)},${y0} ${(x1 - cx).toFixed(1)},${y1} ${x1},${y1}`; } return d; }
+/* Chart palette led by the active theme colour */
+function themeSeries() { const b = (getComputedStyle(document.documentElement).getPropertyValue('--theme-color') || '').trim(); return /^#[0-9a-f]{6}$/i.test(b) ? [b].concat(SERIES.slice(1)) : SERIES.slice(); }
 function niceMax(v) { const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
 function roundTop(x, y, w, h, r) { r = Math.min(r, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
 
