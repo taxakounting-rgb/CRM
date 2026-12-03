@@ -10,7 +10,14 @@ const src = path.join(root, 'src');
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 
 const order = JSON.parse(read(src, 'order.json'));
-const css = fs.readdirSync(path.join(src, 'css')).filter((f) => f.endsWith('.css')).sort().map((f) => read(src, 'css', f)).join('\n');
+// CSS: only the files listed in src/css/order.json, in that order. Any other .css file in the folder
+// (for example one left over from an older version) is ignored, so it can never override the current design.
+const cssDir = path.join(src, 'css');
+const allCss = fs.readdirSync(cssDir).filter((f) => f.endsWith('.css')).sort();
+const cssOrder = fs.existsSync(path.join(cssDir, 'order.json')) ? JSON.parse(read(cssDir, 'order.json')) : allCss;
+const extra = allCss.filter((f) => !cssOrder.includes(f));
+if (extra.length) console.warn(`Ignoring CSS not listed in src/css/order.json: ${extra.join(', ')} (safe to delete)`);
+const css = cssOrder.map((f) => read(cssDir, f)).join('\n');
 const js = order.map((f) => read(src, 'js', f)).join('\n');
 
 // Syntax check the bundled script before writing anything.

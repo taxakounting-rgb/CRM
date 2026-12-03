@@ -5,6 +5,7 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Output
 - Deliverable: `dist/Universal_CRM.html` (HTML + CSS + vanilla JS, no CDN, no server, no install).
 - Source is modular in `src/`; `node scripts/build.mjs` bundles it into the single file. Never hand-edit `dist/`.
+- CSS files are bundled only if listed in `src/css/order.json` (in that order); any other .css file is ignored with a warning. Add new CSS files to that list.
 - One app with a login screen. Role decides visible modules and buttons.
 
 ## Commands
