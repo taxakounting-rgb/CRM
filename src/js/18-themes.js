@@ -30,10 +30,12 @@ const THEMES = [
   T('sand', 'Desert Sand', 'Warm sand sidebar, terracotta accents', '#b45309', '#92400e', '#f59e0b', '#fbf7f0', '#25190a', '#f8f5ee', { lightSide: true, hero: '#78350f' })
 ];
 
+/* "#00d4ff" -> "0, 212, 255" so a theme colour can be used inside rgba(var(--theme-rgb), a) */
+function hexRgb(hex) { let c = String(hex || '').trim().replace('#', ''); if (c.length === 3) c = c.split('').map((x) => x + x).join(''); if (!/^[0-9a-f]{6}$/i.test(c)) return '0, 212, 255'; return [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16)).join(', '); }
 function shadeHex(hex, p) { const c = hex.replace('#', ''); const n = [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16)); const t = p < 0 ? 0 : 255; const a = Math.abs(p); return '#' + n.map((v) => Math.round(v + (t - v) * a).toString(16).padStart(2, '0')).join(''); }
 const Theme = {
   /* Mode: 'light' | 'dark' | 'system' (stored per computer and per user) */
-  mode() { const u = Auth.user; return (u && u.prefs && u.prefs.mode) || localStorage.getItem('crm_theme') || 'system'; },
+  mode() { const u = Auth.user; return (u && u.prefs && u.prefs.mode) || localStorage.getItem('crm_theme') || 'dark'; },
   dark() { const m = this.mode(); return m === 'system' ? !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : m === 'dark'; },
   /* Custom colours (any user can build their own theme): user prefs, then this computer, then the firm default. */
   customColors() {
@@ -68,8 +70,8 @@ const Theme = {
       : `--side-bg:${t.side};--side-text:rgba(255,255,255,.78);--side-muted:rgba(255,255,255,.55);--side-hover:rgba(255,255,255,.08);--side-strong:#fff;--side-line:rgba(255,255,255,.1);--side-active:${t.brand};--side-active-text:${this.onColor(t.brand)};`;
     const hc = t.contrast ? '--line:#6b7280;--line2:#9ca3af;--muted:#374151;--text2:#111;--text:#000;--surface2:#f3f4f6;' : '';
     const hcDk = t.contrast ? '--line:#9aa1ad;--line2:#6b7280;--muted:#d1d5db;--text2:#f1f2f4;--text:#fff;--bg:#000;--surface:#0b0b0b;--surface2:#161616;' : '';
-    return `:root{--brand:${t.brand};--brand-d:${t.brandD};--on-brand:${this.onColor(t.brand)};--brand-soft:color-mix(in srgb,${t.brand} 11%,transparent);--ring:color-mix(in srgb,${t.brand} 22%,transparent);--bg:${t.bg};--hero-bg:${t.hero || t.side};${light}${hc}}
-:root[data-theme=dark]{--brand:${t.brandDk};--brand-d:${t.brand};--on-brand:${this.onColor(t.brandDk)};--brand-soft:color-mix(in srgb,${t.brandDk} 16%,transparent);--ring:color-mix(in srgb,${t.brandDk} 30%,transparent);--bg:#0f1115;--hero-bg:${t.sideDk};--side-bg:${t.sideDk};--side-text:rgba(255,255,255,.78);--side-muted:rgba(255,255,255,.55);--side-hover:rgba(255,255,255,.07);--side-strong:#fff;--side-line:rgba(255,255,255,.08);--side-active:${t.brandDk};--side-active-text:${this.onColor(t.brandDk)};${hcDk}}`;
+    return `:root{--theme-color:${t.brand};--theme-rgb:${hexRgb(t.brand)};--brand:${t.brand};--brand-d:${t.brandD};--on-brand:${this.onColor(t.brand)};--brand-soft:color-mix(in srgb,${t.brand} 11%,transparent);--ring:color-mix(in srgb,${t.brand} 22%,transparent);--bg:${t.bg};--hero-bg:${t.hero || t.side};${light}${hc}}
+:root[data-theme=dark]{--theme-color:${t.brandDk};--theme-rgb:${hexRgb(t.brandDk)};--brand:${t.brandDk};--brand-d:${t.brand};--on-brand:${this.onColor(t.brandDk)};--brand-soft:color-mix(in srgb,${t.brandDk} 16%,transparent);--ring:color-mix(in srgb,${t.brandDk} 30%,transparent);--bg:#0a0a1a;--hero-bg:${t.sideDk};--side-bg:${t.sideDk};--side-text:rgba(255,255,255,.78);--side-muted:rgba(255,255,255,.55);--side-hover:rgba(255,255,255,.07);--side-strong:#fff;--side-line:rgba(255,255,255,.08);--side-active:${t.brandDk};--side-active-text:${this.onColor(t.brandDk)};${hcDk}}`;
   },
   apply() {
     const t = this.skin();

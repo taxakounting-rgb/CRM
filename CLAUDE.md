@@ -44,34 +44,8 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Accounts: Cash in Hand & banks (latest)
 - `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
 
-## Messaging: scheduled WhatsApp + e-mail (latest)
-- UI `src/js/25-messaging.js` (+ `src/css/10-messaging.css`), module/permission key `messaging`, route `#/messaging` (tabs Overview, Scheduler, Contacts, Templates, Connections; task page `#/messaging/task/<id>`). Message templates live in `settings.axTemplates` (defaults `AX_TEMPLATES`).
-- Contacts, tasks and connection settings are NOT in the synced CRM state: they live on the server via `api/ax.js` (same company token), so the sender can update statuses while nobody has the CRM open without causing sync conflicts. Keys: `crm:ax:cfg:<ws>` (secrets AES-GCM encrypted, never returned), `crm:ax:contacts:<ws>`, hash `crm:ax:tasks:<ws>`, set `crm:ax:active`, lock `crm:ax:lock:<ws>`.
-- Sender: `api/_ax/engine.js` (one company at a time under a lock, one message at a time with `gapSec` pause, marks `sending` before each send so a crash never double-sends). Runs from `api/ax-cron.js` (CRON_SECRET; Vercel Cron or cron-job.org) and from any open CRM window (`AX.beat`, every 15 s, only when a task is due).
-- WhatsApp providers in `api/_ax/whatsapp.js` (meta / ultramsg / greenapi / custom). E-mail: dependency-free SMTP client `api/_ax/smtp.js` (ssl / starttls / none). Formal text + branded HTML e-mail in `api/_ax/compose.js` (greeting "Dear {salutation} {name},", closing line, sign-off, signature; brand comes from the company profile).
-- Task status: draft, scheduled (shown as Pending), running, completed, cancelled. Delivery status per contact and channel: pending, sending, sent, failed, skipped. Started tasks cannot be edited (duplicate instead).
-- The module has no brand of its own: plain `pageHead('Messaging', ...)` and the company's own theme/logo/name, like every other module (universal CRM). Old route `#/auraxperts` redirects; the old role permission key `auraxperts` is migrated to `messaging` in `Seed.ensure`.
-- Build inlines `url(asset:<file>)` in CSS from `src/assets` as data URIs (single-file app).
-- Background refreshes skip re-rendering while a Connections form has unsaved typing (`AX.dirty`).
-- Tests: `node scripts/ax-test.mjs` (API, fakes in `scripts/fake-services.mjs`), `node scripts/ax-e2e.mjs [shotsDir]` (browser).
-
-## Messaging v2: attachments, repeat, inbox, receipts (latest)
-- Public endpoint `api/ax-hook.js` (HMAC-signed links via `sig()` in `_ax/core.js`): `?w&k` WhatsApp webhook (UltraMsg / Green-API / Meta incl. GET verification / custom; `parseHook`), `?a=f` attachment download, `?a=o` e-mail open pixel. Public base URL = `cfg.baseUrl` (pushed by the browser from `location.origin`).
-- Attachments: `file_upload` -> `crm:ax:file:<ws>:<id>` (base64, max 3 MB, 5 per task); e-mail multipart/mixed; WhatsApp `sendWhatsAppFile` (link). Files deleted only when no task references them.
-- Repeat: `task.repeat {every, until, count, anchorDay}`; engine `spawnNext` creates the next round (new code, `seriesId`, `occurrence`, `prevId`/`nextId`) after a round completes; `nextRun` clamps to month end.
-- Receipts: provider message id -> `crm:ax:msg:<ws>`; webhooks/pixel write `crm:ax:dstat:<ws>` (never the task, to avoid racing the sender); `foldStatuses` moves them into `log[cid][ch].ds` (delivered/read/opened) under the company lock; `get` also merges them in memory.
-- Inbox: hash `crm:ax:in:<ws>` + `crm:ax:unread:<ws>`; WhatsApp replies via webhook, e-mail replies via `_ax/imap.js` (`pollMailbox`, every ~2 min from cron/tick, only from known contacts, starts from "now", BODY.PEEK). `send_reply` sends immediately (e-mail keeps In-Reply-To). UI tab Inbox, unread badge on the nav item.
-- Cancel while sending: `crm:ax:cancel:<ws>:<taskId>` checked right before each message. Meta `mode: auto` falls back to the approved template on 24-hour-window errors (131047 etc.).
-- Tests: `node scripts/ax-test2.mjs` (fake IMAP in `scripts/fake-services.mjs`).
-
-## Messaging: Evolution API (free, self-hosted WhatsApp) (latest)
-- Provider `evolution` in `api/_ax/whatsapp.js` (apikey header; `/message/sendText|sendMedia/<instance>`), plus `evoState` / `evoConnect` (creates the instance if missing, returns the QR as a data URL) / `evoSetWebhook` (v2 body, falls back to v1). API actions `wa_state`, `wa_connect`, `wa_hook`. Before each text, `evoCheckNumber` (`/chat/whatsappNumbers`) fails clearly when the number is not on WhatsApp; the number actually used is saved as `log[cid].wa.to`. Webhook parsing for `messages.upsert` / `messages.update` (v1 + v2, `@lid` via `senderPn`) in `parseHook`.
-- UI: default provider; "Connect WhatsApp" opens a QR window that polls `wa_state`; "Set up automatically" sets the webhook; badge shows the real link state (`AX.checkEvo`, at most once a minute).
-- Server kit for owners: `whatsapp-server/` (docker-compose with Evolution + Postgres + Redis, env.example, optional Caddy HTTPS, Roman-Urdu guide FREE_WHATSAPP_SETUP.txt). Tests: `node scripts/ax-test3.mjs` (fake Evolution in `scripts/fake-services.mjs`).
-- Webhook diagnostics: every webhook call is logged in `crm:ax:hooklog:<ws>` (last 15: provider, replies added, receipts matched, sample); Connections shows "Last webhook received". Action `hook_test` POSTs `{type:'ping'}` to the app's own public webhook link from the server and detects Vercel Deployment Protection (401/403). Bodies may be JSON, JSON strings or form-encoded (`readBody`).
-- New replies: `AX.checkUnread` (action `unread`, every 30 s) shows a toast, a bell notification (type `reply`) and the menu badge.
-
-## Messaging: bulk send (latest)
-- `AX.bulk(presetCrmIds)` (25-messaging.js): pick many CRM clients (search, tag, business type, "has WhatsApp/e-mail", select all shown). Next = silent `contacts_import` (upsert by crmId / e-mail / phone, no duplicates) + `AX.openTask(null, {contactIds, sendNow: true})`. Entry points: "Bulk send" on the Messaging page, and "Send message" in the Clients bulk bar (added by wrapping `Views.clients.render`).
-- Task form "When": Send now (scheduleAt = now, confirm when more than 1 contact, then `AX.beat()`) or Schedule. Big lists go out one by one through the existing engine (`tick` with `more`, cron); max 1,000 contacts per task.
-- Test: `node scripts/ax-bulk-e2e.mjs [shotsDir]`.
+## Visual layer: glassmorphism + motion (latest)
+- `src/css/10-glass.css` (loaded after 00-base.css): glass cards (`backdrop-filter: blur(20px)`, top bar / sidebar / modals `blur(30px)`), dark base `#0a0a1a`, animated background gradient, glow hovers, button `glowPulse`, sidebar left-border slide, tab underline slide.
+- Colour variables: `--theme-color` (theme brand) and `--theme-rgb` ("R, G, B" for `rgba(var(--theme-rgb), a)`), set per theme in `Theme.css()` via `hexRgb()` (18-themes.js). Default colour mode is now Dark (users can still pick Light / System).
+- `src/js/25-motion.js`: on a page change only (not on refresh/typing) adds `#main.anim-in` → cards `fadeInUp` staggered 0.1s, KPI numbers count up (final text = original text), progress bars grow, bar chart bars grow, trend line draws (stroke-dashoffset with `pathLength=1`). Respects `prefers-reduced-motion`.
+- Bar chart (`Charts.barsSVG`) now has gradient bars and a trend line through the bar tops (visual only).
