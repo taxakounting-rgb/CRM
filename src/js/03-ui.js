@@ -25,7 +25,7 @@ const ICONS = {
   logout: 'M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z', more: 'M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   close: 'M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z', timer: 'M15 1H9v2h6zm-4 13h2V8h-2zm8-6.6 1.4-1.4-1.4-1.4-1.4 1.4A9 9 0 1 0 21 13a9 9 0 0 0-2-5.6zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z', key: 'M12.7 10A6 6 0 1 0 7 18a6 6 0 0 0 5.7-4H17v4h4v-4h2v-4zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z', check: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
-  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z'
+  filter: 'M10 18h4v-2h-4zM3 6v2h18V6zm3 7h12v-2H6z', calendar: 'M9 11H7v2h2zm4 0h-2v2h2zm4 0h-2v2h2zm2-7h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14z', grid: 'M4 11h5V5H4zm0 7h5v-6H4zm6 0h5v-6h-5zm6 0h5v-6h-5zm-6-7h5V5h-5zm6-6v6h5V5z', list: 'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z', kanban: 'M4 4h4v16H4zm6 0h4v10h-4zm6 0h4v13h-4z', send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z'
 };
 const icon = (n, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`);
 
@@ -308,27 +308,17 @@ const Charts = {
     const keys = Object.keys(this._reg); if (keys.length > 120) keys.slice(0, keys.length - 60).forEach((k) => { delete this._reg[k]; });
     return html`<div class="chart-box" data-chart="${id}" style="height:${opts.h || 230}px">${raw(this.barsSVG(data, 600, opts))}</div>`;
   },
-  /* Minimal axes (3 labels, one baseline, no grid). opts.type: 'bars' (default) or 'area' (line + soft area fill). */
-  barsSVG(data, W, { h = 230, fmt = (v) => v, color = 'var(--theme-color, var(--brand))', type = 'bars' } = {}) {
-    W = Math.max(260, Math.round(W)); const H = h, pl = 52, pb = 30, pt = 14, pr = 12; const max = Math.max(...data.map((d) => d.value), 1);
-    const nice = niceMax(max); const bw = (W - pl - pr) / data.length; const barW = Math.max(8, Math.min(36, bw * 0.5));
+  barsSVG(data, W, { h = 230, fmt = (v) => v, color = 'var(--brand)' } = {}) {
+    W = Math.max(260, Math.round(W)); const H = h, pl = 58, pb = 30, pt = 12, pr = 10; const max = Math.max(...data.map((d) => d.value), 1);
+    const nice = niceMax(max); const bw = (W - pl - pr) / data.length; const barW = Math.max(8, Math.min(46, bw * 0.55));
     const y = (v) => pt + (H - pt - pb) * (1 - v / nice);
     const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor((W - pl) / 58))));
-    const gid = 'cg' + (++this._n);
-    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart chart-${type}" role="img" aria-label="${type === 'area' ? 'Line chart' : 'Bar chart'}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${color};stop-opacity:.20"/><stop offset="1" style="stop-color:${color};stop-opacity:0"/></linearGradient></defs>`;
-    [0, 0.5, 1].forEach((f) => { s += `<text x="${pl - 10}" y="${y(nice * f) + 4}" class="ax" text-anchor="end">${esc(fmt(nice * f))}</text>`; });
-    s += `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" class="base"/>`;
-    const pts = data.map((d, i) => [+(pl + bw * i + bw / 2).toFixed(1), +y(d.value).toFixed(1)]);
-    if (type === 'area' && pts.length) {
-      const line = pts.length > 1 ? smoothPath(pts) : `M${pts[0][0] - 8},${pts[0][1]}L${pts[0][0] + 8},${pts[0][1]}`;
-      const first = pts.length > 1 ? pts[0][0] : pts[0][0] - 8; const last = pts.length > 1 ? pts[pts.length - 1][0] : pts[0][0] + 8;
-      s += `<path class="area" d="${line}L${last},${H - pb}L${first},${H - pb}Z" fill="url(#${gid})"/><path class="line" d="${line}" pathLength="1" style="stroke:${color}"/>`;
-    }
+    let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Bar chart">`;
+    for (let i = 0; i <= 4; i++) { const v = nice * i / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${pl - 8}" y="${y(v) + 4}" class="ax" text-anchor="end">${esc(fmt(v))}</text>`; }
     data.forEach((d, i) => {
       const x = pl + bw * i + (bw - barW) / 2; const top = y(d.value); const hh = H - pb - top;
       s += `<g class="hit" data-tip="${esc(d.tip || d.label + ': ' + fmt(d.value))}"><rect x="${pl + bw * i}" y="${pt}" width="${bw}" height="${H - pt - pb}" fill="transparent"/>`;
-      if (type === 'area') s += `<circle class="dot" style="--bi:${i};stroke:${color}" cx="${pts[i][0]}" cy="${pts[i][1]}" r="4"/>`;
-      else if (hh > 0) s += `<path class="bar" style="--bi:${i};fill:${color}" d="${roundTop(x, top, barW, hh, Math.min(6, barW / 2))}"/>`;
+      if (hh > 0) s += `<path d="${roundTop(x, top, barW, hh, Math.min(4, barW / 2))}" fill="${color}"/>`;
       s += `</g>${i % every === 0 ? `<text x="${pl + bw * i + bw / 2}" y="${H - 9}" class="ax" text-anchor="middle">${esc(d.label)}</text>` : ''}`;
     });
     return s + '</svg>';
@@ -361,10 +351,6 @@ const Charts = {
     return html`<div class="hbars">${data.map((d) => html`<div class="hb hit" data-tip="${d.label}: ${fmt(d.value)}${d.sub ? ' · ' + d.sub : ''}"><span class="hb-l">${d.label}</span><span class="hb-t"><i style="width:${Math.max(1, d.value / max * 100)}%;background:${d.color || 'var(--brand)'}"></i></span><b class="hb-v">${fmt(d.value)}</b></div>`)}</div>`;
   }
 };
-/* Smooth curve through points (monotone-ish cubic, never overshoots below the baseline much) */
-function smoothPath(p) { let d = `M${p[0][0]},${p[0][1]}`; for (let i = 0; i < p.length - 1; i++) { const [x0, y0] = p[i], [x1, y1] = p[i + 1]; const cx = (x1 - x0) / 2; d += `C${(x0 + cx).toFixed(1)},${y0} ${(x1 - cx).toFixed(1)},${y1} ${x1},${y1}`; } return d; }
-/* Chart palette led by the active theme colour */
-function themeSeries() { const b = (getComputedStyle(document.documentElement).getPropertyValue('--theme-color') || '').trim(); return /^#[0-9a-f]{6}$/i.test(b) ? [b].concat(SERIES.slice(1)) : SERIES.slice(); }
 function niceMax(v) { const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
 function roundTop(x, y, w, h, r) { r = Math.min(r, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
 

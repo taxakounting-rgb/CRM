@@ -187,8 +187,7 @@ const AX = {
       title: preset.duplicate ? base.title + ' (copy)' : base.title || '', subject: base.subject || '', body: base.body || '',
       wa: t ? !!base.channels.wa : this.waOk() || !this.mailOk(), em: t ? !!base.channels.em : this.mailOk(), formal: t ? base.formal !== false : true,
       date: isoDate(at), time: `${pad(at.getHours(), 2)}:${pad(at.getMinutes(), 2)}`,
-      repeat: (base.repeat && base.repeat.every) || '', until: (base.repeat && base.repeat.until) || '',
-      now: isNew && !!preset.sendNow
+      repeat: (base.repeat && base.repeat.every) || '', until: (base.repeat && base.repeat.until) || ''
     };
     const files = clone(base.attachments || []).map((a) => ({ id: a.id, name: a.name, size: a.size, type: a.type }));
     const picked = new Set(preset.contactIds || (t ? (t.recipients || []).map((r) => r.cid) : []));
@@ -198,7 +197,6 @@ const AX = {
       { name: 'title', label: 'Task title', required: true, full: true, placeholder: 'e.g. Tax return documents — December', help: 'Used in the message as {task}.' },
       { name: 'tpl', label: 'Start from a formal template (optional)', type: 'select', options: tplOpts, placeholder: '— Write my own —', full: true },
       { type: 'html', name: '', html: html`<span class="fld-l">Send by<b class="req">*</b></span><div class="ax-chk"><label class="pill-chk"><input type="checkbox" name="wa" ${v.wa ? raw('checked') : ''}><span>${icon('wa')} WhatsApp</span></label><label class="pill-chk"><input type="checkbox" name="em" ${v.em ? raw('checked') : ''}><span>${icon('mail')} E-mail</span></label></div>${!this.waOk() || !this.mailOk() ? html`<small class="help">${!this.waOk() ? 'WhatsApp is not connected yet. ' : ''}${!this.mailOk() ? 'E-mail is not connected yet. ' : ''}Set it up in the Connections tab.</small>` : ''}` },
-      { type: 'html', name: '', full: true, html: html`<span class="fld-l">When</span><div class="ax-chk ax-when"><label class="pill-chk"><input type="radio" name="when" value="now" ${v.now ? raw('checked') : ''}><span>Send now</span></label><label class="pill-chk"><input type="radio" name="when" value="later" ${v.now ? '' : raw('checked')}><span>Schedule for a date and time</span></label></div>` },
       { name: 'date', label: 'Send on (date)', type: 'date', required: true },
       { name: 'time', label: 'At (time)', type: 'time', required: true, help: 'Your local time. Messages go out one after another from this time.' },
       { name: 'repeat', label: 'Repeat', type: 'select', options: AX_REPEAT.slice(1), placeholder: 'Does not repeat', help: 'After each round is sent, the next one is scheduled automatically.' },
@@ -208,7 +206,7 @@ const AX = {
       { type: 'html', name: '', html: html`<div class="ax-vars"><small class="muted">Insert:</small>${AX_VARS.map(([k, l]) => html`<button type="button" class="chip-b ax-var" data-var="${k}" title="${l}">${k}</button>`)}</div>`, full: true },
       { type: 'html', name: '', full: true, html: html`<span class="fld-l">Attachments <span class="muted">(optional)</span></span><div class="ax-files" data-files></div><label class="btn sm ghost ax-attach">${icon('upload')}<span>Attach files</span><input type="file" multiple hidden data-fadd accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip"></label><small class="help">PDF, images, Word, Excel. Up to 5 files, 3 MB each. On WhatsApp they follow the message; in the e-mail they are attached.</small>` },
       { name: 'formal', label: 'Add formal greeting, closing line and signature automatically (recommended)', type: 'checkbox', full: true },
-      { type: 'html', name: '', full: true, html: html`<span class="fld-l">Contacts<b class="req">*</b> <span class="muted" data-pcount></span></span><div class="ax-pick"><div class="ax-pick-bar"><input class="inp" type="search" placeholder="Search name, phone, e-mail, company…" data-pq aria-label="Search contacts">${this.groups().length ? html`<select class="inp" data-pg aria-label="Group"><option value="">All groups</option>${this.groups().map((g) => html`<option>${g}</option>`)}</select>` : ''}<button type="button" class="btn sm ghost" data-pall>Select all shown</button><button type="button" class="btn sm ghost" data-pnone>Clear</button></div><div class="ax-pick-list" data-plist></div></div>` }
+      { type: 'html', name: '', full: true, html: html`<span class="fld-l">Contacts<b class="req">*</b> <span class="muted" data-pcount></span></span><div class="ax-pick"><div class="ax-pick-bar"><input class="inp" type="search" placeholder="Search name, phone, e-mail, company…" data-pq aria-label="Search contacts">${this.groups().length ? html`<select class="inp" data-pg aria-label="Group"><option value="">All groups</option>${this.groups().map((g) => html`<option>${g}</option>`)}</select>` : ''}<button type="button" class="btn sm ghost" data-pall>Select shown</button><button type="button" class="btn sm ghost" data-pnone>Clear</button></div><div class="ax-pick-list" data-plist></div></div>` }
     ];
     const m = formModal({
       title: isNew ? 'New scheduled task' : `Edit ${t.code}`, size: 'lg', fields, values: v,
@@ -218,8 +216,7 @@ const AX = {
     });
     const el = m.el; const form = el.querySelector('form');
     const collect = (vals, form2) => {
-      const f = form2 || form; const now = f.elements.when && f.elements.when.value === 'now';
-      const at2 = now ? new Date(Date.now() + (this.skew || 0)) : new Date(`${vals.date}T${vals.time || '09:00'}`);
+      const f = form2 || form; const at2 = new Date(`${vals.date}T${vals.time || '09:00'}`);
       return { id: t && !isNew ? t.id : '', title: vals.title, subject: vals.subject, body: vals.body, formal: vals.formal, channels: { wa: f.elements.wa.checked, em: f.elements.em.checked }, scheduleAt: isNaN(at2) ? '' : at2.toISOString(), contactIds: [...picked], createdBy: Auth.user.name, updatedBy: Auth.user.name, repeat: { every: vals.repeat || 'none', until: vals.repeat ? vals.until : '' }, attachments: files.filter((x) => x.id) };
     };
     const submit = async (vals, f, draft) => {
@@ -233,17 +230,11 @@ const AX = {
       if (Object.keys(errs).length) return errs;
       if (!picked.size) { toast('Select at least one contact', 'warn'); return false; }
       task.draft = draft;
-      const sendNow = !draft && form.elements.when && form.elements.when.value === 'now';
-      if (sendNow && picked.size > 1 && !(await confirmDlg(html`Send <b>${task.title}</b> to <b>${picked.size} contacts</b> now?`, { ok: 'Send now' }))) return false;
-      const j = await this.run('task_save', { task }, draft ? 'Saved as draft' : sendNow ? `Sending now to ${picked.size} contact(s)` : `Scheduled for ${this.when(task.scheduleAt)} · ${picked.size} contact(s)`);
-      if (j && sendNow) setTimeout(() => this.beat(), 300);
+      const j = await this.run('task_save', { task }, draft ? 'Saved as draft' : `Scheduled for ${this.when(task.scheduleAt)} · ${picked.size} contact(s)`);
       if (!j) return false;
       Auth.audit(isNew ? 'create' : 'edit', 'messaging', `${draft ? 'Draft' : 'Scheduled'} ${j.task.code} "${j.task.title}" for ${picked.size} contact(s)`, { recordId: j.task.id });
       if (isNew) location.hash = '#/messaging/task/' + j.task.id;
     };
-    // send now / schedule
-    const whenUi = () => { const now = form.elements.when.value === 'now'; ['date', 'time'].forEach((k) => { const x = form.elements[k].closest('.fld') || form.elements[k].parentElement; if (x) x.hidden = now; }); const b = el.querySelector('[data-save]'); if (b && isNew) { const sp = b.querySelector('span') || b; sp.textContent = now ? 'Send now' : 'Schedule task'; } };
-    $$('[name=when]', form).forEach((r) => r.addEventListener('change', whenUi)); whenUi();
     // contact picker
     const list = el.querySelector('[data-plist]'); const cnt = el.querySelector('[data-pcount]');
     const shown = () => this.contacts().filter((c) => (!pick.g || c.group === pick.g) && textMatch(pick.q, c.name, c.phone, c.email, c.company, c.group)).sort((a, b) => a.name.localeCompare(b.name));
@@ -251,7 +242,6 @@ const AX = {
       const rows = shown().slice(0, 400);
       list.innerHTML = String(rows.length ? html`${rows.map((c) => html`<label class="ax-pick-it"><input type="checkbox" value="${c.id}" ${picked.has(c.id) ? raw('checked') : ''}><span><b>${[c.salutation, c.name].filter(Boolean).join(' ')}</b>${c.company ? html` <small class="muted">· ${c.company}</small>` : ''}<br><small class="muted">${c.phone ? html`${icon('wa', 'xs')} ${c.phone}` : ''} ${c.email ? html`${icon('mail', 'xs')} ${c.email}` : ''}</small></span>${c.group ? html`<span class="chip">${c.group}</span>` : ''}</label>`)}` : html`<p class="muted pad">No contacts match.</p>`);
       cnt.textContent = `(${picked.size} selected)`;
-      const pa = el.querySelector('[data-pall]'); if (pa) pa.textContent = `Select all shown (${shown().length})`;
     };
     list.addEventListener('change', (e) => { const i = e.target; if (i.type !== 'checkbox') return; if (i.checked) picked.add(i.value); else picked.delete(i.value); cnt.textContent = `(${picked.size} selected)`; });
     el.querySelector('[data-pq]').addEventListener('input', (e) => { pick.q = e.target.value; draw(); });
@@ -363,60 +353,6 @@ const AX = {
       if (!ok) return; const j = await this.run('contacts_import', { contacts }); if (j) { toast(`${j.added} added · ${j.updated} updated${j.skipped ? ` · ${j.skipped} skipped` : ''}`); Auth.audit('create', 'messaging', `Imported ${j.added} contact(s) from CRM clients`); }
     });
   },
-  /* Bulk send: tick many CRM clients (select all / tag / type / search), they are added to Messaging
-     contacts (existing ones are matched, nothing is duplicated) and a task opens with all of them picked. */
-  bulk(preset = []) {
-    const all = Auth.clients().filter((c) => !c.archived).sort((a, b) => a.name.localeCompare(b.name));
-    const ph = (c) => c.whatsapp || c.mobile || '';
-    const sel = new Set(preset); const st = { q: '', tag: '', type: '', need: 'any' };
-    const has = (c) => st.need === 'wa' ? !!ph(c) : st.need === 'em' ? !!c.email : !!(ph(c) || c.email);
-    const shown = () => all.filter((c) => (!st.tag || (c.tags || []).includes(st.tag)) && (!st.type || c.businessType === st.type) && textMatch(st.q, c.name, c.code, c.email, c.mobile, c.whatsapp, c.businessName));
-    const tags = Lists.all('tags').filter((t) => all.some((c) => (c.tags || []).includes(t.id)));
-    const types = Lists.all('businessTypes').filter((t) => all.some((c) => c.businessType === t.id));
-    Modal.open({
-      title: 'Bulk send: choose clients', size: 'lg',
-      body: html`<p class="muted sm">Tick the clients (or "Select all"), then press Next. You write one message and every client gets their own personalised copy by WhatsApp and/or e-mail, now or at a time you choose.</p>
-        <div class="ax-bulk-f"><input class="inp" type="search" placeholder="Search name, code, phone, e-mail…" data-bq aria-label="Search clients">
-        ${tags.length ? html`<select class="inp" data-btag aria-label="Tag"><option value="">All tags</option>${tags.map((t) => html`<option value="${t.id}">${t.name}</option>`)}</select>` : ''}
-        ${types.length ? html`<select class="inp" data-btype aria-label="Business type"><option value="">All types</option>${types.map((t) => html`<option value="${t.id}">${t.name}</option>`)}</select>` : ''}
-        <select class="inp" data-bneed aria-label="Must have"><option value="any">With WhatsApp or e-mail</option><option value="wa">With WhatsApp</option><option value="em">With e-mail</option></select></div>
-        <div class="row-between wrap ax-bulk-bar"><label class="chk"><input type="checkbox" data-ball> <span data-balll>Select all</span></label><span><b data-bcount>0</b> selected <button type="button" class="btn sm ghost" data-bclear>Clear</button></span></div>
-        <div class="tbl-wrap ax-bulk-list"><table class="tbl"><thead><tr><th class="cb"></th><th>Client</th><th>WhatsApp</th><th>E-mail</th><th>Tags</th></tr></thead><tbody data-brows></tbody></table></div>`,
-      foot: html`<span class="grow"></span><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-bnext disabled>${icon('send')}<span data-bnextl>Next: write message</span></button>`,
-      onMount: (el, m) => {
-        const q = (x) => el.querySelector(x);
-        const draw = () => {
-          const rows = shown(); const ok = rows.filter(has);
-          q('[data-brows]').innerHTML = String(rows.length ? html`${rows.slice(0, 1500).map((c) => { const can = has(c); return html`<tr class="${can ? '' : 'ax-off'}"><td class="cb"><input type="checkbox" data-bid="${c.id}" ${sel.has(c.id) && can ? raw('checked') : ''} ${can ? '' : raw('disabled')} aria-label="Select ${c.name}"></td><td><b>${c.name}</b> <code>${c.code || ''}</code>${c.businessName ? html`<br><small class="muted">${c.businessName}</small>` : ''}</td><td>${ph(c) || html`<small class="muted">—</small>`}</td><td>${c.email || html`<small class="muted">—</small>`}</td><td>${(c.tags || []).map((t) => listBadge('tags', t))}</td></tr>`; })}` : html`<tr><td colspan="5" class="muted">No clients match.</td></tr>`);
-          const n = all.filter((c) => sel.has(c.id) && has(c)).length; q('[data-bcount]').textContent = n;
-          const on = ok.length > 0 && ok.every((c) => sel.has(c.id)); q('[data-ball]').checked = on; q('[data-ball]').indeterminate = !on && ok.some((c) => sel.has(c.id));
-          q('[data-balll]').textContent = `Select all${st.q || st.tag || st.type ? ' shown' : ''} (${ok.length})`;
-          q('[data-bnext]').disabled = !n; q('[data-bnextl]').textContent = n ? `Next: write message for ${n}` : 'Next: write message';
-          $$('[data-bid]', el).forEach((b) => b.onchange = () => { if (b.checked) sel.add(b.dataset.bid); else sel.delete(b.dataset.bid); draw(); });
-        };
-        q('[data-bq]').oninput = (e) => { st.q = e.target.value; draw(); };
-        if (q('[data-btag]')) q('[data-btag]').onchange = (e) => { st.tag = e.target.value; draw(); };
-        if (q('[data-btype]')) q('[data-btype]').onchange = (e) => { st.type = e.target.value; draw(); };
-        q('[data-bneed]').onchange = (e) => { st.need = e.target.value; draw(); };
-        q('[data-ball]').onchange = (e) => { shown().filter(has).forEach((c) => (e.target.checked ? sel.add(c.id) : sel.delete(c.id))); draw(); };
-        q('[data-bclear]').onclick = () => { sel.clear(); draw(); };
-        q('[data-bnext]').onclick = async () => {
-          const chosen = all.filter((c) => sel.has(c.id) && has(c));
-          if (chosen.length > 1000) { toast('One task can have up to 1,000 contacts. Narrow the list or make two tasks.', 'warn'); return; }
-          const b = q('[data-bnext]'); b.disabled = true; q('[data-bnextl]').textContent = 'Preparing…';
-          const contacts = chosen.map((c) => ({ name: c.name, phone: ph(c), email: c.email || '', company: c.businessName || '', group: Lists.name('businessTypes', c.businessType) !== '—' ? Lists.name('businessTypes', c.businessType) : 'CRM clients', crmId: c.id, source: 'crm' }));
-          let j = null; try { j = await this.api('contacts_import', { contacts }); this.sig = ''; await this.load(true, true); } catch (e) { toast(e.message, 'err'); }
-          if (!j) { b.disabled = false; draw(); return; }
-          const byCrm = new Map(this.contacts().filter((c) => c.crmId).map((c) => [c.crmId, c.id]));
-          const key = (x) => [String(x.email || '').toLowerCase(), String(x.phone || '').replace(/\D/g, '').slice(-10)];
-          const ids = chosen.map((c) => byCrm.get(c.id) || (this.contacts().find((x) => { const [e1, p1] = key(x), [e2, p2] = key({ email: c.email, phone: ph(c) }); return (e2 && e1 === e2) || (p2.length >= 7 && p1 === p2); }) || {}).id).filter(Boolean);
-          if (j.added) Auth.audit('create', 'messaging', `Bulk send: added ${j.added} CRM client(s) to Messaging contacts`);
-          m.close(); this.openTask(null, { contactIds: [...new Set(ids)], sendNow: true });
-        };
-        draw(); q('[data-bq]').focus();
-      }
-    });
-  },
   importCsv() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,text/csv';
     inp.onchange = async () => {
@@ -473,7 +409,7 @@ Views.messaging = {
     const T = AX.tasks(); const live = T.filter((t) => AX.live(t)).length;
     const tabs = [['overview', 'Overview'], ['tasks', 'Scheduler', live || undefined], ['inbox', 'Inbox', AX.unread() || undefined], ['contacts', 'Contacts', AX.contacts().length], ['templates', 'Templates'], ['connections', 'Connections']];
     const body = this['t_' + f.tab] ? this['t_' + f.tab]() : this.t_overview();
-    const acts = html`${btn('', 'ax:reload', { icon: 'timer', cls: 'icon-btn', title: 'Refresh status' })}${Auth.can('messaging', 'create') ? btn('Bulk send', 'ax:bulk', { icon: 'clients', cls: 'ghost' }) : ''}${Auth.can('messaging', 'create') ? btn('New task', 'ax:task-new', { icon: 'plus', cls: 'primary' }) : ''}`;
+    const acts = html`${btn('', 'ax:reload', { icon: 'timer', cls: 'icon-btn', title: 'Refresh status' })}${Auth.can('messaging', 'create') ? btn('New task', 'ax:task-new', { icon: 'plus', cls: 'primary' }) : ''}`;
     return html`${axHead(acts)}${tabsBar('messaging', tabs, f.tab)}<div class="tab-body">${body}</div>`;
   },
 
@@ -705,19 +641,6 @@ Views.messaging = {
 const axTask = (a) => AX.task(a.dataset.id);
 act('ax:reload', () => AX.load());
 act('ax:task-new', () => AX.openTask());
-act('ax:bulk', () => AX.bulk());
-act('ax:fromclients', () => { const ids = Array.from(tstate('clients').sel); if (!ids.length) return; location.hash = '#/messaging'; setTimeout(() => AX.bulk(ids), 150); });
-/* Clients page: when clients are ticked, the bulk bar also offers "Send message". */
-(() => {
-  const base = Views.clients && Views.clients.render; if (!base) return;
-  Views.clients.render = function (params) {
-    const out = base.apply(this, arguments);
-    if ((params && params[0]) || !Auth.can('messaging', 'create') || !AX.ready()) return out;
-    const s2 = String(out); const i = s2.indexOf('<div class="bulk card"><b>'); if (i < 0) return out;
-    const j = s2.indexOf('</b>', i) + 4;
-    return raw(s2.slice(0, j) + String(btn('Send message', 'ax:fromclients', { cls: 'sm primary', icon: 'send' })) + s2.slice(j));
-  };
-})();
 act('ax:task-edit', (a) => { const t = axTask(a); if (t) AX.openTask(t); });
 act('ax:task-dup', (a) => { const t = axTask(a); if (t) AX.openTask(t, { duplicate: true }); });
 act('ax:task-prev', (a) => { const t = axTask(a); if (t) AX.preview(t, AX.contact((t.recipients[0] || {}).cid) || t.recipients[0]); });
