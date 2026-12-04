@@ -1,0 +1,4 @@
+# Optional (HTTPS). Replace the domain with yours, e.g. wa-mycompany.duckdns.org
+wa-yourname.duckdns.org {
+  reverse_proxy evolution:8080
+}
