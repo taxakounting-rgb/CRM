@@ -5,6 +5,7 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Output
 - Deliverable: `dist/Universal_CRM.html` (HTML + CSS + vanilla JS, no CDN, no server, no install).
 - Source is modular in `src/`; `node scripts/build.mjs` bundles it into the single file. Never hand-edit `dist/`.
+- CSS files are bundled only if listed in `src/css/order.json` (in that order); any other .css file is ignored with a warning. Add new CSS files to that list.
 - One app with a login screen. Role decides visible modules and buttons.
 
 ## Commands
@@ -44,6 +45,13 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 ## Accounts: Cash in Hand & banks (latest)
 - `src/js/24-accounts.js`: `Store.s.accounts` ({id,name,type cash|bank,opening,notes}); `Cash in Hand` (id `acc_cash`) is seeded by `Accounts.ensure()` and cannot be deleted. Payments store `accountId` (required in the Record payment dialog), expenses store optional `accountId` (Paid from). Balance = opening + payments - expenses (`Accounts.balance`). UI: Invoices & Payments > Accounts tab (balances, add/edit bank account, per-account ledger).
 
+## Visual layer: clean modern design (latest)
+- `src/css/10-clean.css` (after 00-base.css): Inter font (Google Fonts link in src/index.html, falls back to system fonts offline), white cards (14px radius, soft shadow, 24px padding, lift -3px on hover), white sidebar 240px / header 64px in Light mode, spec status colours, 56px table rows. Default colour mode is Light; Dark still works.
+- Colour variables: `--theme-color` (theme brand) and `--theme-rgb` ("R, G, B" for `rgba(var(--theme-rgb), a)`), set per theme in `Theme.css()` via `hexRgb()` (18-themes.js). Every accent follows the theme / colour picker.
+- `src/js/25-motion.js`: on a page change only (not on refresh/typing) adds `#main.anim-in` → cards fadeInUp 0.4s staggered 0.08s, KPI numbers count up (final text = original text), progress bars and chart bars grow, line chart draws in.
+- Charts: `Charts.bars(data, { type: 'area' })` draws a smooth line with soft area fill (dashboard revenue); bars elsewhere. Minimal axes (3 labels + baseline). `themeSeries()` = chart palette led by the theme colour.
+- Dashboard KPI trend badges only where a real comparison exists: Total clients (new this month vs last), Completed tasks (period vs previous equal period), Revenue (this month vs last).
+
 ## Messaging: scheduled WhatsApp + e-mail (latest)
 - UI `src/js/25-messaging.js` (+ `src/css/10-messaging.css`), module/permission key `messaging`, route `#/messaging` (tabs Overview, Scheduler, Contacts, Templates, Connections; task page `#/messaging/task/<id>`). Message templates live in `settings.axTemplates` (defaults `AX_TEMPLATES`).
 - Contacts, tasks and connection settings are NOT in the synced CRM state: they live on the server via `api/ax.js` (same company token), so the sender can update statuses while nobody has the CRM open without causing sync conflicts. Keys: `crm:ax:cfg:<ws>` (secrets AES-GCM encrypted, never returned), `crm:ax:contacts:<ws>`, hash `crm:ax:tasks:<ws>`, set `crm:ax:active`, lock `crm:ax:lock:<ws>`.
@@ -70,3 +78,9 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 - Server kit for owners: `whatsapp-server/` (docker-compose with Evolution + Postgres + Redis, env.example, optional Caddy HTTPS, Roman-Urdu guide FREE_WHATSAPP_SETUP.txt). Tests: `node scripts/ax-test3.mjs` (fake Evolution in `scripts/fake-services.mjs`).
 - Webhook diagnostics: every webhook call is logged in `crm:ax:hooklog:<ws>` (last 15: provider, replies added, receipts matched, sample); Connections shows "Last webhook received". Action `hook_test` POSTs `{type:'ping'}` to the app's own public webhook link from the server and detects Vercel Deployment Protection (401/403). Bodies may be JSON, JSON strings or form-encoded (`readBody`).
 - New replies: `AX.checkUnread` (action `unread`, every 30 s) shows a toast, a bell notification (type `reply`) and the menu badge.
+
+## Messaging: bulk send (latest)
+- `AX.bulk(presetCrmIds)` (25-messaging.js): pick many CRM clients (search, tag, business type, "has WhatsApp/e-mail", select all shown). Next = silent `contacts_import` (upsert by crmId / e-mail / phone, no duplicates) + `AX.openTask(null, {contactIds, sendNow: true})`. Entry points: "Bulk send" on the Messaging page, and "Send message" in the Clients bulk bar (added by wrapping `Views.clients.render`).
+- Task form "When": Send now (scheduleAt = now, confirm when more than 1 contact, then `AX.beat()`) or Schedule. Big lists go out one by one through the existing engine (`tick` with `more`, cron); max 1,000 contacts per task.
+- Test: `node scripts/ax-bulk-e2e.mjs [shotsDir]`.
+- Deliverability: EHLO uses the "Send from" domain, every bulk e-mail has `List-Unsubscribe` (mailto reply-to/from), open-tracking pixel is OFF unless `cfg.trackOpens === true`, and saving an e-mail connection whose "Send from" domain differs from the login asks for confirmation (DMARC/spam warning).
