@@ -23,7 +23,9 @@ const Seed = {
       tags: this.L('tg', [['VIP', { color: '#d62828' }], ['Retainer', { color: '#2a78d6' }], ['Referral', { color: '#6250d6' }], ['New', { color: '#1baf7a' }]]),
       serviceStatuses: this.L('ss', [['Not Started', { color: '#6b7280' }], ['In Progress', { color: '#2a78d6' }], ['Completed', { color: '#1baf7a' }], ['On Hold', { color: '#eda100' }], ['Cancelled', { color: '#9a9a9a' }]]),
       staffStatuses: this.L('st', [['Active', { color: '#1baf7a' }], ['On Leave', { color: '#eda100' }], ['Inactive', { color: '#6b7280' }]]),
-      authorities: this.L('au', [['General', { color: '#2a78d6' }], ['Legal', { color: '#6250d6' }], ['Finance', { color: '#1baf7a' }], ['Client', { color: '#eb6834' }], ['Internal', { color: '#6b7280' }]])
+      authorities: this.L('au', [['General', { color: '#2a78d6' }], ['Legal', { color: '#6250d6' }], ['Finance', { color: '#1baf7a' }], ['Client', { color: '#eb6834' }], ['Internal', { color: '#6b7280' }]]),
+      projectStatuses: this.L('ps', [['Planning', { color: '#2a78d6', kind: 'open' }], ['In Progress', { color: '#1baf7a', kind: 'open' }], ['On Hold', { color: '#eda100', kind: 'hold' }], ['Completed', { color: '#6250d6', done: true }], ['Cancelled', { color: '#9a9a9a', kind: 'cancelled' }]]),
+      projectCategories: this.L('pc', ['Client Project', 'Internal', 'Implementation', 'Consulting', 'Maintenance / Support', 'Other']).map((x, i) => Object.assign(x, { color: C[i % 8] }))
     };
   },
   perms(spec) { const p = {}; Object.entries(spec).forEach(([m, s]) => { p[m] = { view: s.includes('v'), create: s.includes('c'), edit: s.includes('e'), delete: s.includes('d'), export: s.includes('x') }; }); return p; },
@@ -57,7 +59,7 @@ const Seed = {
         { name: 'Document request', channel: 'email', subject: 'Documents required: {task}', body: 'Dear {client},\n\nTo proceed with {task} (due {due}), please send us the required documents.\n\nKind regards,\n{officer}\n{company} | {phone} | {website}' },
         { name: 'Deadline reminder', channel: 'email', subject: 'Reminder: {task} due {due}', body: 'Dear {client},\n\nThis is a reminder that {task} is due on {due}.\n\nKind regards,\n{company}' }
       ],
-      taskTemplates: []
+      taskTemplates: [], projectTemplates: []
     };
   },
   async ensure() {
@@ -76,6 +78,7 @@ const Seed = {
     if (!s.settings.setupDone) s.settings.setupDone = true;
     // Projects: ensure array exists for existing installs
     if (!s.projects) s.projects = [];
+    Projects.migrate();
     // TC Templates: seed defaults for existing installs if none exist
     if (!s.settings.tcTemplates || !s.settings.tcTemplates.length) s.settings.tcTemplates = this.settings().tcTemplates;
   }

@@ -51,7 +51,7 @@ const Notify = {
 setInterval(() => { if (Auth.user && !Auth.locked) Notify.generate(); }, 5 * 60000);
 Bus.on('change', debounce(() => { if (Auth.user && !Auth.locked) Notify.generate(); }, 3000));
 
-const NT_ICON = { overdue: 'tasks', deadline: 'calendar', assignment: 'user', followup: 'phone', expiry: 'documents', invoice: 'invoices', password: 'vault', mention: 'edit', comment: 'edit', registration: 'users' };
+const NT_ICON = { overdue: 'tasks', deadline: 'calendar', assignment: 'user', followup: 'phone', expiry: 'documents', invoice: 'invoices', password: 'vault', mention: 'edit', comment: 'edit', registration: 'users', project: 'projects' };
 Views.notifications = {
   perm: 'any',
   render() {

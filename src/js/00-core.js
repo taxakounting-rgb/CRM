@@ -163,7 +163,8 @@ const Lists = {
     services: 'Services / Products', businessTypes: 'Client Types', designations: 'Designations', departments: 'Departments',
     taskStatuses: 'Task Statuses', priorities: 'Priorities', docCategories: 'Document Categories', portals: 'Portals / Accounts',
     branches: 'Branches', clientStatuses: 'Client Statuses', paymentMethods: 'Payment Methods', expenseCategories: 'Expense Categories', tags: 'Client Tags',
-    serviceStatuses: 'Service Statuses', staffStatuses: 'Staff Statuses', authorities: 'Deadline Categories'
+    serviceStatuses: 'Service Statuses', staffStatuses: 'Staff Statuses', authorities: 'Deadline Categories',
+    projectStatuses: 'Project Statuses', projectCategories: 'Project Categories'
   },
   all(k) { return Store.s.lists[k] || []; },
   get(k, id) { return this.all(k).find((x) => x.id === id); },

@@ -236,6 +236,7 @@ const Client360 = {
     if (Auth.can('vault')) tabs.push(['creds', 'Credentials', creds.length]);
     if (Auth.can('documents')) tabs.push(['docs', 'Documents', docs.length]);
     if (Auth.can('invoices')) tabs.push(['invoices', 'Invoices & Payments', invs.length]);
+    if (Auth.can('projects')) tabs.splice(3, 0, ['projects', 'Projects', (Store.s.projects || []).filter((p) => p.clientId === c.id && !p.archived).length]);
     tabs.push(['notes', 'Notes', notes.length], ['timeline', 'Timeline', tl.length]);
     const bal = sum(invs, (i) => DB.invStatus(i) === 'Draft' || DB.invStatus(i) === 'Cancelled' ? 0 : DB.invBalance(i));
     let body = '';

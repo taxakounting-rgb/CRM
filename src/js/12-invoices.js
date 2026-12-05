@@ -106,9 +106,10 @@ const Invoices = {
           if (err) { el.querySelector('[data-e]').textContent = err; return; }
           const c = DB.client(vals.clientId);
           if (isNew) {
-            const rec = Rec.stamp(Object.assign({ id: uid('i') }, vals), true);
+            const rec = Rec.stamp(Object.assign({ id: uid('i') }, preset.projectId ? { projectId: preset.projectId } : {}, vals), true);
             Store.commit((s) => { rec.number = Store.next('inv'); s.invoices.push(rec); Timeline.add(vals.clientId, 'invoice', `Invoice ${rec.number} created — ${money(DB.invTotal(rec).total)}`); });
             Auth.audit('create', 'invoices', `Invoice ${rec.number} for ${c.code} — ${money(DB.invTotal(rec).total)}`, { recordId: rec.id });
+            if (typeof preset.onCreated === 'function') { try { preset.onCreated(rec); } catch (e) { console.warn(e); } }
             toast(`${rec.number} saved`); m.close(); location.hash = '#/invoices/' + rec.number;
           } else {
             const old = { total: DB.invTotal(inv).total, status: inv.status, due: inv.due };
@@ -339,11 +340,11 @@ Views.invoices = {
 
 /* ---------- Expenses & profit ---------- */
 const Expenses = {
-  open(x) {
+  open(x, preset = {}) {
     formModal({
       title: x ? 'Edit expense' : 'Add expense', size: 'md',
-      fields: [{ name: 'date', label: 'Date', type: 'date', required: true }, { name: 'category', label: 'Category', type: 'select', list: 'expenseCategories', required: true }, { name: 'amount', label: `Amount (${curCode()})`, type: 'money', required: true, min: 1 }, { name: 'payee', label: 'Paid to' }, { name: 'method', label: 'Method', type: 'select', list: 'paymentMethods' }, { name: 'accountId', label: 'Paid from (optional)', type: 'select', options: () => Accounts.opts(), placeholder: '— Not tracked —', help: 'Deducts the amount from this account balance.' }, { name: 'branch', label: 'Branch', type: 'select', list: 'branches' }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, rows: 2 }],
-      values: x ? clone(x) : { date: today(), branch: (Lists.all('branches')[0] || {}).id },
+      fields: [{ name: 'date', label: 'Date', type: 'date', required: true }, { name: 'category', label: 'Category', type: 'select', list: 'expenseCategories', required: true }, { name: 'amount', label: `Amount (${curCode()})`, type: 'money', required: true, min: 1 }, { name: 'payee', label: 'Paid to' }, { name: 'method', label: 'Method', type: 'select', list: 'paymentMethods' }, { name: 'accountId', label: 'Paid from (optional)', type: 'select', options: () => Accounts.opts(), placeholder: '— Not tracked —', help: 'Deducts the amount from this account balance.' }, { name: 'branch', label: 'Branch', type: 'select', list: 'branches' }, { name: 'projectId', label: 'Project (optional)', type: 'select', options: () => Projects.projectOpts(), placeholder: '— No project —', help: 'Counts against this project\'s budget.' }, { name: 'notes', label: 'Notes', type: 'textarea', full: true, rows: 2 }],
+      values: x ? clone(x) : Object.assign({ date: today(), branch: (Lists.all('branches')[0] || {}).id }, preset),
       onSubmit: (v) => {
         if (x) { Store.commit(() => { Object.assign(x, v); Rec.stamp(x); }); Auth.audit('edit', 'invoices', `Expense ${x.number} edited`, { recordId: x.id }); }
         else { const r = Rec.stamp(Object.assign({ id: uid('e') }, v), true); Store.commit((s) => { r.number = Store.next('exp'); s.expenses.push(r); }); Auth.audit('create', 'invoices', `Expense ${r.number} ${money(v.amount)}`, { recordId: r.id }); }

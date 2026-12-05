@@ -7,11 +7,12 @@
 const LIST_META = {
   services: { color: false, fee: true }, businessTypes: {}, designations: {}, departments: {}, taskStatuses: { color: true, done: true }, priorities: { color: true },
   docCategories: { color: true }, portals: { url: true }, branches: {}, clientStatuses: { color: true }, paymentMethods: {}, expenseCategories: {}, tags: { color: true },
-  serviceStatuses: { color: true }, staffStatuses: { color: true }, authorities: { color: true }
+  serviceStatuses: { color: true }, staffStatuses: { color: true }, authorities: { color: true },
+  projectStatuses: { color: true, done: true }, projectCategories: { color: true }
 };
 const LIST_USAGE = {
   services: [['tasks', 'service'], ['services', 'service'], ['compliance', 'service']], businessTypes: [['clients', 'businessType']], designations: [['team', 'designation']], departments: [['team', 'department']],
-  taskStatuses: [['tasks', 'status']], priorities: [['tasks', 'priority']], docCategories: [['documents', 'category']], portals: [['creds', 'portal']], branches: [['clients', 'branch'], ['team', 'branch'], ['expenses', 'branch']],
+  taskStatuses: [['tasks', 'status']], priorities: [['tasks', 'priority'], ['projects', 'priority']], projectStatuses: [['projects', 'status']], projectCategories: [['projects', 'category']], docCategories: [['documents', 'category']], portals: [['creds', 'portal']], branches: [['clients', 'branch'], ['team', 'branch'], ['expenses', 'branch']],
   clientStatuses: [['clients', 'status']], paymentMethods: [['payments', 'method'], ['expenses', 'method']], expenseCategories: [['expenses', 'category']], tags: [['clients', 'tags']], serviceStatuses: [['services', 'status']], staffStatuses: [['team', 'status']], authorities: [['compliance', 'authority']]
 };
 const Settings = {
@@ -141,7 +142,7 @@ Views.settings = {
       <ul class="ml" data-ml="${k}">${items.map((x, i) => html`<li data-id="${x.id}" draggable="${!ro}"><span class="drag" aria-hidden="true">☰</span>
         <input class="inp" value="${x.name}" data-ml-name="${x.id}" aria-label="Name" ${ro ? raw('disabled') : ''}>
         ${meta.color ? html`<input type="color" value="${x.color || '#888888'}" data-ml-color="${x.id}" aria-label="Colour" ${ro ? raw('disabled') : ''}>` : ''}
-        ${meta.done ? html`<label class="chk sm" title="Tasks in this status count as completed"><input type="radio" name="done" data-ml-done="${x.id}" ${x.done ? raw('checked') : ''} ${ro ? raw('disabled') : ''}> <span>Completed</span></label>` : ''}
+        ${meta.done ? html`<label class="chk sm" title="Records in this status count as completed"><input type="radio" name="done" data-ml-done="${x.id}" ${x.done ? raw('checked') : ''} ${ro ? raw('disabled') : ''}> <span>Completed</span></label>` : ''}
         ${meta.fee ? html`<input class="inp sm num" type="number" min="0" value="${x.fee || ''}" placeholder="Default fee" data-ml-fee="${x.id}" aria-label="Default fee" ${ro ? raw('disabled') : ''}>` : ''}
         ${meta.url ? html`<input class="inp sm" value="${x.url || ''}" placeholder="https://login URL" data-ml-url="${x.id}" aria-label="Login URL" ${ro ? raw('disabled') : ''}>` : ''}
         <small class="muted">${Settings.usage(k, x.id)} used</small>
@@ -263,8 +264,8 @@ act('set:logoreset', async () => { if (!(await confirmDlg('Remove the company lo
 act('ml:move', (a) => { const k = a.dataset.k; Store.commit((s) => { const arr = s.lists[k]; const i = arr.findIndex((x) => x.id === a.dataset.id); const j = i + Number(a.dataset.d); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }); });
 act('ml:del', async (a) => {
   const k = a.dataset.k; const it = Lists.get(k, a.dataset.id); const n = Settings.usage(k, it.id);
-  if (k === 'taskStatuses' && it.done) { toast('This is the "Completed" status. Mark another status as Completed first.', 'warn'); return; }
-  if (Lists.all(k).length <= 1 && ['taskStatuses', 'priorities', 'clientStatuses', 'serviceStatuses', 'staffStatuses'].includes(k)) { toast('This list needs at least one value', 'warn'); return; }
+  if ((k === 'taskStatuses' || k === 'projectStatuses') && it.done) { toast('This is the "Completed" status. Mark another status as Completed first.', 'warn'); return; }
+  if (Lists.all(k).length <= 1 && ['taskStatuses', 'priorities', 'clientStatuses', 'serviceStatuses', 'staffStatuses', 'projectStatuses'].includes(k)) { toast('This list needs at least one value', 'warn'); return; }
   if (!n) { if (await confirmDlg(`Delete "${it.name}" from ${Lists.defs[k]}?`, { danger: true, ok: 'Delete' })) { const idx = Lists.all(k).indexOf(it); Store.commit((s) => s.lists[k].splice(idx, 1)); Auth.audit('delete', 'settings', `Master list "${Lists.defs[k]}": deleted "${it.name}"`); toast(`"${it.name}" deleted`, 'ok', { undo: () => Store.commit((s) => s.lists[k].splice(idx, 0, it)) }); } return; }
   formModal({ title: `Delete "${it.name}"`, size: 'sm', submit: 'Replace & delete', intro: html`<p class="warn-txt">"${it.name}" is used by ${n} record(s). Choose a value to move them to.</p>`,
     fields: [{ name: 'to', label: 'Replace with', type: 'select', options: Lists.all(k).filter((x) => x.id !== it.id).map((x) => ({ value: x.id, label: x.name })), placeholder: k === 'tags' ? '— Just remove the tag —' : '— Leave empty —' }],
