@@ -1,34 +1,100 @@
-PROJECT MANAGEMENT MODULE (v0.3.0)
-==================================
-Sidebar > Projects
+PROJECT MANAGEMENT MODULE (v0.4.0 - Pro)
+========================================
+Sidebar > Projects. Everything else in the CRM is unchanged.
 
-List page (5 views): Cards, Table, Board (drag a project to change status), Timeline (Gantt of all
-projects, optional milestones), Workload (open tasks + hours per team member vs capacity).
-KPIs: active, on track, at risk, off track, milestones due in 14 days, budget / spent / unbilled.
-Filters: search, status, health, client, manager, category, priority, My projects, Hide completed,
-Show archived, saved filters. Export to CSV. Templates manager.
+PROJECTS PAGE - 13 TABS
+  Dashboard     executive dashboard: active projects, task completion rate, on-time delivery,
+                overdue tasks, budget vs actual, unbilled; health donut, projects by status,
+                tasks completed per week, budget table, upcoming milestones, top risks,
+                team performance (30 days)
+  Cards / Table / Board (drag to change status) / Timeline (Gantt of all projects)
+  Calendar      month view of task due dates, milestones, deadlines, sprint & phase ends;
+                drag a task to another day; Export .ics (Google Calendar / Outlook / Apple)
+  Workload      open tasks and hours per person vs capacity
+  Timesheets    week or month grid per person, billable vs non-billable, overtime (hours
+                above capacity), leave days shaded, Add entry, export CSV / Excel / PDF
+  Resources     hours per week, skills, leave / time off, allocation % across projects,
+                utilisation (logged / capacity), over-allocation warnings, 4-week
+                availability calendar, skill matrix
+  Goals & OKRs  company and team goals per quarter or year, key results (start, target,
+                current), linked projects and tasks, progress bars, reviews with score
+  Portfolios    group projects; health, progress, portfolio budget vs spent, strategic
+                objective, aligned goals, cross-project table
+  Reports       6 ready-made reports (progress, completion rate, team performance, time &
+                budget, time by member, risk register) + custom report builder (data set,
+                columns, filters, date range, group by with subtotals, chart), save reports,
+                export CSV / Excel / Print-PDF, export all project data as JSON
+  Setup         (managers) budget alert %, reminder days, storage limit per project,
+                Slack / Zapier / Make webhook, weekly automatic status report, desktop
+                notifications, automation rules (if -> then), custom fields for projects
+                and tasks, task templates, project templates, import, export
+Filters: search, status, health, client, manager, category, priority, tag, portfolio,
+My projects, hide completed, archived, saved filters (saved views per user).
 
-New project form: template (optional), name, client, category, status, priority, project manager,
-team members, colour, start, deadline, progress mode (auto / manual %), estimated hours, health
-(auto or manual), billing type (fixed / hourly / non-billable), budget, billing rate, internal cost
-rate, scope, goals & deliverables.
+NEW / EDIT PROJECT
+  Template, name, client, category, status, priority (from Master Lists), manager, team,
+  colour, start, deadline, progress mode, estimated hours, health, billing (fixed / hourly /
+  non-billable), budget, rate, cost rate, scope, deliverables, client currency + rate,
+  budget alert %, online payment link, tags, portfolio, goal, own task workflow (choose
+  statuses), meeting link (Zoom / Meet / Teams), repository / drive link, custom fields.
 
-Project workspace tabs:
-  Overview      progress ring, days left, health with reasons, work done vs time used vs budget
-                used, latest status update, scope & goals, tasks-by-status chart, upcoming
-                milestones, team, details
-  Tasks         list with quick status change, or Kanban board; Add task (linked to project)
-  Milestones    deliverables with owner, due date, billing amount, done tick, "Invoice" button
-  Gantt         project + milestones + tasks on a timeline with today line
-  Team          manager, members, assignees: open/done/overdue tasks and hours per person
-  Time & Budget time log (task timers + project entries), estimate used, cost (labour + linked
-                expenses), invoiced / received / unbilled, projected margin, Invoice + Add expense
-  Risks&Issues  register (probability x impact severity, owner, status, mitigation) + risk matrix
-  Updates       weekly status updates (health, summary, next steps, blockers) - team is notified
-  Activity      automatic history of the project and its tasks
+PROJECT WORKSPACE - 14 TABS
+  Overview          progress ring, days left, health reasons, schedule, budget, latest update
+  Tasks             tree list (sub-tasks indented), flags: blocked, critical path, repeats,
+                    checklist, comments, sprint, phase; quick status; bulk actions (status,
+                    assign, priority, sprint, phase, duplicate, delete); Board view;
+                    Import and Export CSV
+  Sprints           create / start / complete sprints, backlog with story points, burn-down
+                    and burn-up charts, velocity chart, retrospective notes
+  Milestones&Phases phases (with progress), milestones, invoice a milestone, ask client approval
+  Gantt             months / weeks / days zoom, drag a bar to move, drag its right edge to
+                    change the end date, drag milestones, dependency arrows, critical path
+                    (red outline + list), float, schedule conflicts, print
+  Calendar          this project's dates; drag tasks; .ics export
+  Team              project role per person (Manager / Member / Viewer), allocation %,
+                    open / done / overdue tasks, hours, skills, leave, overload warnings
+  Time & Budget     start / stop timer, time log, budget vs actual, invoices, expenses,
+                    figures in client currency, QuickBooks / Xero invoice CSV
+  Risks & Issues    register + probability x impact matrix
+  Discussion        project board: @mentions, internal vs client-visible posts, replies,
+                    emoji reactions, edit / delete own posts, team notified
+  Files             folders, upload (same name = new version), version history, preview,
+                    download, search, attach to task, client-visible flag, storage used vs
+                    limit, links to Google Drive / Dropbox / OneDrive / GitHub / GitLab
+  Client            proposal (write, print PDF, sent, accepted / rejected), client approvals
+                    of deliverables, client report (single HTML file with progress,
+                    milestones, approvals, client-visible tasks / files / messages, invoices,
+                    payment link, Approve / Request changes buttons by email), WhatsApp and
+                    email summary
+  Updates / Activity
 
-Header actions: change status, Status update, Log time, Add task, Report (print / PDF),
-Edit, Duplicate (shift all dates), Save as template, Archive, Delete (with Undo).
+PROJECT TASK (click any task)
+  Owner + more assignees, parent task (sub-tasks, any depth), depends on (loop check),
+  start / due, estimate hours, story points, phase, sprint, repeat (daily, weekdays, weekly,
+  2 weeks, monthly, until date), skill needed (suggests the least busy person with that
+  skill), meeting link, links, client-visible, goal, custom fields, checklist.
+  Quick view: checklist, sub-tasks, comments with @mentions / reactions / replies /
+  internal or client-visible, files, dependencies, time vs estimate, duplicate,
+  save as template, start timer, delete.
 
-Settings > Master Lists: Project Statuses (mark which one is "Completed") and Project Categories.
-Clients > (client) > Projects tab. Ctrl+K search finds projects.
+AUTOMATION (Setup tab)
+  Triggers: task created, task moves to a status, checklist complete, task (re)assigned,
+  deadline moved later, task overdue, milestone completed, budget % reached.
+  Actions: set status, set priority, assign, auto-assign least busy member, notify manager /
+  assignees / team, add comment, send to webhook. Message placeholders {task} {project}
+  {status} {assignee} {due} {from} {to} {pct} {milestone}.
+  Built in: next copy of a repeating task when it is completed, dependency warnings,
+  reminders for milestones, deadlines, sprints and extra assignees, weekly auto report.
+
+IMPORT: Excel .xlsx, CSV, Trello board JSON, Asana / Jira / ClickUp / Monday CSV exports
+(columns matched automatically; epics become phases, sprints are created, parent links kept).
+
+SECURITY: role permissions (Settings > Users & Roles), project roles, assigned-client
+scoping (staff also see projects where they are on the team), audit log of every change.
+
+NOT POSSIBLE IN A SINGLE OFFLINE HTML FILE (alternatives given instead)
+  Native iOS / Android app (the CRM is responsive and works in the phone browser),
+  Google / Microsoft / Dropbox / QuickBooks / Xero / GitHub API sign-in (links, CSV and
+  webhooks instead), SSO, IP whitelist, real email / push sending server (in-app + desktop
+  notifications + webhook to Zapier / Make), a separate client login (client report file
+  instead - a client login would expose company data), public REST API (JSON export instead).

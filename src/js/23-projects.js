@@ -18,7 +18,7 @@ const PRJ_HEALTH = {
 const PRJ_BILLING = [{ value: 'fixed', label: 'Fixed price' }, { value: 'hourly', label: 'Hourly (time & materials)' }, { value: 'nonbill', label: 'Non-billable / internal' }];
 const PRJ_LEVELS = [{ value: '1', label: 'Low' }, { value: '2', label: 'Medium' }, { value: '3', label: 'High' }];
 const PRJ_RISK_STATUS = [{ value: 'Open', label: 'Open' }, { value: 'Mitigating', label: 'Mitigating' }, { value: 'Closed', label: 'Closed' }];
-const PRJ_TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['milestones', 'Milestones'], ['gantt', 'Gantt'], ['team', 'Team'], ['finance', 'Time & Budget'], ['risks', 'Risks & Issues'], ['updates', 'Updates'], ['activity', 'Activity']];
+const PRJ_TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['sprints', 'Sprints'], ['milestones', 'Milestones & Phases'], ['gantt', 'Gantt'], ['calendar', 'Calendar'], ['team', 'Team'], ['finance', 'Time & Budget'], ['risks', 'Risks & Issues'], ['discussion', 'Discussion'], ['files', 'Files'], ['client', 'Client'], ['updates', 'Updates'], ['activity', 'Activity']];
 
 const Projects = {
   /* ---------- master-list helpers ---------- */
@@ -35,7 +35,7 @@ const Projects = {
 
   /* ---------- data ---------- */
   all() { return Store.s.projects || []; },
-  visible() { return Auth.byClient(this.all()); },
+  visible() { const a = new Set(Auth.byClient(this.all())); return this.all().filter((p) => a.has(p) || (typeof PM !== 'undefined' && !!PM.projRole(p))); },
   tasks(p) { return Store.s.tasks.filter((t) => t.projectId === p.id); },
   member(id) { return DB.member(id); },
   team(p) { const ids = new Set([p.managerId, ...(p.members || [])].filter(Boolean)); this.tasks(p).forEach((t) => { if (t.assignedTo) ids.add(t.assignedTo); }); return Array.from(ids).map((id) => DB.member(id)).filter(Boolean); },
@@ -113,6 +113,7 @@ const Projects = {
     if (!s.lists.projectStatuses) s.lists.projectStatuses = Seed.lists().projectStatuses;
     if (!s.lists.projectCategories) s.lists.projectCategories = Seed.lists().projectCategories;
     if (!s.settings.projectTemplates) s.settings.projectTemplates = [];
+    if (typeof PM !== 'undefined') PM.ensure();
     s.projects.forEach((p) => {
       if (p.status && !Lists.get('projectStatuses', p.status)) p.status = Lists.idByName('projectStatuses', p.status) || Lists.idByName('projectStatuses', ({ Active: 'In Progress' })[p.status] || '') || this.defaultStatus();
       if (!p.status) p.status = this.defaultStatus();
@@ -148,7 +149,19 @@ const Projects = {
       { name: 'rate', label: `Billing rate per hour (${curCode()})`, type: 'money', min: 0, help: 'For hourly projects: unbilled hours × this rate.' },
       { name: 'costRate', label: `Internal cost per hour (${curCode()})`, type: 'money', min: 0, help: 'Optional. Logged hours × this = labour cost.' },
       { name: 'description', label: 'Description / scope', type: 'textarea', full: true, rows: 3 },
-      { name: 'goals', label: 'Goals & deliverables', type: 'textarea', full: true, rows: 2, placeholder: 'One per line' }
+      { name: 'goals', label: 'Goals & deliverables', type: 'textarea', full: true, rows: 2, placeholder: 'One per line' },
+      { name: 'currencyCode', label: 'Client currency (optional, e.g. USD)', help: 'Shows the money figures in the client\'s currency too.' },
+      { name: 'currencyRate', label: `1 ${curCode()} = ? in client currency`, type: 'number', min: 0, step: 'any' },
+      { name: 'budgetAlertPct', label: 'Budget alert at % used (empty = default)', type: 'number', min: 1, max: 200 },
+      { name: 'paymentLink', label: 'Online payment link (shown in the client report)', type: 'url', placeholder: 'https://' },
+      { type: 'section', label: 'Planning & links' },
+      { name: 'tags', label: 'Tags (comma separated)', full: true, placeholder: 'e.g. website, retainer, urgent' },
+      typeof PM !== 'undefined' && PM.d.portfolios.length ? { name: 'portfolioId', label: 'Portfolio', type: 'select', options: () => PM.d.portfolios.map((x) => ({ value: x.id, label: x.name })), placeholder: '— None —' } : null,
+      typeof PM !== 'undefined' && PM.d.goals.length ? { name: 'goalId', label: 'Supports goal / OKR', type: 'select', options: () => PM.d.goals.map((x) => ({ value: x.id, label: x.name })), placeholder: '— None —' } : null,
+      { name: 'workflow', label: 'Task workflow for this project (statuses in order; empty = all task statuses)', type: 'multi', list: 'taskStatuses', options: () => listOpts('taskStatuses'), full: true },
+      { name: 'meetingLink', label: 'Meeting link (Zoom / Google Meet / Teams)', type: 'url', placeholder: 'https://' },
+      { name: 'repoUrl', label: 'Repository / shared drive link (GitHub, GitLab, Drive…)', type: 'url', placeholder: 'https://' },
+      ...(typeof PM !== 'undefined' ? PM.cfFields('project') : [])
     ].filter(Boolean);
   },
   open(proj, preset = {}) {
@@ -158,6 +171,7 @@ const Projects = {
       budget: '', billing: 'fixed', progressMode: 'auto', managerId: Auth.memberId() || '', members: [], color: themeSeries()[(this.all().length) % 8]
     }, preset);
     if (isNew && v.clientId && !preset.managerId) { const c = DB.client(v.clientId); if (c && c.assignedTo && !v.managerId) v.managerId = c.assignedTo; }
+    if (proj) Object.assign(v, { tags: (proj.tags || []).join(', '), currencyCode: (proj.currency || {}).code || '', currencyRate: (proj.currency || {}).rate || '', workflow: proj.workflow || [] }, PM.cfIn(proj, 'project'));
     formModal({
       title: isNew ? 'New project' : `Edit ${proj.code}`, size: 'lg', submit: isNew ? 'Create project' : 'Save changes',
       fields: this.fields(isNew), values: v,
@@ -165,6 +179,9 @@ const Projects = {
         if (!Auth.canSeeClient(vals.clientId)) return { clientId: 'Choose one of your clients.' };
         if (vals.progressMode !== 'manual') vals.progressManual = '';
         const tplId = vals.templateId; delete vals.templateId;
+        vals.tags = String(vals.tags || '').split(',').map((x) => x.trim()).filter(Boolean);
+        vals.currency = vals.currencyCode ? { code: String(vals.currencyCode).trim().toUpperCase().slice(0, 6), rate: Number(vals.currencyRate) || 0 } : null; delete vals.currencyCode; delete vals.currencyRate;
+        const cf = PM.cfOut(vals); vals.cf = Object.assign({}, (proj && proj.cf) || {}, cf);
         if (isNew) {
           const rec = Rec.stamp(Object.assign({ id: uid('prj'), milestones: [], risks: [], updates: [], timeLog: [] }, vals), true);
           const tpl = tplId ? (Store.s.settings.projectTemplates || []).find((t) => t.id === tplId) : null;
@@ -286,9 +303,10 @@ const Projects = {
         { name: 'due', label: 'Due date', type: 'date', required: true },
         { name: 'ownerId', label: 'Owner', type: 'select', options: memberOpts, placeholder: '— Not set —' },
         { name: 'amount', label: `Billing amount (${curCode()})`, type: 'money', min: 0, help: 'Optional: amount to invoice when this milestone is reached.' },
+        (p.phases || []).length ? { name: 'phaseId', label: 'Phase', type: 'select', options: () => (p.phases || []).map((x) => ({ value: x.id, label: x.name })), placeholder: '— No phase —' } : null,
         { name: 'done', label: 'Completed', type: 'checkbox' },
         { name: 'notes', label: 'Notes / acceptance criteria', type: 'textarea', full: true, rows: 2 }
-      ],
+      ].filter(Boolean),
       values: m ? clone(m) : { due: p.due || today(), ownerId: p.managerId || '' },
       onSubmit: (v) => {
         if (isNew) {
@@ -432,24 +450,28 @@ const Projects = {
 
 /* ---------- Gantt / timeline (pure HTML, % positions) ---------- */
 const Gantt = {
-  /* rows: [{label, sub, href, start, end, pct, color, milestone, late, done, tip}] */
-  render(rows, { empty = 'Nothing to show on the timeline yet.' } = {}) {
+  /* rows: [{id, kind task|ms, label, sub, href, start, end, pct, color, milestone, late, done, crit, deps[], indent, group, tip}]
+     opts.zoom: 1 months, 2 weeks, 4 days (wider) · opts.interactive: drag/resize bars (task + ms rows with id) */
+  render(rows, { empty = 'Nothing to show on the timeline yet.', zoom = 1, interactive = false, pid = '' } = {}) {
     const ok = rows.filter((r) => r.start || r.end); if (!ok.length) return emptyState('No dates to plot', empty);
     let from = ok.map((r) => r.start || r.end).sort()[0]; let to = ok.map((r) => r.end || r.start).sort().slice(-1)[0];
     if (today() < from) from = today(); if (today() > to) to = today();
     from = monthKey(from) + '-01'; to = addDays(monthKey(addMonths(monthKey(to) + '-01', 1)) + '-01', -1);
     const span = Math.max(1, daysBetween(from, to) + 1); const x = (d) => Math.max(0, Math.min(100, daysBetween(from, d) / span * 100));
     const months = []; for (let m = from; m <= to; m = addMonths(m, 1)) { const end = addDays(addMonths(m, 1), -1); months.push({ m, l: x(m), w: (Math.min(daysBetween(m, end), daysBetween(m, to)) + 1) / span * 100 }); }
-    const tx = x(today());
-    return html`<div class="gantt" style="--gmin:${Math.max(640, months.length * 90)}px">
-      <div class="g-row g-head"><div class="g-lab"><b>${ok.length} item(s)</b></div><div class="g-track">${months.map((m) => html`<span class="g-month" style="left:${m.l}%;width:${m.w}%">${MONTHS[+m.m.slice(5, 7) - 1]} ${m.m.slice(2, 4)}</span>`)}</div></div>
-      ${ok.map((r) => { const s = r.start || r.end; const e = r.end || r.start; const l = x(s); const w = Math.max(0.6, x(addDays(e, 1)) - l);
-        return html`<div class="g-row ${r.late ? 'late' : ''} ${r.done ? 'done' : ''}"><div class="g-lab">${r.href ? html`<a href="${r.href}">${r.label}</a>` : html`<span>${r.label}</span>`}${r.sub ? html`<small class="muted">${r.sub}</small>` : ''}</div>
-          <div class="g-track">${months.map((m) => html`<i class="g-grid" style="left:${m.l}%"></i>`)}<i class="g-today" style="left:${tx}%" data-tip="Today"></i>
-            ${r.milestone ? html`<span class="g-ms" style="left:${x(e)}%;--gc:${r.color || 'var(--theme-color, var(--brand))'}" data-tip="${r.tip || r.label}"></span>`
-              : html`<span class="g-bar" style="left:${l}%;width:${w}%;--gc:${r.color || 'var(--theme-color, var(--brand))'}" data-tip="${r.tip || r.label}"><i style="width:${Math.max(0, Math.min(100, r.pct || 0))}%"></i></span>`}
+    const weeks = []; if (zoom >= 2) { let d = from; while (new Date(d + 'T00:00:00').getDay() !== 1) d = addDays(d, 1); for (; d <= to; d = addDays(d, 7)) weeks.push({ d, l: x(d) }); }
+    const tx = x(today()); const minW = zoom >= 4 ? span * 26 : zoom >= 2 ? span * 9 : Math.max(640, months.length * 90);
+    const grid = (zoom >= 2 ? weeks.map((w) => html`<i class="g-grid wk" style="left:${w.l}%"></i>`) : []).concat(months.map((m) => html`<i class="g-grid" style="left:${m.l}%"></i>`));
+    return html`<div class="gantt ${interactive ? 'g-int' : ''}" style="--gmin:${Math.round(minW)}px" data-from="${from}" data-span="${span}" ${pid ? raw(`data-gpid="${esc(pid)}"`) : ''} data-interactive="${interactive ? '1' : '0'}"><div class="g-inner">
+      <div class="g-row g-head"><div class="g-lab"><b>${ok.length} item(s)</b></div><div class="g-track">${months.map((m) => html`<span class="g-month" style="left:${m.l}%;width:${m.w}%">${MONTHS[+m.m.slice(5, 7) - 1]} ${m.m.slice(2, 4)}</span>`)}${weeks.map((w) => html`<span class="g-wk" style="left:${w.l}%">${+w.d.slice(8)}</span>`)}</div></div>
+      ${ok.map((r) => { const s = r.start || r.end; const e = r.end || r.start; const l = x(s); const w = Math.max(0.6, x(addDays(e, 1)) - l); const drag = interactive && r.id && r.kind;
+        const attrs = r.id ? raw(`data-gid="${esc(r.id)}"${drag ? ` data-gkind="${esc(r.kind)}"` : ''}${(r.deps || []).length ? ` data-deps="${esc(r.deps.join(','))}"` : ''}`) : '';
+        return html`<div class="g-row ${r.late ? 'late' : ''} ${r.done ? 'done' : ''} ${r.crit ? 'crit' : ''} ${r.group ? 'grp' : ''}"><div class="g-lab" style="${r.indent ? 'padding-left:' + (12 + r.indent * 16) + 'px' : ''}">${r.kind === 'task' && r.id ? html`<a href="#" data-act="pt:view" data-id="${r.id}">${r.label}</a>` : r.href ? html`<a href="${r.href}">${r.label}</a>` : html`<span>${r.label}</span>`}${r.sub ? html`<small class="muted">${r.sub}</small>` : ''}</div>
+          <div class="g-track">${grid}<i class="g-today" style="left:${tx}%" data-tip="Today"></i>
+            ${r.milestone ? html`<span class="g-ms ${drag ? 'drag' : ''}" style="left:${x(e)}%;--gc:${r.color || 'var(--theme-color, var(--brand))'}" data-tip="${r.tip || r.label}" ${attrs}></span>`
+              : html`<span class="g-bar ${drag ? 'drag' : ''}" style="left:${l}%;width:${w}%;--gc:${r.color || 'var(--theme-color, var(--brand))'}" data-tip="${r.tip || r.label}" ${attrs}><i style="width:${Math.max(0, Math.min(100, r.pct || 0))}%"></i>${drag ? html`<b class="g-h" aria-hidden="true"></b>` : ''}</span>`}
           </div></div>`; })}
-    </div>`;
+    </div></div>`;
   }
 };
 
@@ -476,7 +498,9 @@ Views.projects = {
       if (f.category && p.category !== f.category) return false;
       if (f.priority && p.priority !== f.priority) return false;
       if (f.health && Projects.health(p).key !== f.health) return false;
-      if (f.mine && !(p.managerId === me || (p.members || []).includes(me) || Projects.tasks(p).some((t) => t.assignedTo === me))) return false;
+      if (f.mine && !(p.managerId === me || (p.members || []).includes(me) || Projects.tasks(p).some((t) => PM.isFor(t, me)))) return false;
+      if (f.tag && !(p.tags || []).includes(f.tag)) return false;
+      if (f.portfolio && p.portfolioId !== f.portfolio) return false;
       if (f.active && Projects.isClosed(p)) return false;
       return true;
     });
@@ -500,10 +524,13 @@ Views.projects = {
     else if (f.tab === 'timeline') body = html`<div class="card">${Gantt.render(rows.slice().sort((a, b) => ((a.start || '') > (b.start || '') ? 1 : -1)).map((p) => { const h = Projects.health(p); return { label: p.name, sub: `${p.code} · ${(DB.client(p.clientId) || {}).name || ''}`, href: '#/projects/' + p.code, start: p.start, end: p.due, pct: Projects.pct(p), color: p.color, late: Projects.isLate(p), done: Projects.kind(p.status) === 'done', tip: `${p.name}: ${fmtDate(p.start)} → ${fmtDate(p.due)} · ${Projects.pct(p)}% · ${PRJ_HEALTH[h.key].label}` }; }).concat(f.showMs ? [].concat(...rows.map((p) => (p.milestones || []).map((m) => ({ label: `◆ ${m.name}`, sub: p.code, href: '#/projects/' + p.code, end: m.due, milestone: true, color: p.color, late: Projects.msLate(m), done: m.done, tip: `${p.code} · ${m.name} — ${fmtDate(m.due)}` })))) : []))}
       <label class="chk sm g-opt"><input type="checkbox" data-vs="projects.showMs" ${f.showMs ? raw('checked') : ''}> <span>Show milestones</span></label></div>`;
     else if (f.tab === 'workload') body = this.workload();
+    else if (f.tab === 'calendar') body = PMV.calendar(rows, 'projects');
+    else if (PMHub['tab_' + f.tab]) { try { body = PMHub['tab_' + f.tab](); } catch (e) { console.warn(e); body = emptyState('Could not load', e.message); } }
     else body = rows.length ? html`<div class="proj-grid">${rows.map((p) => Projects.card(p))}</div>` : emptyState('No projects found', live.length ? 'Try changing the filters.' : 'Create your first project to start planning work.', Auth.can('projects', 'create') ? btn('New project', 'prj:new', { cls: 'primary', icon: 'plus' }) : '');
     return html`
       ${pageHead('Projects', `${open.length} active · ${hs.filter((h) => h !== 'on').length} need attention`, html`
         ${Auth.can('projects', 'edit') ? btn('Templates', 'prj:templates', { cls: 'ghost', icon: 'grid' }) : ''}
+        ${Auth.can('tasks', 'create') ? btn('Import', 'pm:import', { cls: 'ghost', icon: 'upload' }) : ''}
         ${Auth.can('projects', 'export') ? btn('Export', 'prj:export', { cls: 'ghost', icon: 'download' }) : ''}
         ${Auth.can('projects', 'create') ? btn('New project', 'prj:new', { cls: 'primary', icon: 'plus' }) : ''}`)}
       <div class="kpis">
@@ -514,8 +541,8 @@ Views.projects = {
         <div class="kpi"><small>Milestones in 14 days</small><b>${msSoon}</b></div>
         ${canMoney ? html`<div class="kpi"><small>Budget (active)</small><b>${moneyShort(sum(fins, (x) => x.budget))}</b><em>${moneyShort(sum(fins, (x) => x.spent))} spent · ${moneyShort(sum(fins, (x) => x.unbilled))} unbilled</em></div>` : ''}
       </div>
-      <div class="row-between wrap">${tabsBar('projects', [['cards', 'Cards'], ['table', 'Table'], ['board', 'Board'], ['timeline', 'Timeline'], ['workload', 'Workload']], f.tab)}</div>
-      ${f.tab === 'workload' ? '' : html`<div class="card filters">
+      <div class="pm-tabs">${tabsBar('projects', PM_HUB_TABS.filter(([id]) => id !== 'setup' || (Auth.can('projects', 'edit') && !Auth.assignedOnly())), f.tab)}</div>
+      ${!PM_FILTER_TABS.includes(f.tab) ? '' : html`<div class="card filters">
         ${fInput('projects.q', 'Search project, client, manager…')}
         ${fSelect('projects.status', 'All statuses', Projects.statusOpts())}
         ${fSelect('projects.health', 'Any health', Object.entries(PRJ_HEALTH).map(([k, x]) => ({ value: k, label: x.label })))}
@@ -523,6 +550,8 @@ Views.projects = {
         ${fSelect('projects.manager', 'Any manager', memberOpts())}
         ${fSelect('projects.category', 'All categories', listOpts('projectCategories'))}
         ${fSelect('projects.priority', 'All priorities', listOpts('priorities'))}
+        ${(() => { const tg = [...new Set([].concat(...Projects.visible().map((p) => p.tags || [])))].sort(); return tg.length ? fSelect('projects.tag', 'Any tag', tg.map((t) => ({ value: t, label: '#' + t }))) : ''; })()}
+        ${PM.d.portfolios.length ? fSelect('projects.portfolio', 'All portfolios', PM.d.portfolios.map((x) => ({ value: x.id, label: x.name }))) : ''}
         ${Auth.memberId() ? html`<label class="chk"><input type="checkbox" data-vs="projects.mine" ${f.mine ? raw('checked') : ''}> <span>My projects</span></label>` : ''}
         <label class="chk"><input type="checkbox" data-vs="projects.active" ${f.active ? raw('checked') : ''}> <span>Hide completed</span></label>
         <label class="chk"><input type="checkbox" data-vs="projects.archived" ${f.archived ? raw('checked') : ''}> <span>Show archived</span></label>
@@ -568,6 +597,7 @@ Views.projects = {
   },
   mount(root, params) {
     if (params[0]) return ProjectDetail.mount(root, params[0]);
+    if (vs('projects').tab === 'calendar') PMV.mountCalendar(root);
     let dragId = null;
     $$('[data-pdrag]', root).forEach((c) => { c.addEventListener('dragstart', (e) => { dragId = c.dataset.pdrag; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); }); c.addEventListener('dragend', () => c.classList.remove('dragging')); });
     $$('[data-pdrop]', root).forEach((col) => {
@@ -582,11 +612,13 @@ Views.projects = {
 const ProjectDetail = {
   render(code) {
     const p = DB.projectByCode(code);
-    if (!p || (p.clientId && !Auth.canSeeClient(p.clientId))) return emptyState('Project not found', 'This project does not exist or is not visible to you.', btn('Back to projects', 'nav', { extra: 'data-href="#/projects"', cls: 'primary' }));
-    const f = vs('pd', { tab: 'overview' }); if (f.code !== code) { f.code = code; f.tab = 'overview'; }
+    if (!p || !PM.canSee(p)) return emptyState('Project not found', 'This project does not exist or is not visible to you.', btn('Back to projects', 'nav', { extra: 'data-href="#/projects"', cls: 'primary' }));
+    const f = vs('pd', { tab: 'overview' }); const tk = 'pm.tab.' + ((Auth.user || {}).id || '');
+    if (f.code !== code) { f.code = code; let t = ''; try { t = localStorage.getItem(tk) || ''; } catch (e) { /* private mode */ } f.tab = PRJ_TABS.some((x) => x[0] === t) ? t : 'overview'; tstate('ptasks').sel.clear(); }
+    try { localStorage.setItem(tk, f.tab); } catch (e) { /* ignore */ }
     const c = DB.client(p.clientId) || {}; const tasks = Projects.tasks(p); const h = Projects.health(p); const pct = Projects.pct(p);
-    const canEdit = Auth.can('projects', 'edit');
-    const tabs = PRJ_TABS.map(([id, l]) => [id, l, id === 'tasks' ? tasks.length : id === 'milestones' ? (p.milestones || []).length : id === 'risks' ? (p.risks || []).filter((r) => r.status !== 'Closed').length : id === 'updates' ? (p.updates || []).length : undefined]);
+    const canEdit = PM.canManage(p); const canWork = PM.canWork(p); const run = PM.running(p);
+    const tabs = PRJ_TABS.map(([id, l]) => [id, l, id === 'tasks' ? tasks.length : id === 'milestones' ? (p.milestones || []).length : id === 'risks' ? (p.risks || []).filter((r) => r.status !== 'Closed').length : id === 'updates' ? (p.updates || []).length : id === 'discussion' ? (p.discussion || []).length || undefined : id === 'files' ? PMV.docs(p).length + (p.links || []).length || undefined : id === 'sprints' ? (p.sprints || []).filter((x) => x.status !== 'closed').length || undefined : undefined]);
     let body = '';
     try { body = this['tab_' + f.tab] ? this['tab_' + f.tab](p, { c, tasks, h, pct, canEdit }) : ''; } catch (e) { console.warn(e); body = emptyState('Could not load tab', e.message); }
     const mgr = DB.member(p.managerId);
@@ -596,15 +628,17 @@ const ProjectDetail = {
           <div class="grow-min">
             <h1>${p.name} <span class="code big">${p.code}</span></h1>
             <p class="muted"><a href="#/clients/${c.code}">${c.code || ''} · ${c.name || '—'}</a>${p.category ? html` · ${Lists.name('projectCategories', p.category)}` : ''} · ${fmtDate(p.start)} → <span class="${Projects.isLate(p) ? 'late-txt' : ''}">${fmtDate(p.due)}</span>${mgr ? html` · PM <b>${mgr.name}</b>` : ''}</p>
-            <div class="chips">${Projects.statusBadge(p.status)}${Projects.healthBadge(p, h)}${p.priority ? listBadge('priorities', p.priority) : ''}${p.archived ? badge('Archived', 'grey') : ''}${badge((PRJ_BILLING.find((b) => b.value === p.billing) || PRJ_BILLING[0]).label, 'grey')}</div>
+            <div class="chips">${Projects.statusBadge(p.status)}${Projects.healthBadge(p, h)}${p.priority ? listBadge('priorities', p.priority) : ''}${p.archived ? badge('Archived', 'grey') : ''}${badge((PRJ_BILLING.find((b) => b.value === p.billing) || PRJ_BILLING[0]).label, 'grey')}${(p.tags || []).map((t) => html`<span class="tag">#${t}</span>`)}${PM.projRole(p) && !canEdit ? badge('Your role: ' + PM.projRole(p), 'blue') : ''}</div>
+            ${p.meetingLink || p.repoUrl ? html`<div class="chips">${PMV.safeUrl(p.meetingLink) ? html`<a class="btn ghost sm" href="${p.meetingLink}" target="_blank" rel="noopener">${icon('calendar')}<span>Join meeting</span></a>` : ''}${PMV.safeUrl(p.repoUrl) ? html`<a class="btn ghost sm" href="${p.repoUrl}" target="_blank" rel="noopener">↗ <span>${PMV.linkIcon(p.repoUrl)}</span></a>` : ''}</div>` : ''}
           </div>
           <div class="pd-ring">${this.ring(pct, h)}</div>
         </div>
         <div class="pd-acts">
           ${canEdit ? html`<select class="inp sm" data-act-change="prj:setstatus" data-id="${p.id}" aria-label="Change status">${Lists.all('projectStatuses').map((s) => html`<option value="${s.id}" ${s.id === p.status ? raw('selected') : ''}>${s.name}</option>`)}</select>` : ''}
           ${canEdit ? btn('Status update', 'prj:update', { id: p.id, cls: 'primary sm', icon: 'edit' }) : ''}
-          ${canEdit ? btn('Log time', 'prj:time', { id: p.id, cls: 'ghost sm', icon: 'timer' }) : ''}
-          ${Auth.can('tasks', 'create') ? btn('Add task', 'prj:addtask', { id: p.id, cls: 'ghost sm', icon: 'plus' }) : ''}
+          ${canWork ? btn('Log time', 'prj:time', { id: p.id, cls: 'ghost sm', icon: 'timer' }) : ''}
+          ${canWork ? (run ? html`<button type="button" class="btn danger sm" data-act="pm:timerstop" data-id="${p.id}">${icon('timer')}<span data-timer="${run.start}">00:00:00</span><span>Stop</span></button>` : btn('Start timer', 'pm:timer', { id: p.id, cls: 'ghost sm', icon: 'timer' })) : ''}
+          ${canWork && Auth.can('tasks', 'create') ? btn('Add task', 'prj:addtask', { id: p.id, cls: 'ghost sm', icon: 'plus' }) : ''}
           ${btn('Report', 'prj:print', { id: p.id, cls: 'ghost sm', icon: 'print' })}
           ${canEdit ? btn('Edit', 'prj:edit', { id: p.id, cls: 'ghost sm', icon: 'edit' }) : ''}
           <span class="grow"></span>
@@ -614,7 +648,7 @@ const ProjectDetail = {
           ${Auth.can('projects', 'delete') ? btn('', 'prj:del', { id: p.id, icon: 'trash', cls: 'icon-btn danger-txt', title: 'Delete project' }) : ''}
         </div>
       </div>
-      ${tabsBar('pd', tabs, f.tab)}<div class="tab-body">${body}</div>`;
+      <div class="pm-tabs">${tabsBar('pd', tabs, f.tab)}</div><div class="tab-body">${body}</div>`;
   },
   ring(pct, h) {
     const C = 2 * Math.PI * 34; const col = PRJ_HEALTH[h.key].color;
@@ -664,12 +698,13 @@ const ProjectDetail = {
   },
 
   tab_milestones(p) {
-    const ms = (p.milestones || []).slice().sort((a, b) => (a.due > b.due ? 1 : -1)); const canEdit = Auth.can('projects', 'edit'); const canInv = Auth.can('invoices', 'create');
+    const ms = (p.milestones || []).slice().sort((a, b) => (a.due > b.due ? 1 : -1)); const canEdit = PM.canManage(p); const canInv = Auth.can('invoices', 'create');
     return html`<div class="card"><div class="row-between"><h3>Milestones & deliverables</h3>${canEdit ? btn('Add milestone', 'ms:new', { id: p.id, cls: 'primary sm', icon: 'plus' }) : ''}</div>
       ${ms.length ? html`<ul class="ms-timeline">${ms.map((m) => { const inv = m.invoiceId ? DB.invoice(m.invoiceId) : null; return html`<li class="${m.done ? 'done' : Projects.msLate(m) ? 'late' : ''}">
         <label class="ms-chk"><input type="checkbox" data-act="ms:toggle" data-id="${p.id}" data-ms="${m.id}" ${m.done ? raw('checked') : ''} ${canEdit ? '' : raw('disabled')} aria-label="Mark milestone done"></label>
         <div class="grow-min"><b class="${m.done ? 'done-txt' : ''}">${m.name}</b><div class="muted sm">${fmtDate(m.due)}${m.done ? ` · done ${fmtDate(m.doneAt)}` : Projects.msLate(m) ? ` · overdue by ${daysBetween(m.due, today())} day(s)` : ` · in ${daysBetween(today(), m.due)} day(s)`}${m.ownerId ? ` · ${DB.memberName(m.ownerId)}` : ''}</div>${m.notes ? html`<p class="sm pre">${m.notes}</p>` : ''}</div>
         ${m.amount && Auth.can('invoices') ? html`<div class="ms-amt"><b>${money(m.amount)}</b>${inv ? html`<a href="#/invoices/${inv.number}" class="sm">${inv.number} · ${DB.invStatus(inv)}</a>` : canInv ? btn('Invoice', 'ms:invoice', { id: p.id, cls: 'ghost sm', icon: 'invoices', extra: `data-ms="${esc(m.id)}"` }) : ''}</div>` : ''}
+        ${m.approval ? badge({ pending: 'Awaiting client', approved: 'Client approved', rejected: 'Changes requested' }[m.approval.status] || '', { pending: 'amber', approved: 'green', rejected: 'red' }[m.approval.status]) : canEdit ? btn('Ask client approval', 'ap:ask', { id: p.id, cls: 'ghost sm', extra: `data-ms="${esc(m.id)}"` }) : ''}
         ${canEdit ? html`<div class="row-acts show">${btn('', 'ms:edit', { id: p.id, icon: 'edit', cls: 'icon-btn sm', title: 'Edit', extra: `data-ms="${esc(m.id)}"` })}${btn('', 'ms:del', { id: p.id, icon: 'trash', cls: 'icon-btn sm', title: 'Delete', extra: `data-ms="${esc(m.id)}"` })}</div>` : ''}
       </li>`; })}</ul>` : emptyState('No milestones yet', 'Milestones mark key deliverables and payment points. Add the first one.')}</div>`;
   },
@@ -695,7 +730,7 @@ const ProjectDetail = {
     const timeCard = html`<div class="card"><div class="row-between"><h3>Time log (${f.hours.toFixed(1)} h${p.estHours ? ` of ${p.estHours} h` : ''})</h3>${canEdit ? btn('Log time', 'prj:time', { id: p.id, cls: 'primary sm', icon: 'timer' }) : ''}</div>
       ${p.estHours ? html`${progress(f.hoursPct, f.hoursPct > 100 ? 'red' : f.hoursPct > 85 ? 'amber' : 'green')}<p class="muted sm">${Math.round(f.hoursPct)}% of estimated hours used</p>` : ''}
       ${Object.keys(byM).length ? Charts.hbars(Object.entries(byM).map(([k, v]) => ({ label: k, value: Math.round(sum(v, (e) => e.min) / 6) / 10 })).sort((a, b) => b.value - a.value), { fmt: (v) => v + ' h' }) : ''}
-      ${entries.length ? html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Who</th><th>Work</th><th class="num">Hours</th><th></th></tr></thead><tbody>${entries.slice(0, 100).map((e) => html`<tr><td>${fmtDate(e.date)}</td><td>${e.who}</td><td>${e.task ? html`<a href="#/tasks/${e.task.code}">${e.task.code}</a> ` : ''}${e.note || ''}${e.billable ? '' : html` ${badge('Non-billable', 'grey')}`}</td><td class="num">${(e.min / 60).toFixed(2)}</td><td>${e.src === 'project' && canEdit ? btn('', 'pt:del', { id: p.id, icon: 'trash', cls: 'icon-btn sm', title: 'Delete entry', extra: `data-e="${esc(e.id)}"` }) : ''}</td></tr>`)}</tbody></table></div>` : html`<p class="muted sm">No time yet. Log time here or with the timer on any task of this project.</p>`}</div>`;
+      ${entries.length ? html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Who</th><th>Work</th><th class="num">Hours</th><th></th></tr></thead><tbody>${entries.slice(0, 100).map((e) => html`<tr><td>${fmtDate(e.date)}</td><td>${e.who}</td><td>${e.task ? html`<a href="#/tasks/${e.task.code}">${e.task.code}</a> ` : ''}${e.note || ''}${e.billable ? '' : html` ${badge('Non-billable', 'grey')}`}</td><td class="num">${(e.min / 60).toFixed(2)}</td><td>${e.src === 'project' && canEdit ? btn('', 'ptime:del', { id: p.id, icon: 'trash', cls: 'icon-btn sm', title: 'Delete entry', extra: `data-e="${esc(e.id)}"` }) : ''}</td></tr>`)}</tbody></table></div>` : html`<p class="muted sm">No time yet. Log time here or with the timer on any task of this project.</p>`}</div>`;
     if (!canMoney) return timeCard;
     const canInv = Auth.can('invoices', 'create');
     return html`<div class="kpis">
@@ -749,6 +784,7 @@ act('prj:setstatus', (a) => { const p = prjOf(a); if (p) Projects.setStatus(p, a
 act('prj:taskstatus', (a) => { const t = DB.task(a.dataset.id); if (t && a.value) { Tasks.setStatus(t, a.value); toast(`${t.code} → ${Lists.name('taskStatuses', a.value)}`); } });
 act('prj:addtask', (a) => {
   const p = prjOf(a); if (!p) return;
+  if (typeof PMV !== 'undefined') { PMV.openTask(p); return; }
   const wk = addDays(today(), 7); const pre = { clientId: p.clientId, projectId: p.id, due: p.due && p.due >= today() && p.due < wk ? p.due : wk };
   if (p.managerId) pre.assignedTo = p.managerId;
   Tasks.open(null, pre);
@@ -801,7 +837,7 @@ act('rk:del', async (a) => {
   Store.commit(() => { p.risks = p.risks.filter((x) => x.id !== r.id); Rec.stamp(p); });
   Auth.audit('delete', 'projects', `${p.code}: ${r.type.toLowerCase()} "${r.title}" deleted`, { recordId: p.id });
 });
-act('pt:del', async (a) => {
+act('ptime:del', async (a) => {
   const p = prjOf(a); const e = p && (p.timeLog || []).find((x) => x.id === a.dataset.e); if (!e) return;
   if (!(await confirmDlg('Delete this time entry?', { danger: true, ok: 'Delete' }))) return;
   Store.commit(() => { p.timeLog = p.timeLog.filter((x) => x.id !== e.id); Rec.stamp(p); });
