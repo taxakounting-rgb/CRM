@@ -15,7 +15,7 @@ const PRJ_HEALTH = {
   done: { label: 'Completed', tone: 'blue', color: '#2a78d6' },
   hold: { label: 'Paused', tone: 'grey', color: '#9a9a9a' }
 };
-const PRJ_BILLING = [{ value: 'fixed', label: 'Fixed price' }, { value: 'hourly', label: 'Hourly (time & materials)' }, { value: 'nonbill', label: 'Non-billable / internal' }];
+const PRJ_BILLING = [{ value: 'fixed', label: 'Fixed price' }, { value: 'milestone', label: 'Milestone / phase billing' }, { value: 'hourly', label: 'Hourly (time & materials)' }, { value: 'nonbill', label: 'Non-billable / internal' }];
 const PRJ_LEVELS = [{ value: '1', label: 'Low' }, { value: '2', label: 'Medium' }, { value: '3', label: 'High' }];
 const PRJ_RISK_STATUS = [{ value: 'Open', label: 'Open' }, { value: 'Mitigating', label: 'Mitigating' }, { value: 'Closed', label: 'Closed' }];
 const PRJ_TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['sprints', 'Sprints'], ['milestones', 'Milestones & Phases'], ['gantt', 'Gantt'], ['calendar', 'Calendar'], ['team', 'Team'], ['finance', 'Time & Budget'], ['risks', 'Risks & Issues'], ['discussion', 'Discussion'], ['files', 'Files'], ['client', 'Client'], ['updates', 'Updates'], ['activity', 'Activity']];
@@ -146,6 +146,7 @@ const Projects = {
       { type: 'section', label: 'Budget & billing' },
       { name: 'billing', label: 'Billing type', type: 'select', options: PRJ_BILLING, required: true },
       { name: 'budget', label: `Budget / contract value (${curCode()})`, type: 'money', min: 0 },
+      { name: 'autoInvoice', label: 'Milestone billing: create the invoice automatically when a phase / milestone is completed', type: 'checkbox', full: true },
       { name: 'rate', label: `Billing rate per hour (${curCode()})`, type: 'money', min: 0, help: 'For hourly projects: unbilled hours × this rate.' },
       { name: 'costRate', label: `Internal cost per hour (${curCode()})`, type: 'money', min: 0, help: 'Optional. Logged hours × this = labour cost.' },
       { name: 'description', label: 'Description / scope', type: 'textarea', full: true, rows: 3 },
@@ -168,10 +169,10 @@ const Projects = {
     const isNew = !proj;
     const v = proj ? clone(proj) : Object.assign({
       status: this.defaultStatus(), priority: Lists.idByName('priorities', 'Medium') || '', start: today(), due: addDays(today(), 30),
-      budget: '', billing: 'fixed', progressMode: 'auto', managerId: Auth.memberId() || '', members: [], color: themeSeries()[(this.all().length) % 8]
+      budget: '', billing: 'fixed', autoInvoice: true, progressMode: 'auto', managerId: Auth.memberId() || '', members: [], color: themeSeries()[(this.all().length) % 8]
     }, preset);
     if (isNew && v.clientId && !preset.managerId) { const c = DB.client(v.clientId); if (c && c.assignedTo && !v.managerId) v.managerId = c.assignedTo; }
-    if (proj) Object.assign(v, { tags: (proj.tags || []).join(', '), currencyCode: (proj.currency || {}).code || '', currencyRate: (proj.currency || {}).rate || '', workflow: proj.workflow || [] }, PM.cfIn(proj, 'project'));
+    if (proj) Object.assign(v, { tags: (proj.tags || []).join(', '), currencyCode: (proj.currency || {}).code || '', currencyRate: (proj.currency || {}).rate || '', workflow: proj.workflow || [], autoInvoice: proj.autoInvoice !== false }, PM.cfIn(proj, 'project'));
     formModal({
       title: isNew ? 'New project' : `Edit ${proj.code}`, size: 'lg', submit: isNew ? 'Create project' : 'Save changes',
       fields: this.fields(isNew), values: v,

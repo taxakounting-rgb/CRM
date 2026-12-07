@@ -1,5 +1,5 @@
-PROJECT MANAGEMENT MODULE (v0.4.0 - Pro)
-========================================
+PROJECT MANAGEMENT MODULE (v0.5.0 - Pro + Milestone billing)
+============================================================
 Sidebar > Projects. Everything else in the CRM is unchanged.
 
 PROJECTS PAGE - 13 TABS
@@ -67,6 +67,27 @@ PROJECT WORKSPACE - 14 TABS
                     payment link, Approve / Request changes buttons by email), WhatsApp and
                     email summary
   Updates / Activity
+
+MILESTONE / PHASE BILLING (new in v0.5.0)
+  Project > Time & Budget (also on Milestones & Phases). Needs the Invoices permission.
+  1. New project: Billing type "Milestone / phase billing", Total fee, tick "create the
+     invoice automatically".
+  2. Billing plan: total fee + phases, each "% of fee" or a fixed amount, target date;
+     quick split 100% / 50-50 / 30-40-30 / 4 x 25%; shows allocated vs not allocated.
+     Milestones with an Amount are billing stages too.
+  3. Mark complete (billing table, phase card or milestone tick). Open tasks -> warning.
+  4. Invoice created automatically as Draft: line "<project> - Phase n: <name>", amount,
+     default tax % and due days from Settings, default terms, notes with stage n of N,
+     total fee, invoiced before, remaining. Linked to the project and the stage.
+  5. "Invoice is ready" dialog: Email (composer, marks Sent), WhatsApp, PDF, Open, Later.
+  6. Record payment on the row -> invoice Paid -> Received / Outstanding update.
+  Card: Total fee, Invoiced so far, Received, Outstanding, Remaining to invoice, bar,
+  table with Complete / Pending, invoice no. + status. Statement (print / PDF), WhatsApp
+  summary, billing schedule in the client report, "Ready to invoice" list on the Projects
+  dashboard, reminder on the project Overview. Auto-invoice off -> stage shows
+  "Not invoiced" + Create invoice button and the manager is notified. Invoiced stages are
+  locked (amount); cancel the invoice in Invoices to change it. Automation trigger
+  "A phase is completed" added.
 
 PROJECT TASK (click any task)
   Owner + more assignees, parent task (sub-tasks, any depth), depends on (loop check),

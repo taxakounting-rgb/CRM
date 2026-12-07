@@ -66,3 +66,9 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 - Task extras (project tasks only): parentId, dependsOn[], assignees[], estHours, points, sprintId, phaseId, pRecur/pRecurUntil/pNextId, skill, meetingLink, links[], clientVisible, goalId, cf{}; comments get visibility, reactions, parentId. Documents get projectId, folder, visibility.
 - Permissions: `PM.canSee / canManage / canWork` (project role + role matrix). `Projects.visible()` = client scope + projects where the user is on the team.
 - Automations run in `PM.observe()` (Bus 'change' diff) and `PM.sweep()` (every 10 min, deduped in pm.fired). Test: scratchpad Playwright flows (create, tasks, all tabs, sprints, Gantt drag, files, client report, hub tabs, goals, portfolio, reports, setup, import).
+
+## Milestone / phase billing (v0.5.0, latest)
+- `src/js/29-pm-billing.js` (`PMBill`) + `.bill-*` styles at the end of `20-projects.css`. Billing type `milestone` added to `PRJ_BILLING`; project field `autoInvoice` (default true).
+- Billing stages = phases and milestones with an amount: `billBy 'pct'|'amount'`, `pct`, `amount`, `done`, `doneAt`, `invoiceId`. Fee = `p.budget`. `PMBill.sum(p)` → fee, planned, invoiced (pre-tax stage amounts with a live invoice), received, outstanding, remaining.
+- `26-pm-core.js` fires `phase_done`; `PM.builtin` calls `PMBill.onStageDone` for `milestone_done` / `phase_done` → `createInvoice` (Draft, `projectId`, `stageId`, `stageKind`, Settings tax/due days/default T&C) → `sendDlg` (Email via `Invoices.email`, WhatsApp via `inv:wa`, PDF). Auto-invoice off → "ready to invoice" toast + manager notification.
+- Card wraps `ProjectDetail.tab_finance` / `tab_milestones`; `PMV.phasesCard` / `PMV.phaseOpen` overridden; billing section in `PMV.clientReport`; "Ready to invoice" on `PMHub.tab_dashboard`. Actions `bl:*`. Test: scratchpad t5.cjs.

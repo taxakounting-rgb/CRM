@@ -15,6 +15,7 @@ const PM_TRIGGERS = [
   { value: 'due_extended', label: 'A task deadline is moved later' },
   { value: 'task_overdue', label: 'A task becomes overdue' },
   { value: 'milestone_done', label: 'A milestone is completed' },
+  { value: 'phase_done', label: 'A phase is completed' },
   { value: 'budget_pct', label: 'Project budget used reaches a %' }
 ];
 const PM_ACTIONS = [
@@ -187,7 +188,8 @@ const PM = {
   snapshot() {
     const t = new Map(); Store.s.tasks.forEach((x) => { if (!x.projectId) return; const st = x.subtasks || []; t.set(x.id, { s: x.status, a: x.assignedTo, d: x.due, cl: st.length > 0 && st.every((y) => y.done) }); });
     const m = new Map(); Projects.all().forEach((p) => (p.milestones || []).forEach((y) => m.set(y.id, { done: !!y.done, p: p.id })));
-    return { t, m };
+    const ph = new Map(); Projects.all().forEach((p) => (p.phases || []).forEach((y) => ph.set(y.id, { done: !!y.done, p: p.id })));
+    return { t, m, ph };
   },
   observe() {
     if (!Store.s || !Auth.user || this.busy) return;
@@ -203,6 +205,7 @@ const PM = {
       if (o.d && v.d && v.d > o.d) ev.push({ type: 'due_extended', id, from: o.d, to: v.d });
     });
     cur.m.forEach((v, id) => { const o = this.snap.m.get(id); if (o && !o.done && v.done) ev.push({ type: 'milestone_done', id, p: v.p }); });
+    cur.ph.forEach((v, id) => { const o = (this.snap.ph || new Map()).get(id); if (o && !o.done && v.done) ev.push({ type: 'phase_done', id, p: v.p }); });
     this.snap = cur;
     if (!ev.length) return;
     this.busy = true;
@@ -211,13 +214,14 @@ const PM = {
   },
   /* Behaviour that is always on: recurrence and dependency warnings. */
   builtin(e) {
+    if ((e.type === 'milestone_done' || e.type === 'phase_done') && typeof PMBill !== 'undefined') PMBill.onStageDone(e);
     const t = e.id && DB.task(e.id); if (!t) return;
     if (e.type === 'task_status' && Lists.isDone(e.to) && !Lists.isDone(e.from) && t.pRecur) Store.commit(() => this.spawnRecur(t), { silent: true });
     if (e.type === 'task_status' && e.to !== Lists.firstStatus()) { const b = this.blockedBy(t); if (b.length) toast(`${t.code} depends on ${b.map((x) => x.code).join(', ')}, which ${b.length > 1 ? 'are' : 'is'} not finished yet`, 'warn', { timeout: 6000 }); }
   },
   ctx(e) {
     const t = e.id ? DB.task(e.id) : null; const p = DB.project(t ? t.projectId : e.p); if (!p) return null;
-    const m = e.type === 'milestone_done' ? (p.milestones || []).find((x) => x.id === e.id) : null;
+    const m = e.type === 'milestone_done' ? (p.milestones || []).find((x) => x.id === e.id) : e.type === 'phase_done' ? (p.phases || []).find((x) => x.id === e.id) : null;
     return { t, p, m, vars: { task: t ? `${t.code} ${t.title}` : m ? m.name : '', project: `${p.code} ${p.name}`, status: t ? Lists.name('taskStatuses', t.status) : '', due: t ? fmtDate(t.due) : '', assignee: t ? DB.memberName(t.assignedTo) : '', from: e.from ? (e.type === 'due_extended' ? fmtDate(e.from) : Lists.name('taskStatuses', e.from)) : '', to: e.to ? (e.type === 'due_extended' ? fmtDate(e.to) : Lists.name('taskStatuses', e.to)) : '', pct: e.pct || '', user: Auth.user ? Auth.user.name : '' } };
   },
   handle(e) {

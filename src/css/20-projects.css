@@ -147,3 +147,22 @@ i.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-alig
 @media(max-width:900px){.grid-3,.ptv,.files-l,.rep-layout{grid-template-columns:1fr}.ptv-side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px}.cal-d{min-height:64px}.pm-ev{font-size:10px}.goal-grid{grid-template-columns:1fr}}
 @media print{.g-h,svg.g-arrows{display:none}}
 .pm-tabs{width:100%}.pm-tabs .tabs{flex-wrap:wrap;overflow:visible;row-gap:0}
+
+/* ---------- Milestone billing (29-pm-billing.js) ---------- */
+.bill-card h3 .badge{margin-left:8px;vertical-align:middle}
+.bill-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0 10px}
+.bill-kpis>div{background:var(--bg-2,rgba(var(--theme-rgb),.05));border-radius:10px;padding:10px 12px}
+.bill-kpis small{display:block;color:var(--muted);font-size:12px}
+.bill-kpis b{font-size:18px}.bill-kpis b.ok{color:#11734b}.bill-kpis b.warn{color:#b54708}
+.bill-bar{display:flex;height:10px;border-radius:6px;background:var(--line,#e5e7eb);overflow:hidden;margin-bottom:12px}
+.bill-bar i{display:block;height:100%}.bill-bar .rc{background:#16a34a}.bill-bar .iv{background:var(--theme-color,var(--brand))}
+.bill-tbl tr.st-done td:first-child{box-shadow:inset 3px 0 0 #16a34a}
+.bill-tbl tfoot td{font-weight:600;border-top:2px solid var(--line,#e5e7eb)}
+.bill-tbl .row-acts{flex-wrap:wrap;justify-content:flex-end}
+.ok-txt{color:#11734b;font-weight:600}.late-txt{color:#b42318;font-weight:600}
+.bill-ready{display:flex;gap:14px;align-items:flex-start}.bill-ready .bill-ok{font-size:34px;line-height:1}.bill-ready h3{margin:0 0 6px}
+.bill-alloc{padding:8px 12px;border-radius:8px;background:var(--bg-2,rgba(var(--theme-rgb),.05))}
+.bill-ready-list .list li{padding:8px 0;border-bottom:1px solid var(--line,#eee)}
+.phase.done{opacity:.92}.phase .btn.sm{margin-top:8px}
+.link-btn{background:none;border:0;padding:0;color:var(--theme-color,var(--brand));font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366}
