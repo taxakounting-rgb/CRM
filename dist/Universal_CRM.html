@@ -769,6 +769,21 @@ i.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-alig
 .link-btn{background:none;border:0;padding:0;color:var(--theme-color,var(--brand));font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366}
 
+/* ---------- Vendor bills (31-vendors.js) & Recycle Bin (30-recycle-bin.js) ---------- */
+.filters .seg{margin-right:6px}
+.seg>button{border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;font-weight:500;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg>button:hover{background:var(--grey-bg)}
+.seg>button.on{background:var(--theme-color,var(--brand));color:#fff}
+.bill-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.bill-file{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:var(--card,#fff);font:inherit;font-size:13px;color:var(--text);cursor:pointer}
+.bill-file.new{border-style:dashed}
+.bill-file .ic{width:16px;height:16px}
+.bin-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.bin-chip{border:1px solid var(--line);background:var(--card,#fff);color:var(--text);border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.bin-chip b{margin-left:4px;color:var(--muted);font-weight:600}
+.bin-chip.on{background:var(--theme-color,var(--brand));border-color:transparent;color:#fff}.bin-chip.on b{color:#fff}
+.kpi em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
+
 </style>
 </head>
 <body>
@@ -8696,6 +8711,730 @@ act('bl:inv', (a) => { const p = prjOf(a); const s = p && PMBill.find(p, a.datas
 act('bl:print', (a) => { const p = prjOf(a); if (p) PMBill.print(p); });
 act('bl:wa', (a) => { const p = prjOf(a); if (!p) return; const c = DB.client(p.clientId) || {}; window.open(`https://wa.me/${String(c.mobile || c.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(PMBill.text(p))}`, '_blank', 'noopener'); });
 act('bl:invwa', (a) => { const inv = DB.invoice(a.dataset.id); if (!inv) return; if (inv.status === 'Draft') { Store.commit(() => { inv.status = 'Sent'; }); Auth.audit('edit', 'invoices', `${inv.number} sent by WhatsApp`, { recordId: inv.id }); } Actions['inv:wa']({ dataset: { id: inv.id } }); });
+
+/* ==========================================================================
+   30-recycle-bin.js — Recycle Bin for every deleted record.
+   Deleting a client, credential, task, invoice (with its payments), payment,
+   expense, document / file, team member, user, service record, deadline, note,
+   project, bank account, messaging contact, vendor, vendor bill or vendor
+   payment moves it to Store.s.trash instead of erasing it. From the Recycle Bin
+   page it can be viewed, restored (with the client / invoice / vendor it needs)
+   or deleted for good. Items are removed automatically after
+   settings.binDays (default 30, 0 = keep until emptied). Document files stay
+   in storage until the document is deleted for good.
+   ========================================================================== */
+const binCName = (id) => { const c = id && DB.client(id); return c ? `${c.code} · ${c.name}` : ''; };
+const BIN_TYPES = {
+  clients: { label: 'Client', module: 'clients', name: (x) => `${x.code || ''} · ${x.name || ''}`, sub: (x) => [x.mobile || x.phone, x.email, x.businessName].filter(Boolean).join(' · '), link: (x) => '#/clients/' + x.code, code: 'client' },
+  creds: { label: 'Credential', module: 'vault', name: (x) => (typeof Vault !== 'undefined' && Vault.typeName ? Vault.typeName(x) : 'Credential'), sub: (x) => binCName(x.clientId), link: () => '#/vault' },
+  tasks: { label: 'Task', module: 'tasks', name: (x) => `${x.code || ''} · ${x.title || ''}`, sub: (x) => binCName(x.clientId), link: (x) => '#/tasks/' + x.code, code: 'task' },
+  invoices: { label: 'Invoice', module: 'invoices', name: (x) => x.number, sub: (x) => [binCName(x.clientId), money(DB.invTotal(x).total)].filter(Boolean).join(' · '), link: (x) => '#/invoices/' + x.number, code: 'inv', field: 'number' },
+  payments: { label: 'Payment received', module: 'invoices', name: (x) => x.number || 'Payment', sub: (x) => [money(x.amount), binCName(x.clientId), (DB.invoice(x.invoiceId) || {}).number].filter(Boolean).join(' · '), code: 'rcpt', field: 'number' },
+  expenses: { label: 'Expense', module: 'invoices', name: (x) => x.number || 'Expense', sub: (x) => [money(x.amount), Lists.name('expenseCategories', x.category), x.payee].filter(Boolean).join(' · '), code: 'exp', field: 'number' },
+  documents: { label: 'Document', module: 'documents', name: (x) => `${x.code || ''} ${x.name || ''}`.trim(), sub: (x) => [binCName(x.clientId), x.projectId ? (DB.project(x.projectId) || {}).name : '', `${(x.versions || []).length} version(s)`].filter(Boolean).join(' · '), link: () => '#/documents', code: 'doc' },
+  team: { label: 'Team member', module: 'team', name: (x) => `${x.code || ''} · ${x.name || ''}`, sub: (x) => [Lists.name('designations', x.designation), x.email].filter((v) => v && v !== '—').join(' · '), link: () => '#/team', code: 'emp' },
+  users: { label: 'User', module: 'users', name: (x) => `${x.name || ''} (${x.username})`, sub: (x) => (Auth.role(x) || {}).name || '' },
+  services: { label: 'Service record', module: 'services', name: (x) => Lists.name('services', x.service), sub: (x) => [binCName(x.clientId), x.period].filter(Boolean).join(' · '), link: () => '#/services' },
+  compliance: { label: 'Deadline', module: 'compliance', name: (x) => x.name, sub: (x) => Lists.name('authorities', x.authority), link: () => '#/compliance' },
+  notes: { label: 'Client note', module: 'clients', name: (x) => String(x.text || '').slice(0, 80), sub: (x) => binCName(x.clientId) },
+  projects: { label: 'Project', module: 'projects', name: (x) => `${x.code || ''} · ${x.name || ''}`, sub: (x) => binCName(x.clientId), link: (x) => '#/projects/' + x.code, code: 'prj' },
+  accounts: { label: 'Bank account', module: 'invoices', name: (x) => x.name, sub: (x) => (x.type === 'bank' ? 'Bank account' : 'Cash') },
+  axContacts: { label: 'Messaging contact', module: 'messaging', name: (x) => x.name, sub: (x) => [x.phone, x.email, x.company].filter(Boolean).join(' · ') },
+  vendors: { label: 'Vendor', module: 'invoices', name: (x) => `${x.code || ''} · ${x.name || ''}`, sub: (x) => [x.phone, x.email].filter(Boolean).join(' · '), code: 'vend' },
+  bills: { label: 'Vendor bill', module: 'invoices', name: (x) => `${x.number}${x.vendorRef ? ' (' + x.vendorRef + ')' : ''}`, sub: (x) => [(typeof Payables !== 'undefined' ? Payables.vendorName(x.vendorId) : ''), typeof Payables !== 'undefined' ? money(Payables.total(x).total) : ''].filter(Boolean).join(' · '), code: 'bill', field: 'number' },
+  billPayments: { label: 'Vendor payment', module: 'invoices', name: (x) => x.number, sub: (x) => [money(x.amount), typeof Payables !== 'undefined' ? Payables.vendorName(x.vendorId) : ''].filter(Boolean).join(' · '), code: 'vpay', field: 'number' }
+};
+/* Record fields never shown in the preview. */
+const BIN_HIDE = /^(password|pass|hash|salt|pwHash|secret|secrets|totp|twofa|photo|logo|layout|key|iv|cipher|token|_.*)$/i;
+
+const Bin = {
+  ensure() { const s = Store.s; if (!Array.isArray(s.trash)) s.trash = []; if (s.settings && s.settings.binDays === undefined) s.settings.binDays = 30; },
+  all() { this.ensure(); return Store.s.trash; },
+  days() { const d = Number((Store.s.settings || {}).binDays); return Number.isFinite(d) ? d : 30; },
+  type(e) { return BIN_TYPES[e.coll] || { label: 'Record', module: e.module || 'settings', name: () => e.label || 'Record', sub: () => '' }; },
+  name(e) { try { return this.type(e).name(e.item) || e.label; } catch (err) { return e.label || 'Record'; } },
+  sub(e) { try { return this.type(e).sub(e.item) || ''; } catch (err) { return ''; } },
+  expiresIn(e) { const d = this.days(); return d ? Math.max(0, d - daysBetween(String(e.deletedAt).slice(0, 10), today())) : null; },
+  /* Items this user may see: module permission + assigned-client scope. */
+  visible() {
+    return this.all().filter((e) => Auth.can(this.type(e).module) && this.scopeOk(e));
+  },
+  /* Assigned-only roles / branch view: only records of their own clients (also when that client is in the bin). */
+  scopeOk(e) {
+    const x = e.item || {}; if (!Auth.assignedOnly() && !UIState.branch) return true;
+    const own = (c) => !!c && (!Auth.assignedOnly() || c.assignedTo === Auth.memberId()) && (!UIState.branch || c.branch === UIState.branch);
+    if (e.coll === 'clients') return own(x);
+    if (!x.clientId) return !Auth.assignedOnly() && !UIState.branch;
+    if (Auth.canSeeClient(x.clientId)) return true;
+    const ce = this.all().find((b) => b.coll === 'clients' && b.item && b.item.id === x.clientId); return !!ce && own(ce.item);
+  },
+  entry(coll, item, label, module, extra) {
+    return { id: uid('bin'), coll, item, label: label || '', module: module || this.type({ coll }).module, extra: extra || null, idx: Array.isArray(Store.s[coll]) ? Store.s[coll].indexOf(item) : -1, deletedAt: new Date().toISOString(), deletedBy: Auth.user ? Auth.user.name : 'System', deletedById: Auth.user ? Auth.user.id : '' };
+  },
+  add(e) { const t = this.all(); t.unshift(e); if (t.length > 3000) t.splice(3000).forEach((x) => this.dropFiles(x)); return e; },
+  /* Remove a record from its collection into the bin. mutate(s) runs extra changes in the same commit. */
+  removeWith(coll, item, label, module, extra, mutate) {
+    const arr = Store.s[coll]; const idx = arr ? arr.indexOf(item) : -1; if (idx < 0) return null;
+    const e = this.entry(coll, item, label, module, extra);
+    Store.commit((s) => { if (mutate) mutate(s); s[coll].splice(s[coll].indexOf(item), 1); this.add(e); });
+    Auth.audit('delete', module, `Deleted ${label} (moved to the Recycle Bin)`, { recordId: item.id, old: extra ? Object.assign({ record: item }, extra) : item });
+    this.toastDeleted(e);
+    return e;
+  },
+  toastDeleted(e) {
+    toast(`${e.label || this.type(e).label} moved to the Recycle Bin`, 'ok', { timeout: 6000, undo: () => this.restore(e, { undo: true }) });
+  },
+  /* Bin entries this one needs (its client / invoice / vendor / bill / project is also in the bin). */
+  needs(e) {
+    const x = e.item || {}; const out = []; const find = (coll, id) => id && this.all().find((b) => b.coll === coll && b.item && b.item.id === id);
+    [['clients', x.clientId], ['invoices', e.coll === 'payments' ? x.invoiceId : ''], ['vendors', x.vendorId], ['bills', e.coll === 'billPayments' ? x.billId : ''], ['projects', e.coll === 'tasks' || e.coll === 'documents' ? x.projectId : '']]
+      .forEach(([c, id]) => { const b = find(c, id); if (b && b !== e) out.push(b); });
+    return out;
+  },
+  /* Make a restored record's code / number unique again if a new record took it meanwhile. */
+  fixCode(e) {
+    const T = this.type(e); const f = T.field || 'code'; const x = e.item; if (!T.code || !x[f]) return '';
+    if (!(Store.s[e.coll] || []).some((y) => y !== x && y[f] === x[f])) return '';
+    const old = x[f]; x[f] = T.code === 'client' ? Store.clientCode(x.name) : Store.next(T.code); return ` (its number ${old} was in use, now ${x[f]})`;
+  },
+  canRestore() { return Auth.can('recyclebin', 'edit'); },
+  async restore(e, opts = {}) {
+    if (!this.all().includes(e)) return false;
+    if (!opts.undo && !this.canRestore()) { toast('Your role cannot restore from the Recycle Bin', 'warn'); return false; }
+    const T = this.type(e); const x = e.item;
+    if (!opts.undo && !opts.noDeps) {
+      const need = this.needs(e);
+      if (need.length && await confirmDlg(html`<b>${this.name(e)}</b> belongs to ${need.map((n) => html`<b>${this.type(n).label.toLowerCase()} ${this.name(n)}</b>`)}, which ${need.length > 1 ? 'are' : 'is'} also in the Recycle Bin. Restore ${need.length > 1 ? 'them' : 'it'} too?`, { ok: 'Restore both' })) {
+        for (const n of need) await this.restore(n, { noDeps: true, quiet: true });
+      }
+    }
+    if (e.coll === 'axContacts') {
+      if (typeof AX === 'undefined') { toast('Messaging is not available', 'warn'); return false; }
+      const j = await AX.run('contact_save', { contact: x }); if (!j) return false;
+      Store.commit(() => { this.all().splice(this.all().indexOf(e), 1); });
+      Auth.audit('restore', 'messaging', `Restored messaging contact ${x.name}`); if (!opts.quiet) toast(`Contact ${x.name} restored`); return true;
+    }
+    const arr = Store.s[e.coll]; if (!Array.isArray(arr)) { toast('This kind of record cannot be restored in this version', 'err'); return false; }
+    if (arr.some((y) => y.id === x.id)) { Store.commit(() => { this.all().splice(this.all().indexOf(e), 1); }); if (!opts.quiet) toast('This record already exists — removed from the bin', 'info'); return true; }
+    if (e.coll === 'users' && arr.some((u) => String(u.username).toLowerCase() === String(x.username).toLowerCase())) { toast(`Username "${x.username}" is now used by another user. Rename that user first.`, 'err', { timeout: 7000 }); return false; }
+    let note = '';
+    Store.commit((s) => {
+      note = this.fixCode(e);
+      s[e.coll].splice(e.idx >= 0 ? Math.min(e.idx, s[e.coll].length) : s[e.coll].length, 0, x);
+      const ex = e.extra || {};
+      if (e.coll === 'invoices' && ex.payments) ex.payments.forEach((p) => { if (!s.payments.some((y) => y.id === p.id)) s.payments.push(p); });
+      if (e.coll === 'bills' && ex.payments) { s.billPayments = s.billPayments || []; ex.payments.forEach((p) => { if (!s.billPayments.some((y) => y.id === p.id)) s.billPayments.push(p); }); }
+      if (e.coll === 'projects' && ex.tasks) s.tasks.forEach((t) => { if (ex.tasks.includes(t.id) && !t.projectId) t.projectId = x.id; });
+      if (x.clientId && ['invoices', 'tasks', 'documents', 'services', 'creds', 'projects'].includes(e.coll)) Timeline.add(x.clientId, 'status', `${T.label} ${this.name(e)} restored from the Recycle Bin`);
+      this.all().splice(this.all().indexOf(e), 1);
+    });
+    Auth.audit('restore', e.module || T.module, `${opts.undo ? 'Undo delete' : 'Restored from the Recycle Bin'}: ${T.label} ${this.name(e)}${note}`, { recordId: x.id });
+    if (!opts.quiet) toast(`${T.label} ${this.name(e)} restored${note}`, 'ok', { timeout: note ? 7000 : 3200 });
+    return true;
+  },
+  /* Files that belong only to this bin entry (document versions, bill attachments). */
+  dropFiles(e) {
+    const vids = []; const x = e.item || {};
+    if (e.coll === 'documents') (x.versions || []).forEach((v) => vids.push(v.vid));
+    if (e.coll === 'bills') (x.files || []).forEach((f) => vids.push(f.vid));
+    const live = new Set(); (Store.s.documents || []).forEach((d) => (d.versions || []).forEach((v) => live.add(v.vid))); (Store.s.bills || []).forEach((b) => (b.files || []).forEach((f) => live.add(f.vid)));
+    vids.filter((v) => v && !live.has(v)).forEach((v) => { IDB.del('blobs', v).catch(() => {}); if (typeof Cloud !== 'undefined' && Cloud.delBlob) Cloud.delBlob(v).catch(() => {}); });
+  },
+  purge(list, why) {
+    if (!list.length) return;
+    Store.commit(() => { const t = this.all(); list.forEach((e) => { const i = t.indexOf(e); if (i >= 0) t.splice(i, 1); }); });
+    list.forEach((e) => this.dropFiles(e));
+    Auth.audit('delete', 'recyclebin', `${why || 'Deleted for good'}: ${list.length > 3 ? `${list.length} item(s)` : list.map((e) => `${this.type(e).label} ${this.name(e)}`).join(', ')}`);
+  },
+  /* Remove items older than the retention period (runs on sign-in and every hour). */
+  autoPurge() {
+    if (!Store.s || !Auth.user) return; this.ensure(); const d = this.days(); if (!d) return;
+    const old = this.all().filter((e) => daysBetween(String(e.deletedAt).slice(0, 10), today()) >= d);
+    if (old.length) this.purge(old, `Removed after ${d} days in the Recycle Bin`);
+  },
+  /* ---------- views ---------- */
+  preview(e) {
+    const x = e.item || {}; const T = this.type(e);
+    const label = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).replace(/ Id$/, '');
+    const val = (k, v) => {
+      if (v === null || v === undefined || v === '') return null;
+      if (k === 'clientId') return binCName(v) || v; if (k === 'assignedTo' || k === 'managerId' || k === 'ownerId' || k === 'memberId') return DB.memberName(v);
+      if (k === 'accountId') return Accounts.name(v); if (k === 'vendorId' && typeof Payables !== 'undefined') return Payables.vendorName(v); if (k === 'invoiceId') return (DB.invoice(v) || {}).number || v; if (k === 'projectId') return (DB.project(v) || {}).name || v; if (k === 'roleId') return (Store.s.roles.find((r) => r.id === v) || {}).name || v;
+      if (Array.isArray(v)) return v.length ? `${v.length} item(s)` : null;
+      if (typeof v === 'object') return null; if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+      if (/(At|^date|^due|^start|^expiry)$/.test(k) && /^\d{4}-\d\d-\d\d/.test(v)) return String(v).length > 10 ? fmtDateTime(v) : fmtDate(v);
+      return String(v).length > 300 ? String(v).slice(0, 300) + '…' : String(v);
+    };
+    const rows = Object.keys(x).filter((k) => !BIN_HIDE.test(k) && k !== 'id').map((k) => [label(k), val(k, x[k])]).filter(([, v]) => v !== null);
+    if (e.coll === 'creds' && x.fields) Object.entries(x.fields).forEach(([k, v]) => { if (v && typeof v !== 'object') rows.push([k, String(v)]); });
+    const items = Array.isArray(x.items) && x.items.length ? html`<table class="tbl"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th></tr></thead><tbody>${x.items.map((it) => html`<tr><td>${it.desc || Lists.name('services', it.service)}</td><td class="num">${it.qty}</td><td class="num">${money(it.rate)}</td></tr>`)}</tbody></table>` : '';
+    const ex = e.extra || {}; const exTxt = [ex.payments && ex.payments.length ? `${ex.payments.length} payment(s) will be restored with it` : '', ex.tasks && ex.tasks.length ? `${ex.tasks.length} task(s) will be linked again` : ''].filter(Boolean);
+    Modal.open({ title: `${T.label}: ${this.name(e)}`, size: 'lg',
+      body: html`<p class="muted sm">Deleted by <b>${e.deletedBy}</b> on ${fmtDateTime(e.deletedAt)}${this.expiresIn(e) !== null ? ` · removed for good in ${this.expiresIn(e)} day(s)` : ''}.${e.coll === 'creds' ? ' Passwords stay encrypted.' : ''}</p>${exTxt.length ? html`<p class="note sm">${exTxt.join(' · ')}.</p>` : ''}${kv(rows)}${items}`,
+      foot: html`<button type="button" class="btn ghost" data-close>Close</button>${Auth.can('recyclebin', 'delete') ? btn('Delete forever', 'bin:purge', { id: e.id, cls: 'ghost danger-txt', icon: 'trash' }) : ''}${this.canRestore() ? btn('Restore', 'bin:restore', { id: e.id, cls: 'primary', icon: 'restore' }) : ''}` });
+  },
+  settings() {
+    formModal({ title: 'Recycle Bin settings', size: 'sm', submit: 'Save',
+      fields: [{ name: 'binDays', label: 'Keep deleted items for (days)', type: 'number', min: 0, max: 3650, required: true, help: '0 = keep until the bin is emptied. Older items are deleted for good automatically.' }],
+      values: { binDays: this.days() },
+      onSubmit: (v) => { const d = Math.max(0, Math.round(Number(v.binDays) || 0)); Store.commit((s) => { s.settings.binDays = d; }); Auth.audit('edit', 'settings', `Recycle Bin keeps items for ${d || 'unlimited'} days`); toast('Saved'); this.autoPurge(); } });
+  },
+  render() {
+    const f = vs('bin', {}); const all = this.visible(); const st = tstate('bin');
+    const types = [...new Set(all.map((e) => e.coll))].map((c) => ({ value: c, label: this.type({ coll: c }).label })).sort((a, b) => a.label.localeCompare(b.label));
+    const people = [...new Set(all.map((e) => e.deletedBy))].sort().map((p) => ({ value: p, label: p }));
+    const rows = all.filter((e) => (!f.type || e.coll === f.type) && (!f.by || e.deletedBy === f.by) && inRange(String(e.deletedAt).slice(0, 10), f.from, f.to) && textMatch(f.q, this.name(e), this.sub(e), e.label, this.type(e).label, e.deletedBy));
+    const canR = this.canRestore(); const canP = Auth.can('recyclebin', 'delete'); const d = this.days();
+    const soon = all.filter((e) => { const n = this.expiresIn(e); return n !== null && n <= 3; }).length;
+    const counts = {}; all.forEach((e) => { counts[e.coll] = (counts[e.coll] || 0) + 1; });
+    return html`${pageHead('Recycle Bin', d ? `Deleted records are kept here for ${d} days, then removed for good. Restore anything deleted by mistake.` : 'Deleted records are kept here until the bin is emptied.', html`${Auth.can('settings', 'edit') ? btn('Settings', 'bin:settings', { cls: 'ghost', icon: 'settings' }) : ''}${Auth.can('recyclebin', 'export') && all.length ? btn('Export', 'bin:export', { cls: 'ghost', icon: 'download' }) : ''}${canP && all.length ? btn('Empty bin', 'bin:empty', { cls: 'ghost danger-txt', icon: 'trash' }) : ''}`)}
+      <div class="kpis sm4"><div class="kpi"><small>Items in the bin</small><b>${all.length}</b></div><div class="kpi"><small>Deleted today</small><b>${all.filter((e) => String(e.deletedAt).slice(0, 10) === today()).length}</b></div><div class="kpi ${soon ? 'warn' : ''}"><small>Removed for good within 3 days</small><b>${soon}</b></div><div class="kpi"><small>Kept for</small><b>${d ? d + ' days' : 'Until emptied'}</b></div></div>
+      ${types.length > 1 ? html`<div class="bin-chips"><button type="button" class="bin-chip ${!f.type ? 'on' : ''}" data-vs-set="bin.type" data-val="">All <b>${all.length}</b></button>${types.map((t) => html`<button type="button" class="bin-chip ${f.type === t.value ? 'on' : ''}" data-vs-set="bin.type" data-val="${t.value}">${t.label} <b>${counts[t.value]}</b></button>`)}</div>` : ''}
+      <div class="card filters">${fInput('bin.q', 'Search name, number, client…')}${fSelect('bin.type', 'All types', types)}${fSelect('bin.by', 'Deleted by anyone', people)}${fDate('bin.from', 'From')}${fDate('bin.to', 'To')}</div>
+      ${st.sel.size ? html`<div class="bulk card"><b>${st.sel.size} selected</b>${canR ? btn('Restore selected', 'bin:restoresel', { cls: 'sm primary', icon: 'restore' }) : ''}${canP ? btn('Delete forever', 'bin:purgesel', { cls: 'sm danger' }) : ''}${btn('Clear', 'bin:clearsel', { cls: 'sm ghost' })}</div>` : ''}
+      <div class="card p0">${dataTable('bin', { rows, selectable: canR || canP,
+        empty: emptyState(all.length ? 'Nothing matches the filters' : 'The Recycle Bin is empty', all.length ? 'Change the filters to see more.' : 'Deleted clients, credentials, invoices, tasks, documents and other records appear here and can be restored.'),
+        cols: [
+          { key: 'type', label: 'Type', get: (e) => this.type(e).label, render: (e) => badge(this.type(e).label, 'grey') },
+          { key: 'name', label: 'Record', get: (e) => this.name(e), render: (e) => html`<a href="#" data-act="bin:view" data-id="${e.id}"><b>${this.name(e)}</b></a>${this.sub(e) ? html`<br><small class="muted">${this.sub(e)}</small>` : ''}${e.extra && e.extra.payments && e.extra.payments.length ? html`<br><small class="muted">+ ${e.extra.payments.length} payment(s)</small>` : ''}` },
+          { key: 'deletedBy', label: 'Deleted by' },
+          { key: 'deletedAt', label: 'Deleted on', render: (e) => fmtDateTime(e.deletedAt) },
+          { key: 'exp', label: 'Removed in', get: (e) => this.expiresIn(e) ?? 99999, render: (e) => { const n = this.expiresIn(e); return n === null ? html`<span class="muted">—</span>` : html`<span class="${n <= 3 ? 'late-txt' : ''}">${n} day${n === 1 ? '' : 's'}</span>`; } },
+          { key: 'a', label: '', sort: false, cls: 'act', render: (e) => html`<div class="row-acts show">${btn('', 'bin:view', { id: e.id, icon: 'eye', cls: 'icon-btn sm', title: 'View' })}${canR ? btn('Restore', 'bin:restore', { id: e.id, cls: 'sm primary', icon: 'restore' }) : ''}${canP ? btn('', 'bin:purge', { id: e.id, icon: 'trash', cls: 'icon-btn sm danger-txt', title: 'Delete forever' }) : ''}</div>` }
+        ] })}</div>`;
+  }
+};
+
+/* ---------- Every Rec.remove() now goes to the bin ---------- */
+Rec.remove = function (coll, item, label, module, after) {
+  const e = Bin.removeWith(coll, item, label, module);
+  /* Document files must stay while the document is in the bin: skip the old "delete the file" callback. */
+  if (e && after && coll !== 'documents') after(item);
+};
+
+/* ---------- Deletes that did not use Rec.remove ---------- */
+act('inv:del', async (a) => {
+  const i = invOf(a); if (!i) return; const p = Store.s.payments.filter((x) => x.invoiceId === i.id);
+  if (!(await confirmDlg(html`Delete invoice <b>${i.number}</b>${p.length ? html` and its ${p.length} payment(s)` : ''}?<br><small class="muted">It goes to the Recycle Bin and can be restored.</small>`, { danger: true, ok: 'Delete' }))) return;
+  Bin.removeWith('invoices', i, `Invoice ${i.number}${p.length ? ` with ${p.length} payment(s)` : ''}`, 'invoices', { payments: p }, (s) => { s.payments = s.payments.filter((x) => x.invoiceId !== i.id); });
+  location.hash = '#/invoices';
+});
+act('prj:del', async (a) => {
+  const p = prjOf(a); if (!p) return; const linked = Projects.tasks(p).map((t) => t.id);
+  if (!(await confirmDlg(html`Delete project <b>${p.name}</b>?${linked.length ? html`<br><small class="muted">${linked.length} linked task(s) stay in Tasks but are unlinked from the project.</small>` : ''}<br><small class="muted">It goes to the Recycle Bin and can be restored.</small>`, { danger: true, ok: 'Delete' }))) return;
+  Bin.removeWith('projects', p, `Project ${p.code} "${p.name}"`, 'projects', { tasks: linked }, (s) => { s.tasks.forEach((t) => { if (t.projectId === p.id) delete t.projectId; }); });
+  location.hash = '#/projects';
+});
+act('acc:del', async (a) => {
+  const acc = Accounts.get(a.dataset.id); if (!acc || acc.system) return;
+  if (Accounts.usage(acc)) { toast(`"${acc.name}" has ${Accounts.usage(acc)} transaction(s) and cannot be deleted`, 'warn'); return; }
+  if (!(await confirmDlg(html`Delete account <b>${acc.name}</b>?`, { danger: true, ok: 'Delete' }))) return;
+  vs('invoices').acc = ''; Bin.removeWith('accounts', acc, `Account "${acc.name}"`, 'invoices');
+});
+/* Messaging contacts live on the messaging server: keep a copy in the bin, restore = save it back. */
+const binAxDel = async (list) => {
+  if (!list.length) return false;
+  if (!(await AX.run('contact_del', { ids: list.map((c) => c.id) }))) return false;
+  const es = list.map((c) => Bin.entry('axContacts', clone(c), `Contact ${c.name}`, 'messaging'));
+  Store.commit(() => { es.forEach((e) => Bin.add(e)); });
+  Auth.audit('delete', 'messaging', `Deleted ${list.length === 1 ? 'contact ' + list[0].name : list.length + ' contacts'} (moved to the Recycle Bin)`);
+  if (es.length === 1) Bin.toastDeleted(es[0]); else toast(`${es.length} contacts moved to the Recycle Bin`, 'ok', { timeout: 6000, undo: async () => { for (const e of es) await Bin.restore(e, { undo: true, quiet: true }); toast('Contacts restored'); } });
+  return true;
+};
+act('ax:ct-del', async (a) => { const c = AX.contact(a.dataset.id); if (c && (await confirmDlg(html`Delete contact <b>${c.name}</b>?`, { danger: true, ok: 'Delete' }))) await binAxDel([c]); });
+act('ax:ct-bulkdel', async () => { const st = tstate('ax-contacts'); const ids = [...st.sel]; if (!(await confirmDlg(`Delete ${ids.length} contact(s)?`, { danger: true, ok: 'Delete' }))) return; if (await binAxDel(ids.map((id) => AX.contact(id)).filter(Boolean))) st.sel.clear(); });
+
+/* ---------- Recycle Bin page actions ---------- */
+const binOf = (a) => Bin.all().find((e) => e.id === a.dataset.id);
+act('bin:view', (a, ev) => { if (ev) ev.preventDefault(); const e = binOf(a); if (e) Bin.preview(e); });
+act('bin:restore', async (a) => { const e = binOf(a); if (!e) return; if (await Bin.restore(e)) Modal.closeAll(); });
+act('bin:purge', async (a) => { const e = binOf(a); if (!e || !(await confirmDlg(html`Delete <b>${Bin.name(e)}</b> for good? This cannot be undone.`, { danger: true, ok: 'Delete forever' }))) return; Modal.closeAll(); Bin.purge([e]); toast('Deleted for good'); });
+act('bin:clearsel', () => { tstate('bin').sel.clear(); Router.refresh(); });
+act('bin:restoresel', async () => {
+  const st = tstate('bin'); const list = Bin.all().filter((e) => st.sel.has(e.id)); let n = 0;
+  for (const e of list) if (Bin.all().includes(e) && await Bin.restore(e, { quiet: true })) n++;
+  st.sel.clear(); toast(`${n} of ${list.length} item(s) restored`); Router.refresh();
+});
+act('bin:purgesel', async () => {
+  const st = tstate('bin'); const list = Bin.all().filter((e) => st.sel.has(e.id));
+  if (!list.length || !(await confirmDlg(html`Delete <b>${list.length}</b> item(s) for good? This cannot be undone.`, { danger: true, ok: 'Delete forever' }))) return;
+  Bin.purge(list); st.sel.clear(); toast(`${list.length} item(s) deleted for good`);
+});
+act('bin:empty', async () => {
+  const list = Bin.visible(); if (!list.length) return;
+  if (!(await confirmDlg(html`Empty the Recycle Bin? <b>${list.length}</b> item(s) will be deleted for good. This cannot be undone.`, { danger: true, ok: 'Empty bin' }))) return;
+  Bin.purge(list, 'Recycle Bin emptied'); toast('Recycle Bin emptied');
+});
+act('bin:settings', () => Bin.settings());
+act('bin:export', () => {
+  const H = ['Type', 'Record', 'Details', 'Deleted by', 'Deleted on', 'Removed in (days)'];
+  downloadFile(`recycle-bin-${today()}.csv`, toCSV(H, Bin.visible().map((e) => [Bin.type(e).label, Bin.name(e), Bin.sub(e), e.deletedBy, fmtDateTime(e.deletedAt), Bin.expiresIn(e) ?? ''])), 'text/csv');
+  Auth.audit('export', 'recyclebin', 'Recycle Bin list exported');
+});
+
+/* ---------- Plug into the app ---------- */
+if (!ICONS.restore) ICONS.restore = 'M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.25 2.52.77-1.28-3.52-2.09V8z';
+if (!MODULES.some(([m]) => m === 'recyclebin')) MODULES.push(['recyclebin', 'Recycle Bin']);
+Views.bin = { perm: 'recyclebin', render: () => Bin.render() };
+const _binNav = Router.nav;
+Router.nav = function () {
+  const items = _binNav.apply(this, arguments);
+  if (Auth.can('recyclebin') && !items.some((x) => x.mod === 'recyclebin')) { let i = items.findIndex((x) => x.mod === 'settings'); if (i < 0) i = items.length; items.splice(i, 0, { mod: 'recyclebin', label: 'Recycle Bin', ic: 'trash', href: '#/bin' }); }
+  return items;
+};
+/* Once: roles that may delete something may also view and restore the bin; roles that edit Settings may also empty it. */
+function binSeedPerms() {
+  const s = Store.s; if (!s || !s.roles || !s.settings) return; Bin.ensure(); if (s.settings.binPermsSeeded) return;
+  s.roles.forEach((r) => {
+    if (r.all) return; r.perms = r.perms || {}; if (r.perms.recyclebin) return;
+    const canDel = Object.keys(r.perms).some((m) => r.perms[m] && r.perms[m].delete);
+    const admin = !!(r.perms.settings && r.perms.settings.edit);
+    if (canDel || admin) r.perms.recyclebin = { view: true, create: false, edit: true, delete: admin, export: admin };
+  });
+  s.settings.binPermsSeeded = true; Store.saveNow();
+}
+const _binEnter = App.enter;
+App.enter = function () { binSeedPerms(); const r = _binEnter.apply(this, arguments); setTimeout(() => Bin.autoPurge(), 1500); return r; };
+setInterval(() => Bin.autoPurge(), 60 * 60000);
+
+/* ==========================================================================
+   31-vendors.js — Vendor bills (accounts payable) inside Invoices & Payments.
+   Vendors (suppliers) with opening balance, payment terms, tax no., bank
+   details; vendor bills (vendor's invoice no., items by expense category,
+   discount, tax, due date from terms, optional project / client, attached
+   scan or PDF); vendor payments from Cash in Hand or a bank account with
+   optional withholding tax; payables aging; vendor statement; print bill and
+   payment voucher; reminders for bills due; CSV / Excel export.
+   Vendor payments reduce account balances and count as expenses in Revenue &
+   profit; bills linked to a project count as project cost.
+   Data: Store.s.vendors, Store.s.bills, Store.s.billPayments.
+   ========================================================================== */
+const BILL_STATUSES = ['Draft', 'Unpaid', 'Partially Paid', 'Paid', 'Overdue', 'Cancelled'];
+const Payables = {
+  ensure() { const s = Store.s; ['vendors', 'bills', 'billPayments'].forEach((k) => { if (!Array.isArray(s[k])) s[k] = []; }); s.settings.prefixes = Object.assign({ bill: 'BILL-', vpay: 'VP-', vend: 'V-' }, s.settings.prefixes || {}); },
+  canSee() { return Auth.can('invoices') && !Auth.assignedOnly(); },
+  vendors() { return Store.s.vendors || []; },
+  vendor(id) { return this.vendors().find((v) => v.id === id); },
+  vendorName(id) { const v = this.vendor(id); return v ? v.name : '—'; },
+  vendorOpts(all) { return this.vendors().filter((v) => all || v.active !== false).slice().sort((a, b) => a.name.localeCompare(b.name)).map((v) => ({ value: v.id, label: `${v.name} (${v.code})` })); },
+  bills() { return Store.s.bills || []; },
+  bill(id) { return this.bills().find((b) => b.id === id); },
+  pays(b) { return (Store.s.billPayments || []).filter((p) => p.billId === b.id); },
+  total(b) { return DB.invTotal(b); },
+  paid(b) { return sum(this.pays(b), (p) => (Number(p.amount) || 0) + (Number(p.wht) || 0)); },
+  balance(b) { return b.status === 'Cancelled' ? 0 : Math.max(0, Math.round((this.total(b).total - this.paid(b)) * 100) / 100); },
+  status(b) {
+    if (b.status === 'Draft' || b.status === 'Cancelled') return b.status;
+    const t = this.total(b).total; const p = this.paid(b);
+    if (t > 0 && p >= t - 0.005) return 'Paid'; if (b.due && b.due < today()) return 'Overdue'; return p > 0 ? 'Partially Paid' : 'Unpaid';
+  },
+  tone(st) { return ({ Unpaid: 'blue', 'Partially Paid': 'amber', Paid: 'green', Overdue: 'red', Draft: 'grey', Cancelled: 'grey' })[st] || 'grey'; },
+  live(b) { return !['Draft', 'Cancelled'].includes(b.status); },
+  vendorBills(v) { return this.bills().filter((b) => b.vendorId === v.id); },
+  vendorPays(v) { return (Store.s.billPayments || []).filter((p) => p.vendorId === v.id); },
+  vendorBalance(v) { return Math.round(((Number(v.opening) || 0) + sum(this.vendorBills(v).filter((b) => this.live(b)), (b) => this.total(b).total) - sum(this.vendorPays(v), (p) => (Number(p.amount) || 0) + (Number(p.wht) || 0))) * 100) / 100; },
+  dueHint(b) { const st = this.status(b); if (!['Unpaid', 'Partially Paid', 'Overdue'].includes(st) || !b.due) return ''; const d = daysBetween(today(), b.due); return d < 0 ? `${-d} day${d === -1 ? '' : 's'} overdue` : d === 0 ? 'due today' : `due in ${d} day${d === 1 ? '' : 's'}`; },
+  kpis() {
+    const open = this.bills().filter((b) => this.live(b) && this.balance(b) > 0); const mk = monthKey(today());
+    return { payable: sum(open, (b) => this.balance(b)) + sum(this.vendors(), (v) => Math.max(0, (Number(v.opening) || 0) - this.openingPaid(v))),
+      overdue: open.filter((b) => this.status(b) === 'Overdue'), week: open.filter((b) => b.due >= today() && daysBetween(today(), b.due) <= 7),
+      paidMonth: sum((Store.s.billPayments || []).filter((p) => monthKey(p.date) === mk), (p) => (Number(p.amount) || 0) + (Number(p.wht) || 0)) };
+  },
+  openingPaid(v) { return sum(this.vendorPays(v).filter((p) => !p.billId), (p) => (Number(p.amount) || 0) + (Number(p.wht) || 0)); },
+  aging() {
+    const out = {};
+    this.bills().filter((b) => this.live(b)).forEach((b) => { const bal = this.balance(b); if (bal <= 0) return; const d = daysBetween(b.due || b.date, today()); const k = d <= 0 ? 'cur' : d <= 30 ? 'a' : d <= 60 ? 'b' : d <= 90 ? 'c' : 'd'; const r = out[b.vendorId] = out[b.vendorId] || { id: b.vendorId, vendorId: b.vendorId, cur: 0, a: 0, b: 0, c: 0, d: 0, total: 0 }; r[k] += bal; r.total += bal; });
+    this.vendors().forEach((v) => { const ob = Math.max(0, (Number(v.opening) || 0) - this.openingPaid(v)); if (ob > 0) { const r = out[v.id] = out[v.id] || { id: v.id, vendorId: v.id, cur: 0, a: 0, b: 0, c: 0, d: 0, total: 0 }; r.d += ob; r.total += ob; } });
+    return Object.values(out);
+  },
+
+  /* ---------- vendor form ---------- */
+  openVendor(v, opts = {}) {
+    formModal({ title: v ? `Edit vendor · ${v.code}` : 'New vendor', size: 'lg', submit: v ? 'Save changes' : 'Add vendor',
+      fields: [
+        { name: 'name', label: 'Vendor / supplier name', required: true, validate: (x) => this.vendors().some((y) => y !== v && y.name.trim().toLowerCase() === String(x).trim().toLowerCase()) ? 'A vendor with this name already exists' : '' },
+        { name: 'contact', label: 'Contact person' }, { name: 'phone', label: 'Phone / WhatsApp', type: 'tel' }, { name: 'email', label: 'Email', type: 'email' },
+        { name: 'supplies', label: 'Supplies / service (e.g. rent, software, printing)' }, { name: 'taxNo', label: 'Tax / registration no. (NTN, STRN, VAT…)' },
+        { name: 'payTerms', label: 'Payment terms', type: 'select', options: PAY_TERMS.filter((t) => t.id !== 'custom').map((t) => ({ value: t.id, label: t.name })), placeholder: '— Choose —' },
+        { name: 'opening', label: `Opening balance payable (${curCode()})`, type: 'money', help: 'What you already owed this vendor before using the CRM.' },
+        { name: 'address', label: 'Address', type: 'textarea', rows: 2, full: true }, { name: 'bank', label: 'Bank details (for paying the vendor)', type: 'textarea', rows: 2, full: true },
+        { name: 'notes', label: 'Notes', type: 'textarea', rows: 2, full: true }, { name: 'active', label: 'Active vendor', type: 'checkbox' }
+      ],
+      values: v ? clone(v) : { active: true, payTerms: 'net30', opening: 0 },
+      onSubmit: (x) => {
+        x.opening = Number(x.opening) || 0; x.name = String(x.name).trim();
+        if (v) { const d = Auth.diff(v, x); Store.commit(() => { Object.assign(v, x); Rec.stamp(v); }); Auth.audit('edit', 'invoices', `Vendor ${v.code} ${v.name} edited`, { recordId: v.id, old: d.old, new: d.new }); toast('Vendor saved'); if (opts.onSaved) opts.onSaved(v); return; }
+        const r = Rec.stamp(Object.assign({ id: uid('vd') }, x), true);
+        Store.commit((s) => { r.code = Store.next('vend'); s.vendors.push(r); });
+        Auth.audit('create', 'invoices', `Vendor ${r.code} ${r.name} added`, { recordId: r.id }); toast(`Vendor ${r.name} added`);
+        if (opts.onSaved) opts.onSaved(r);
+      } });
+  },
+
+  /* ---------- bill form ---------- */
+  openBill(b, preset = {}) {
+    if (!this.vendors().length && !b) { toast('Add a vendor first', 'info'); this.openVendor(null, { onSaved: (v) => setTimeout(() => this.openBill(null, Object.assign({}, preset, { vendorId: v.id })), 250) }); return; }
+    const isNew = !b; const S = Store.s.settings;
+    const v0 = b ? clone(b) : Object.assign({ date: today(), items: [{ desc: '', category: '', qty: 1, rate: 0 }], discount: 0, taxPct: 0, files: [] }, preset);
+    if (!v0.payTerms) { const vd = this.vendor(v0.vendorId); v0.payTerms = (vd && vd.payTerms) || 'net30'; }
+    if (!v0.due) v0.due = v0.payTerms === 'custom' ? addDays(v0.date, 30) : payTermsDue(v0.payTerms, v0.date);
+    let files = (v0.files || []).slice(); const newFiles = [];
+    const catOpts = (sel) => html`<option value="">— Category —</option>${Lists.options('expenseCategories', sel)}`;
+    const row = (it) => html`<tr><td><input class="inp sm" data-k="desc" value="${it.desc}" placeholder="What was bought / the service" aria-label="Description"></td><td><select class="inp sm" data-k="category" aria-label="Category">${catOpts(it.category)}</select></td><td><input class="inp sm num" type="number" min="0" step="any" data-k="qty" value="${it.qty}" aria-label="Qty"></td><td><input class="inp sm num" type="number" min="0" step="any" data-k="rate" value="${it.rate}" aria-label="Rate"></td><td class="num nowrap" data-amt></td><td><button type="button" class="icon-btn sm" data-rm aria-label="Remove line">${icon('close')}</button></td></tr>`;
+    const projOpts = (typeof Projects !== 'undefined' ? Projects.visible().filter((p) => !p.archived || p.id === v0.projectId) : []).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }));
+    Modal.open({ title: isNew ? 'New vendor bill' : `Edit ${b.number}`, size: 'xl',
+      body: html`<form class="grid-form" data-bill novalidate>
+        <div class="fld"><span>Vendor<b class="req">*</b></span><div class="row-acts" style="justify-content:flex-start;flex-wrap:nowrap"><select class="inp" name="vendorId" aria-label="Vendor" style="flex:1"><option value="">— Choose vendor —</option>${this.vendorOpts(false).concat(v0.vendorId && !this.vendorOpts(false).some((o) => o.value === v0.vendorId) ? this.vendorOpts(true).filter((o) => o.value === v0.vendorId) : []).map((o) => html`<option value="${o.value}" ${o.value === v0.vendorId ? raw('selected') : ''}>${o.label}</option>`)}</select><button type="button" class="btn sm ghost" data-newv title="Add a new vendor">${icon('plus')}<span>New</span></button></div></div>
+        ${fieldHTML({ name: 'vendorRef', label: "Vendor's invoice / bill no.", placeholder: 'As printed on the vendor invoice' }, v0.vendorRef || '')}
+        ${fieldHTML({ name: 'date', label: 'Bill date', type: 'date', required: true }, v0.date)}
+        ${fieldHTML({ name: 'payTerms', label: 'Payment terms', type: 'select', options: PAY_TERMS.map((t) => ({ value: t.id, label: t.name })), required: true }, v0.payTerms)}
+        ${fieldHTML({ name: 'due', label: 'Due date', type: 'date', required: true }, v0.due)}
+        ${fieldHTML({ name: 'projectId', label: 'Project (optional — counts as project cost)', type: 'select', options: projOpts, placeholder: '— None —' }, v0.projectId || '')}
+        ${fieldHTML({ name: 'clientId', label: 'For client (optional, e.g. to recharge)', type: 'select', options: clientOpts, placeholder: '— None —' }, v0.clientId || '')}
+        <div class="full"><table class="tbl lines"><thead><tr><th>Item</th><th>Expense category</th><th class="num">Qty</th><th class="num">Rate (${curCode()})</th><th class="num">Amount</th><th></th></tr></thead><tbody data-lines>${v0.items.map(row)}</tbody></table><button type="button" class="btn sm ghost" data-add>${icon('plus')}<span>Add line</span></button></div>
+        ${fieldHTML({ name: 'discount', label: `Discount (${curCode()})`, type: 'money', min: 0 }, v0.discount)}
+        ${fieldHTML({ name: 'taxPct', label: 'Tax % charged by the vendor', type: 'number', min: 0, step: '0.01' }, v0.taxPct)}
+        ${fieldHTML({ name: 'notes', label: 'Notes (internal)', type: 'textarea', full: true, rows: 2 }, v0.notes || '')}
+        <div class="fld full"><span>Attach the vendor invoice (scan, photo or PDF · max ${typeof Cloud !== 'undefined' && Cloud.maxFileMB ? Cloud.maxFileMB() : 3} MB each)</span><input class="inp" type="file" multiple data-files accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv"><div class="bill-files" data-flist></div></div>
+        <div class="full totals" data-totals></div><p class="err full" data-e></p></form>`,
+      foot: html`<button type="button" class="btn ghost" data-close>Cancel</button>${isNew || b.status === 'Draft' ? html`<button type="button" class="btn ghost" data-save="Draft">Save as draft</button>` : ''}<button type="button" class="btn primary" data-save="Unpaid">${isNew || b.status === 'Draft' ? 'Save bill' : 'Save changes'}</button>`,
+      onMount: (el, m) => {
+        const form = el.querySelector('[data-bill]'); const tb = el.querySelector('[data-lines]'); const err = el.querySelector('[data-e]');
+        const read = () => $$('tr', tb).map((tr) => ({ desc: $('[data-k=desc]', tr).value.trim(), category: $('[data-k=category]', tr).value, qty: Number($('[data-k=qty]', tr).value) || 0, rate: Number($('[data-k=rate]', tr).value) || 0 }));
+        const recalc = () => { const items = read(); $$('tr', tb).forEach((tr, i) => { $('[data-amt]', tr).textContent = money(items[i].qty * items[i].rate); }); const t = DB.invTotal({ items, discount: form.discount.value, taxPct: form.taxPct.value }); el.querySelector('[data-totals]').innerHTML = String(html`<div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div><div>Tax <b>${money(t.tax)}</b></div><div class="grand">Bill total <b>${money(t.total)}</b></div>`); };
+        const drawFiles = () => { el.querySelector('[data-flist]').innerHTML = String(html`${files.map((f, i) => html`<span class="bill-file">${icon('documents')} ${f.name} <small class="muted">${fmtSize(f.size)}</small><button type="button" class="icon-btn sm" data-rmf="o${i}" aria-label="Remove">${icon('close')}</button></span>`)}${newFiles.map((f, i) => html`<span class="bill-file new">${icon('upload')} ${f.name} <small class="muted">${fmtSize(f.size)}</small><button type="button" class="icon-btn sm" data-rmf="n${i}" aria-label="Remove">${icon('close')}</button></span>`)}`); };
+        el.querySelector('[data-files]').addEventListener('change', (e) => { const max = (typeof Cloud !== 'undefined' && Cloud.maxFileMB ? Cloud.maxFileMB() : 3) * 1048576; [...e.target.files].forEach((f) => { if (f.size > max) toast(`${f.name} is larger than ${max / 1048576} MB`, 'warn'); else newFiles.push(f); }); e.target.value = ''; drawFiles(); });
+        el.querySelector('[data-flist]').addEventListener('click', (e) => { const x = e.target.closest('[data-rmf]'); if (!x) return; const k = x.dataset.rmf; if (k[0] === 'o') files.splice(+k.slice(1), 1); else newFiles.splice(+k.slice(1), 1); drawFiles(); });
+        tb.addEventListener('input', recalc); tb.addEventListener('click', (e) => { if (e.target.closest('[data-rm]')) { if ($$('tr', tb).length > 1) e.target.closest('tr').remove(); recalc(); } });
+        el.querySelector('[data-add]').onclick = () => { tb.insertAdjacentHTML('beforeend', String(row({ desc: '', category: '', qty: 1, rate: 0 }))); };
+        form.addEventListener('input', recalc); recalc(); drawFiles(); bindFormExtras(form);
+        const syncDue = () => { const id = form.payTerms.value; const custom = id === 'custom' || !id; form.due.closest('label').style.display = custom ? '' : 'none'; if (!custom && form.date.value) form.due.value = payTermsDue(id, form.date.value); };
+        form.payTerms.addEventListener('change', syncDue); form.date.addEventListener('input', syncDue); form.date.addEventListener('change', syncDue); syncDue();
+        form.vendorId.addEventListener('change', () => { const vd = this.vendor(form.vendorId.value); if (vd && vd.payTerms) { form.payTerms.value = vd.payTerms; syncDue(); } });
+        el.querySelector('[data-newv]').onclick = () => this.openVendor(null, { onSaved: (vd) => { form.vendorId.insertAdjacentHTML('beforeend', String(html`<option value="${vd.id}">${vd.name} (${vd.code})</option>`)); form.vendorId.value = vd.id; form.vendorId.dispatchEvent(new Event('change')); } });
+        $$('[data-save]', el).forEach((btn0) => {
+          btn0.onclick = async () => {
+            const items = read().filter((i) => i.desc || i.rate); const status = btn0.dataset.save;
+            const vals = { vendorId: form.vendorId.value, vendorRef: form.vendorRef.value.trim(), date: form.date.value, payTerms: form.payTerms.value, due: form.due.value, projectId: form.projectId.value, clientId: form.clientId.value, discount: Number(form.discount.value) || 0, taxPct: Number(form.taxPct.value) || 0, notes: form.notes.value.trim(), items };
+            const dupRef = vals.vendorRef && this.bills().find((x) => x !== b && x.vendorId === vals.vendorId && x.status !== 'Cancelled' && String(x.vendorRef || '').toLowerCase() === vals.vendorRef.toLowerCase());
+            const e = !vals.vendorId ? 'Choose a vendor.' : !items.length ? 'Add at least one line.' : items.some((i) => !i.desc) ? 'Every line needs a description.' : !vals.date ? 'Enter the bill date.' : vals.due < vals.date ? 'Due date is before the bill date.' : dupRef ? `This vendor invoice no. is already entered as ${dupRef.number}.` : (!isNew && this.paid(b) > DB.invTotal(vals).total) ? `Payments already made (${money(this.paid(b))}) are more than the new total.` : '';
+            if (e) { err.textContent = e; return; }
+            btn0.disabled = true; const up = [];
+            try { for (const f of newFiles) { const vid = uid('v'); await Docs.saveBlob(vid, f); up.push({ vid, name: f.name, size: f.size, type: f.type || '', at: new Date().toISOString() }); } }
+            catch (x) { btn0.disabled = false; err.textContent = 'A file could not be saved: ' + x.message; return; }
+            vals.files = files.concat(up);
+            if (isNew) {
+              const r = Rec.stamp(Object.assign({ id: uid('bl'), status }, vals), true);
+              Store.commit((s) => { r.number = Store.next('bill'); s.bills.push(r); if (r.clientId) Timeline.add(r.clientId, 'invoice', `Vendor bill ${r.number} from ${this.vendorName(r.vendorId)} — ${money(this.total(r).total)}`); });
+              Auth.audit('create', 'invoices', `Vendor bill ${r.number} from ${this.vendorName(r.vendorId)}${r.vendorRef ? ` (${r.vendorRef})` : ''} — ${money(this.total(r).total)}${status === 'Draft' ? ' (draft)' : ''}`, { recordId: r.id });
+              toast(`${r.number} saved`); m.close(); location.hash = '#/invoices/bill/' + r.number;
+            } else {
+              const old = { total: this.total(b).total, due: b.due, status: b.status };
+              Store.commit(() => { Object.assign(b, vals); if (b.status === 'Draft' && status === 'Unpaid') b.status = 'Unpaid'; Rec.stamp(b); });
+              Auth.audit('edit', 'invoices', `Vendor bill ${b.number} edited`, { recordId: b.id, old, new: { total: this.total(b).total, due: b.due, status: b.status } });
+              toast('Bill saved'); m.close();
+            }
+          };
+        });
+      } });
+  },
+
+  /* ---------- pay a bill ---------- */
+  pay(b) {
+    const bal = this.balance(b); if (bal <= 0) { toast('This bill is fully paid', 'info'); return; }
+    formModal({ title: `Pay ${b.number} · ${this.vendorName(b.vendorId)}`, size: 'md', submit: 'Save payment',
+      intro: html`<p>Bill total <b>${money(this.total(b).total)}</b> · paid <b>${money(this.paid(b))}</b> · balance <b>${money(bal)}</b></p>`,
+      fields: [
+        { name: 'amount', label: `Amount paid (${curCode()})`, type: 'money', required: true, min: 0.01 },
+        { name: 'wht', label: `Withholding tax deducted (${curCode()}, optional)`, type: 'money', min: 0, help: 'Tax you keep and deposit with the tax authority. It settles the bill but does not leave your account.', validate: (x, all) => (Number(all.amount) || 0) + (Number(x) || 0) > bal + 0.005 ? `Amount + tax is more than the balance (${money(bal)})` : '' },
+        { name: 'date', label: 'Payment date', type: 'date', required: true },
+        { name: 'method', label: 'Method', type: 'select', list: 'paymentMethods', required: true },
+        { name: 'accountId', label: 'Paid from', type: 'select', options: () => Accounts.opts().map((o) => Object.assign({}, o, { label: `${o.label} — balance ${money(Accounts.balance(Accounts.get(o.value)))}` })), required: true },
+        { name: 'ref', label: 'Cheque / transaction no.' }, { name: 'notes', label: 'Notes', type: 'textarea', rows: 2, full: true }
+      ],
+      values: { amount: bal, wht: 0, date: today(), method: (Lists.all('paymentMethods')[0] || {}).id, accountId: Accounts.CASH },
+      onSubmit: (x) => {
+        x.amount = Number(x.amount) || 0; x.wht = Number(x.wht) || 0;
+        const acc = Accounts.get(x.accountId); const after = acc ? Accounts.balance(acc) - x.amount : 0;
+        const p = Rec.stamp(Object.assign({ id: uid('vp'), billId: b.id, vendorId: b.vendorId }, x), true);
+        Store.commit((s) => { p.number = Store.next('vpay'); if (b.status === 'Draft') b.status = 'Unpaid'; s.billPayments.push(p); });
+        Auth.audit('create', 'invoices', `Vendor payment ${p.number} ${money(x.amount)}${x.wht ? ` + tax ${money(x.wht)}` : ''} for ${b.number} (${this.vendorName(b.vendorId)}) from ${Accounts.name(x.accountId)}`, { recordId: b.id, new: x });
+        toast(`${this.balance(b) === 0 ? `${b.number} is now fully paid` : 'Part payment saved'} · ${money(x.amount)} from ${Accounts.name(x.accountId)}${after < 0 ? ' (account balance is now negative)' : ''}`, after < 0 ? 'warn' : 'ok');
+      } });
+    setTimeout(() => Accounts.linkMethod(), 0);
+  },
+
+  /* ---------- printing ---------- */
+  printBill(b) {
+    const v = this.vendor(b.vendorId) || {}; const t = this.total(b); const ps = this.pays(b);
+    printHTML(`Bill ${b.number}`, html`<div class="invoice-print">${printHeader('VENDOR BILL', `${b.number}${b.vendorRef ? ' · vendor invoice ' + b.vendorRef : ''}`)}
+      ${kv([['Vendor', `${v.name || ''} (${v.code || ''})`], ['Vendor tax no.', v.taxNo], ['Bill date', fmtDate(b.date)], ['Due date', fmtDate(b.due)], ['Status', this.status(b)], ['Project', b.projectId ? (DB.project(b.projectId) || {}).name : ''], ['Client', binCName(b.clientId)]])}
+      <table class="ptbl"><thead><tr><th>#</th><th>Item</th><th>Category</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>${b.items.map((it, i) => html`<tr><td>${i + 1}</td><td>${it.desc}</td><td>${it.category ? Lists.name('expenseCategories', it.category) : ''}</td><td class="num">${it.qty}</td><td class="num">${money(it.rate)}</td><td class="num">${money(it.qty * it.rate)}</td></tr>`)}</tbody></table>
+      <table class="ptot"><tr><td>Subtotal</td><td>${money(t.sub)}</td></tr>${t.disc ? html`<tr><td>Discount</td><td>− ${money(t.disc)}</td></tr>` : ''}${t.tax ? html`<tr><td>Tax (${b.taxPct}%)</td><td>${money(t.tax)}</td></tr>` : ''}<tr class="g"><td>Total</td><td>${money(t.total)}</td></tr><tr><td>Paid</td><td>${money(this.paid(b))}</td></tr><tr><td>Balance</td><td>${money(this.balance(b))}</td></tr></table>
+      ${ps.length ? html`<h4>Payments</h4><table class="ptbl"><tr><th>Voucher</th><th>Date</th><th>From</th><th>Ref</th><th class="num">Paid</th><th class="num">Tax withheld</th></tr>${ps.map((p) => html`<tr><td>${p.number}</td><td>${fmtDate(p.date)}</td><td>${Accounts.name(p.accountId)}</td><td>${p.ref || ''}</td><td class="num">${money(p.amount)}</td><td class="num">${p.wht ? money(p.wht) : ''}</td></tr>`)}</table>` : ''}
+      ${b.notes ? html`<p>${b.notes}</p>` : ''}<div class="p-foot">${printFooter()}</div></div>`);
+  },
+  voucher(p) {
+    const b = this.bill(p.billId) || {}; const v = this.vendor(p.vendorId) || {};
+    printHTML(`Voucher ${p.number}`, html`<div class="invoice-print">${printHeader('PAYMENT VOUCHER', p.number)}${kv([['Voucher no.', p.number], ['Date', fmtDate(p.date)], ['Paid to', `${v.name || ''} (${v.code || ''})`], ['Against bill', `${b.number || '—'}${b.vendorRef ? ' · vendor invoice ' + b.vendorRef : ''}`], ['Amount paid', money(p.amount)], ['Tax withheld', p.wht ? money(p.wht) : ''], ['Total settled', money((Number(p.amount) || 0) + (Number(p.wht) || 0))], ['Method', Lists.name('paymentMethods', p.method)], ['Paid from', Accounts.name(p.accountId)], ['Cheque / transaction no.', p.ref], ['Notes', p.notes]])}
+      <div class="p-sign">Prepared by</div><div class="p-sign">Approved by</div><div class="p-sign">Received by</div><div class="p-foot">${printFooter()}</div></div>`);
+  },
+  ledger(v) {
+    const rows = [];
+    if (Number(v.opening)) rows.push({ date: String(v.createdAt || '').slice(0, 10) || today(), ref: '—', desc: 'Opening balance', cr: Number(v.opening), dr: 0, at: '' });
+    this.vendorBills(v).filter((b) => this.live(b)).forEach((b) => rows.push({ date: b.date, ref: b.number, desc: `Bill${b.vendorRef ? ' ' + b.vendorRef : ''}: ${b.items.map((i) => i.desc).join(', ').slice(0, 80)}`, cr: this.total(b).total, dr: 0, at: b.createdAt || '' }));
+    this.vendorPays(v).forEach((p) => rows.push({ date: p.date, ref: p.number, desc: `Payment${p.billId ? ' for ' + ((this.bill(p.billId) || {}).number || '') : ''} from ${Accounts.name(p.accountId)}${p.wht ? ` (tax withheld ${money(p.wht)})` : ''}`, cr: 0, dr: (Number(p.amount) || 0) + (Number(p.wht) || 0), at: p.createdAt || '' }));
+    rows.sort((a, b) => (a.date === b.date ? (a.at > b.at ? 1 : -1) : (a.date > b.date ? 1 : -1)));
+    let bal = 0; rows.forEach((r) => { bal += r.cr - r.dr; r.bal = bal; }); return rows;
+  },
+  printStatement(v) {
+    const rows = this.ledger(v);
+    printHTML(`Statement ${v.code}`, html`${printHeader('Vendor Statement', `${v.code} · ${v.name} · as of ${fmtDate(today())}`)}<table class="ptbl"><tr><th>Date</th><th>Ref</th><th>Description</th><th class="num">Billed</th><th class="num">Paid</th><th class="num">Balance</th></tr>${rows.map((r) => html`<tr><td>${fmtDate(r.date)}</td><td>${r.ref}</td><td>${r.desc}</td><td class="num">${r.cr ? money(r.cr) : ''}</td><td class="num">${r.dr ? money(r.dr) : ''}</td><td class="num">${money(r.bal)}</td></tr>`)}</table><table class="ptot"><tr class="g"><td>Balance payable</td><td>${money(this.vendorBalance(v))}</td></tr></table><div class="p-foot">${printFooter()}</div>`);
+    Auth.audit('export', 'invoices', `Vendor statement printed: ${v.code} ${v.name}`, { recordId: v.id });
+  },
+  async openFile(f) {
+    let b = null; try { b = await Docs.blob({ current: f.vid }, f.vid); } catch (e) { toast(e.message, 'err'); return; }
+    const url = URL.createObjectURL(b); const t = f.type || b.type || '';
+    const view = t.startsWith('image/') ? html`<img class="pv-img" src="${url}" alt="${f.name}">` : t === 'application/pdf' ? html`<iframe class="pv-pdf" src="${url}" title="${f.name}"></iframe>` : html`<div class="empty">${icon('documents')}<p>No preview for this file type.</p></div>`;
+    Modal.open({ title: f.name, size: 'xl', body: view, foot: html`<button type="button" class="btn primary" data-dl>${icon('download')}<span>Download</span></button>`, onMount: (el) => { el.querySelector('[data-dl]').onclick = () => downloadFile(f.name, b); }, onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000) });
+  },
+
+  /* ---------- tables ---------- */
+  billTable(rows, key) {
+    const canPay = Auth.can('invoices', 'edit');
+    return dataTable(key, { rows, rowCls: (b) => this.status(b) === 'Overdue' ? 'row-late' : '',
+      empty: emptyState('No vendor bills', 'Enter the bills you receive from suppliers to track what you owe and when to pay.', Auth.can('invoices', 'create') ? btn('New bill', 'bill:new', { cls: 'primary', icon: 'plus' }) : ''),
+      cols: [
+        { key: 'number', label: 'Bill', render: (b) => html`<a class="code" href="#/invoices/bill/${b.number}">${b.number}</a>${b.vendorRef ? html`<br><small class="muted">${b.vendorRef}</small>` : ''}${(b.files || []).length ? html` <span title="${b.files.length} attachment(s)">📎</span>` : ''}` },
+        { key: 'vendor', label: 'Vendor', get: (b) => this.vendorName(b.vendorId), render: (b) => { const v = this.vendor(b.vendorId); return v ? html`<a href="#/invoices/vendor/${v.code}">${v.name}</a>` : '—'; } },
+        { key: 'date', label: 'Bill date', render: (b) => fmtDate(b.date) },
+        { key: 'due', label: 'Due', get: (b) => b.due, render: (b) => html`${fmtDate(b.due)}${this.dueHint(b) ? html`<br><small class="${this.status(b) === 'Overdue' ? 'late-txt' : 'muted'}">${this.dueHint(b)}</small>` : ''}` },
+        { key: 'total', label: 'Total', cls: 'num', get: (b) => this.total(b).total, render: (b) => money(this.total(b).total) },
+        { key: 'bal', label: 'Balance', cls: 'num', get: (b) => this.balance(b), render: (b) => html`<b>${money(this.balance(b))}</b>` },
+        { key: 'status', label: 'Status', get: (b) => this.status(b), render: (b) => badge(this.status(b), this.tone(this.status(b))) },
+        { key: 'a', label: '', sort: false, cls: 'act', render: (b) => html`<div class="row-acts">${canPay && this.balance(b) > 0 && b.status !== 'Cancelled' ? btn('', 'bill:pay', { id: b.id, icon: 'invoices', cls: 'icon-btn sm', title: 'Record payment' }) : ''}${btn('', 'bill:print', { id: b.id, icon: 'print', cls: 'icon-btn sm', title: 'Print' })}${canPay ? btn('', 'bill:edit', { id: b.id, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' }) : ''}</div>` }
+      ] });
+  },
+  payTable(rows, key) {
+    return dataTable(key, { rows, empty: emptyState('No vendor payments yet'),
+      cols: [
+        { key: 'number', label: 'Voucher', render: (p) => html`<code>${p.number}</code>` }, { key: 'date', label: 'Date', render: (p) => fmtDate(p.date) },
+        { key: 'vendor', label: 'Vendor', get: (p) => this.vendorName(p.vendorId), render: (p) => { const v = this.vendor(p.vendorId); return v ? html`<a href="#/invoices/vendor/${v.code}">${v.name}</a>` : '—'; } },
+        { key: 'bill', label: 'Bill', get: (p) => (this.bill(p.billId) || {}).number, render: (p) => { const b = this.bill(p.billId); return b ? html`<a href="#/invoices/bill/${b.number}">${b.number}</a>` : '—'; } },
+        { key: 'acc', label: 'Paid from', get: (p) => Accounts.name(p.accountId), render: (p) => Accounts.name(p.accountId) }, { key: 'method', label: 'Method', get: (p) => Lists.name('paymentMethods', p.method), render: (p) => Lists.name('paymentMethods', p.method) }, { key: 'ref', label: 'Reference' },
+        { key: 'wht', label: 'Tax withheld', cls: 'num', get: (p) => Number(p.wht) || 0, render: (p) => (p.wht ? money(p.wht) : '') },
+        { key: 'amount', label: 'Paid', cls: 'num', get: (p) => Number(p.amount), render: (p) => html`<b>${money(p.amount)}</b>` },
+        { key: 'a', label: '', sort: false, cls: 'act', render: (p) => html`<div class="row-acts">${btn('', 'vpay:print', { id: p.id, icon: 'print', cls: 'icon-btn sm', title: 'Print voucher' })}${Auth.can('invoices', 'delete') ? btn('', 'vpay:del', { id: p.id, icon: 'trash', cls: 'icon-btn sm', title: 'Delete payment' }) : ''}</div>` }
+      ] });
+  },
+
+  /* ---------- pages ---------- */
+  tabs() {
+    const invs = Auth.byClient(Store.s.invoices); const pays = Auth.byClient(Store.s.payments);
+    const tabs = [['invoices', 'Invoices', invs.length], ['payments', 'Payments', pays.length], ['aging', 'Receivables aging'], ['ledger', 'Client ledger']];
+    if (!Auth.assignedOnly() && License.has('expenses')) tabs.push(['expenses', 'Expenses'], ['profit', 'Revenue & profit']);
+    if (!Auth.assignedOnly()) tabs.splice(2, 0, ['accounts', 'Accounts']);
+    return this.addTabs(tabs);
+  },
+  addTabs(tabs) {
+    if (!this.canSee()) return tabs; const i = tabs.findIndex(([id]) => id === 'expenses'); const due = this.kpis().overdue.length;
+    tabs.splice(i < 0 ? tabs.length : i, 0, ['bills', 'Vendor bills', due || undefined], ['vendors', 'Vendors', this.vendors().length]);
+    return tabs;
+  },
+  page(f) {
+    const K = this.kpis(); const canC = Auth.can('invoices', 'create');
+    const head = pageHead('Invoices & Payments', `Vendor bills, payables and supplier payments (${curCode()})`, html`${Auth.can('invoices', 'export') && f.tab === 'bills' ? btn('Export', 'bill:export', { cls: 'ghost', icon: 'download' }) : ''}${Auth.can('invoices', 'export') && f.tab === 'vendors' ? btn('Export', 'vend:export', { cls: 'ghost', icon: 'download' }) : ''}${canC ? btn('Add vendor', 'vend:new', { cls: f.tab === 'vendors' ? 'primary' : 'ghost', icon: 'plus' }) : ''}${canC ? btn('New bill', 'bill:new', { cls: f.tab === 'vendors' ? 'ghost' : 'primary', icon: 'plus' }) : ''}`);
+    const kp = html`<div class="kpis sm4"><div class="kpi"><small>Total payable</small><b>${money(K.payable)}</b></div><div class="kpi ${K.overdue.length ? 'warn' : ''}"><small>Overdue bills</small><b>${money(sum(K.overdue, (b) => this.balance(b)))}</b><em>${K.overdue.length} bill(s)</em></div><div class="kpi"><small>Due in the next 7 days</small><b>${money(sum(K.week, (b) => this.balance(b)))}</b><em>${K.week.length} bill(s)</em></div><div class="kpi"><small>Paid to vendors this month</small><b>${money(K.paidMonth)}</b></div></div>`;
+    let body = '';
+    if (f.tab === 'vendors') {
+      const rows = this.vendors().filter((v) => (f.vinact || v.active !== false) && textMatch(f.vq, v.name, v.code, v.contact, v.phone, v.email, v.supplies, v.taxNo));
+      body = html`<div class="card filters">${fInput('invoices.vq', 'Search vendor, phone, tax no…')}<label class="chk"><input type="checkbox" data-act-change="vend:inact" ${f.vinact ? raw('checked') : ''}> <span>Show inactive</span></label><span class="grow"></span><b>Payable ${money(sum(rows, (v) => Math.max(0, this.vendorBalance(v))))}</b></div>
+        <div class="card p0">${dataTable('vendors', { rows, empty: emptyState('No vendors yet', 'Add the suppliers you buy from: landlord, software, printing, utilities…', canC ? btn('Add vendor', 'vend:new', { cls: 'primary', icon: 'plus' }) : ''), cols: [
+          { key: 'code', label: 'Code', render: (v) => html`<code>${v.code}</code>` },
+          { key: 'name', label: 'Vendor', render: (v) => html`<a href="#/invoices/vendor/${v.code}"><b>${v.name}</b></a>${v.active === false ? html` ${badge('Inactive', 'grey')}` : ''}${v.supplies ? html`<br><small class="muted">${v.supplies}</small>` : ''}` },
+          { key: 'contact', label: 'Contact', get: (v) => v.contact || v.phone, render: (v) => html`${v.contact || ''}${v.phone ? html`<br><small class="muted">${v.phone}</small>` : ''}${v.email ? html`<br><small class="muted">${v.email}</small>` : ''}` },
+          { key: 'open', label: 'Open bills', cls: 'num', get: (v) => this.vendorBills(v).filter((b) => this.live(b) && this.balance(b) > 0).length },
+          { key: 'over', label: 'Overdue', cls: 'num', get: (v) => sum(this.vendorBills(v).filter((b) => this.status(b) === 'Overdue'), (b) => this.balance(b)), render: (v) => { const x = sum(this.vendorBills(v).filter((b) => this.status(b) === 'Overdue'), (b) => this.balance(b)); return x ? html`<span class="late-txt">${money(x)}</span>` : ''; } },
+          { key: 'bal', label: 'Balance payable', cls: 'num', get: (v) => this.vendorBalance(v), render: (v) => html`<b>${money(this.vendorBalance(v))}</b>` },
+          { key: 'a', label: '', sort: false, cls: 'act', render: (v) => html`<div class="row-acts">${canC ? btn('', 'bill:new', { icon: 'plus', cls: 'icon-btn sm', title: 'New bill', extra: `data-vendor="${esc(v.id)}"` }) : ''}${btn('', 'vend:statement', { id: v.id, icon: 'print', cls: 'icon-btn sm', title: 'Statement' })}${Auth.can('invoices', 'edit') ? btn('', 'vend:edit', { id: v.id, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' }) : ''}</div>` }] })}</div>`;
+    } else {
+      const view = f.bview || 'list';
+      const seg = html`<div class="seg">${[['list', 'Bills'], ['payments', 'Payments made'], ['aging', 'Payables aging']].map(([id, l]) => html`<button type="button" class="${view === id ? 'on' : ''}" data-vs-set="invoices.bview" data-val="${id}">${l}</button>`)}</div>`;
+      if (view === 'payments') {
+        const rows = (Store.s.billPayments || []).filter((p) => textMatch(f.bq, this.vendorName(p.vendorId), p.number, p.ref, (this.bill(p.billId) || {}).number) && (!f.bvendor || p.vendorId === f.bvendor) && inRange(p.date, f.bfrom, f.bto));
+        body = html`<div class="card filters">${seg}${fInput('invoices.bq', 'Search vendor, voucher, reference…')}${fSelect('invoices.bvendor', 'All vendors', this.vendorOpts(true))}${fDate('invoices.bfrom', 'From')}${fDate('invoices.bto', 'To')}<span class="grow"></span><b>Total ${money(sum(rows, (p) => p.amount))}</b></div><div class="card p0">${this.payTable(rows, 'billpays')}</div>`;
+      } else if (view === 'aging') {
+        const rows = this.aging(); const T = (k) => sum(rows, (r) => r[k]);
+        body = html`<div class="card filters">${seg}</div><div class="kpis sm4">${[['Not yet due', 'cur'], ['1–30 days', 'a'], ['31–60 days', 'b'], ['61–90 days', 'c'], ['Over 90 days', 'd']].map(([l, k]) => html`<div class="kpi ${k !== 'cur' && T(k) ? 'warn' : ''}"><small>${l}</small><b>${money(T(k))}</b></div>`)}</div>
+          <div class="card p0">${dataTable('payaging', { rows, empty: emptyState('Nothing payable', 'All vendor bills are paid.'), cols: [
+            { key: 'v', label: 'Vendor', get: (r) => this.vendorName(r.vendorId), render: (r) => { const v = this.vendor(r.vendorId) || {}; return html`<a href="#/invoices/vendor/${v.code}">${v.code} · ${v.name}</a>`; } },
+            ...[['cur', 'Not due'], ['a', '1–30'], ['b', '31–60'], ['c', '61–90'], ['d', '90+']].map(([k, l]) => ({ key: k, label: l, cls: 'num', render: (r) => html`<span class="${k !== 'cur' && r[k] ? 'late-txt' : ''}">${r[k] ? money(r[k]) : ''}</span>` })),
+            { key: 'total', label: 'Total', cls: 'num', render: (r) => html`<b>${money(r.total)}</b>` },
+            { key: 'x', label: '', sort: false, render: (r) => btn('Statement', 'vend:statement', { id: r.vendorId, cls: 'sm ghost' }) }] })}</div>`;
+      } else {
+        const rows = this.bills().filter((b) => textMatch(f.bq, b.number, b.vendorRef, this.vendorName(b.vendorId), b.notes, ...b.items.map((i) => i.desc)) && (!f.bstatus || this.status(b) === f.bstatus) && (!f.bvendor || b.vendorId === f.bvendor) && (!f.bcat || b.items.some((i) => i.category === f.bcat)) && inRange(b.date, f.bfrom, f.bto));
+        body = html`<div class="card filters">${seg}${fInput('invoices.bq', 'Search bill no., vendor, item…')}${fSelect('invoices.bstatus', 'All statuses', BILL_STATUSES.map((s) => ({ value: s, label: s })))}${fSelect('invoices.bvendor', 'All vendors', this.vendorOpts(true))}${fSelect('invoices.bcat', 'All categories', listOpts('expenseCategories'))}${fDate('invoices.bfrom', 'From')}${fDate('invoices.bto', 'To')}<span class="grow"></span><b>Balance ${money(sum(rows, (b) => this.balance(b)))}</b></div><div class="card p0">${this.billTable(rows, 'bills')}</div>`;
+      }
+    }
+    return html`${head}${kp}${tabsBar('invoices', this.tabs(), f.tab)}${body}`;
+  },
+  billDetail(no) {
+    const b = this.bills().find((x) => x.number === no); if (!b || !this.canSee()) return emptyState('Bill not found');
+    const v = this.vendor(b.vendorId) || {}; const t = this.total(b); const st = this.status(b); const ps = this.pays(b); const can = Auth.can('invoices', 'edit');
+    return html`<div class="crumbs"><a href="#/invoices" data-vs-set="invoices.tab" data-val="bills">Vendor bills</a> › ${b.number}</div>
+      <div class="card"><div class="row-between wrap"><div><h1>${b.number} ${badge(st, this.tone(st))}</h1><p class="muted"><a href="#/invoices/vendor/${v.code}">${v.code} · ${v.name}</a>${b.vendorRef ? ` · vendor invoice ${b.vendorRef}` : ''} · bill date ${fmtDate(b.date)} · due ${fmtDate(b.due)}${this.dueHint(b) ? ` · ${this.dueHint(b)}` : ''}</p>
+        ${b.projectId || b.clientId ? html`<p class="sm">${b.projectId && DB.project(b.projectId) ? html`Project: <a href="#/projects/${DB.project(b.projectId).code}">${DB.project(b.projectId).name}</a> ` : ''}${b.clientId && DB.client(b.clientId) ? html`· Client: <a href="#/clients/${DB.client(b.clientId).code}">${binCName(b.clientId)}</a>` : ''}</p>` : ''}</div>
+      <div class="row-acts">${can && this.balance(b) > 0 && st !== 'Cancelled' ? btn('Record payment', 'bill:pay', { id: b.id, cls: 'primary', icon: 'invoices' }) : ''}${can && b.status === 'Draft' ? btn('Mark as received', 'bill:open', { id: b.id, cls: 'ghost' }) : ''}${btn('Print / PDF', 'bill:print', { id: b.id, icon: 'print', cls: 'ghost' })}${can ? btn('Edit', 'bill:edit', { id: b.id, icon: 'edit', cls: 'ghost' }) : ''}${Auth.can('invoices', 'create') ? btn('Duplicate', 'bill:dup', { id: b.id, icon: 'copy', cls: 'ghost' }) : ''}${can && !ps.length ? btn(b.status === 'Cancelled' ? 'Reopen' : 'Cancel bill', 'bill:cancel', { id: b.id, cls: 'ghost' }) : ''}${Auth.can('invoices', 'delete') ? btn('', 'bill:del', { id: b.id, icon: 'trash', cls: 'icon-btn danger-txt', title: 'Delete bill' }) : ''}</div></div></div>
+      <div class="grid-31"><div class="card"><table class="tbl"><thead><tr><th>#</th><th>Item</th><th>Category</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>${b.items.map((it, i) => html`<tr><td>${i + 1}</td><td>${it.desc}</td><td>${it.category ? Lists.name('expenseCategories', it.category) : html`<span class="muted">—</span>`}</td><td class="num">${it.qty}</td><td class="num">${money(it.rate)}</td><td class="num">${money(it.qty * it.rate)}</td></tr>`)}</tbody></table>
+        <div class="totals"><div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div><div>Tax (${b.taxPct || 0}%) <b>${money(t.tax)}</b></div><div class="grand">Total <b>${money(t.total)}</b></div><div>Paid <b>${money(this.paid(b))}</b></div><div>Balance <b>${money(this.balance(b))}</b></div></div>${b.notes ? html`<p class="muted">${b.notes}</p>` : ''}
+        ${(b.files || []).length ? html`<h3>Attachments</h3><div class="bill-files">${b.files.map((f, i) => html`<button type="button" class="bill-file" data-act="bill:file" data-id="${b.id}" data-i="${i}">${icon('documents')} ${f.name} <small class="muted">${fmtSize(f.size)}</small></button>`)}</div>` : ''}</div>
+      <div class="card"><h3>Payments</h3>${progress(t.total ? this.paid(b) / t.total * 100 : 0, 'green')}${ps.length ? html`<ul class="list">${ps.map((p) => html`<li class="row-between"><span><b>${money(p.amount)}</b>${p.wht ? html` + tax ${money(p.wht)}` : ''} · ${Lists.name('paymentMethods', p.method)} ← ${Accounts.name(p.accountId)}<br><small class="muted">${p.number} · ${fmtDate(p.date)}${p.ref ? ' · ' + p.ref : ''}</small></span><span class="row-acts">${btn('', 'vpay:print', { id: p.id, icon: 'print', cls: 'icon-btn sm', title: 'Print voucher' })}${Auth.can('invoices', 'delete') ? btn('', 'vpay:del', { id: p.id, icon: 'trash', cls: 'icon-btn sm', title: 'Delete payment' }) : ''}</span></li>`)}</ul>` : html`<p class="muted sm">No payments yet.</p>`}</div></div>`;
+  },
+  vendorDetail(code) {
+    const v = this.vendors().find((x) => x.code === code); if (!v || !this.canSee()) return emptyState('Vendor not found');
+    const bills = this.vendorBills(v); const pays = this.vendorPays(v); const led = this.ledger(v).slice().reverse(); const can = Auth.can('invoices', 'edit');
+    const billed = sum(bills.filter((b) => this.live(b)), (b) => this.total(b).total); const over = sum(bills.filter((b) => this.status(b) === 'Overdue'), (b) => this.balance(b));
+    const phone = String(v.phone || '').replace(/\D/g, '');
+    return html`<div class="crumbs"><a href="#/invoices" data-vs-set="invoices.tab" data-val="vendors">Vendors</a> › ${v.code}</div>
+      <div class="card"><div class="row-between wrap"><div><h1>${v.name} <code>${v.code}</code> ${v.active === false ? badge('Inactive', 'grey') : ''}</h1><p class="muted">${[v.supplies, v.contact, v.phone, v.email].filter(Boolean).join(' · ')}</p></div>
+        <div class="row-acts">${Auth.can('invoices', 'create') ? btn('New bill', 'bill:new', { cls: 'primary', icon: 'plus', extra: `data-vendor="${esc(v.id)}"` }) : ''}${btn('Statement', 'vend:statement', { id: v.id, cls: 'ghost', icon: 'print' })}${phone ? html`<a class="btn wa" href="https://wa.me/${phone}" target="_blank" rel="noopener">${icon('wa')}<span>WhatsApp</span></a>` : ''}${v.email ? html`<a class="btn ghost" href="mailto:${v.email}">${icon('mail')}<span>Email</span></a>` : ''}${can ? btn('Edit', 'vend:edit', { id: v.id, cls: 'ghost', icon: 'edit' }) : ''}${Auth.can('invoices', 'delete') ? btn('', 'vend:del', { id: v.id, icon: 'trash', cls: 'icon-btn danger-txt', title: 'Delete vendor' }) : ''}</div></div></div>
+      <div class="kpis sm4"><div class="kpi"><small>Total billed</small><b>${money(billed)}</b></div><div class="kpi"><small>Paid (incl. tax withheld)</small><b>${money(sum(pays, (p) => (Number(p.amount) || 0) + (Number(p.wht) || 0)))}</b></div><div class="kpi"><small>Balance payable</small><b>${money(this.vendorBalance(v))}</b></div><div class="kpi ${over ? 'warn' : ''}"><small>Overdue</small><b>${money(over)}</b></div></div>
+      <div class="grid-31"><div><div class="card p0"><div style="padding:14px 16px"><h3 style="margin:0">Bills</h3></div>${this.billTable(bills, 'vbills')}</div>
+        <div class="card p0"><div style="padding:14px 16px"><h3 style="margin:0">Statement</h3></div>${led.length ? html`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Ref</th><th>Description</th><th class="num">Billed</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody>${led.map((r) => html`<tr><td>${fmtDate(r.date)}</td><td><code>${r.ref}</code></td><td>${r.desc}</td><td class="num">${r.cr ? money(r.cr) : ''}</td><td class="num">${r.dr ? money(r.dr) : ''}</td><td class="num"><b>${money(r.bal)}</b></td></tr>`)}</tbody></table></div>` : html`<p class="muted" style="padding:0 16px 16px">No transactions yet.</p>`}</div></div>
+      <div class="card"><h3>Details</h3>${kv([['Tax / registration no.', v.taxNo], ['Payment terms', (PAY_TERMS.find((t) => t.id === v.payTerms) || {}).name || ''], ['Opening balance', Number(v.opening) ? money(v.opening) : ''], ['Address', v.address], ['Bank details', v.bank], ['Notes', v.notes]])}
+        <h3 class="mt">Recent payments</h3>${pays.length ? html`<ul class="list">${pays.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8).map((p) => html`<li class="row-between"><span>${money(p.amount)} · ${fmtDate(p.date)}<br><small class="muted">${p.number} · ${Accounts.name(p.accountId)}</small></span>${btn('', 'vpay:print', { id: p.id, icon: 'print', cls: 'icon-btn sm', title: 'Voucher' })}</li>`)}</ul>` : html`<p class="muted sm">No payments yet.</p>`}</div></div>`;
+  },
+  /* Vendor payments as expense-like rows for Revenue & profit (split by the bill's item categories). */
+  expenseRows() {
+    const out = [];
+    (Store.s.billPayments || []).forEach((p) => {
+      const b = this.bill(p.billId); const amt = (Number(p.amount) || 0) + (Number(p.wht) || 0); if (!amt) return;
+      const items = b ? b.items.filter((i) => i.qty * i.rate > 0) : []; const tot = sum(items, (i) => i.qty * i.rate);
+      if (!items.length || !tot) { out.push({ id: p.id, date: p.date, category: '', amount: amt, vendor: true }); return; }
+      const by = {}; items.forEach((i) => { by[i.category || ''] = (by[i.category || ''] || 0) + i.qty * i.rate; });
+      Object.entries(by).forEach(([c, x]) => out.push({ id: p.id + c, date: p.date, category: c, amount: amt * x / tot, vendor: true }));
+    });
+    return out;
+  }
+};
+
+/* ---------- Numbering ---------- */
+const _pyNext = Store.next;
+Store.next = function (kind) {
+  const m = { bill: ['bill', 4, 'BILL-'], vpay: ['vpay', 4, 'VP-'], vend: ['vend', 3, 'V-'] }[kind];
+  if (!m) return _pyNext.call(this, kind);
+  const [k, w, d] = m; this.s.counters[k] = (this.s.counters[k] || 0) + 1;
+  return ((this.s.settings.prefixes || {})[k] ?? d) + pad(this.s.counters[k], w);
+};
+
+/* ---------- Invoices & Payments page: two more tabs + detail routes ---------- */
+const _pyRender = Views.invoices.render;
+Views.invoices.render = function (params) {
+  if (params[0] === 'bill' && params[1]) return Payables.billDetail(params[1]);
+  if (params[0] === 'vendor' && params[1]) return Payables.vendorDetail(params[1]);
+  const f = vs('invoices', { tab: 'invoices' });
+  if (['bills', 'vendors'].includes(f.tab)) { if (Payables.canSee()) return Payables.page(f); f.tab = 'invoices'; }
+  const out = _pyRender.call(this, params); if (params[0] || !Payables.canSee()) return out;
+  /* Add the Vendor bills / Vendors buttons to the existing tab bar (before Expenses). */
+  const s = String(out); const add = String(html`${[['bills', 'Vendor bills', Payables.kpis().overdue.length || undefined], ['vendors', 'Vendors', Payables.vendors().length]].map(([id, label, count]) => html`<button type="button" role="tab" class="tab" data-vs-set="invoices.tab" data-val="${id}" aria-selected="false">${label}${count !== undefined ? html` <span class="cnt">${count}</span>` : ''}</button>`)}`);
+  const exp = s.indexOf('data-val="expenses"'); let res;
+  if (exp > 0) { const at = s.lastIndexOf('<button', exp); res = s.slice(0, at) + add + s.slice(at); }
+  else res = s.replace(/(<div class="tabs" role="tablist">[\s\S]*?)(<\/div>)/, (m0, a, b) => a + add + b);
+  return raw(res);
+};
+
+/* ---------- Money accounts: vendor payments leave the account ---------- */
+const _pySpent = Accounts.spent; Accounts.spent = function (a) { return _pySpent.call(this, a) + sum((Store.s.billPayments || []).filter((p) => p.accountId === a.id), (p) => p.amount); };
+const _pyUsage = Accounts.usage; Accounts.usage = function (a) { return _pyUsage.call(this, a) + (Store.s.billPayments || []).filter((p) => p.accountId === a.id).length; };
+const _pyLedger = Accounts.ledger;
+Accounts.ledger = function (a) {
+  const vp = (Store.s.billPayments || []).filter((p) => p.accountId === a.id); const rows = _pyLedger.call(this, a); if (!vp.length) return rows;
+  const list = rows.slice().reverse();
+  vp.forEach((p) => { const b = Payables.bill(p.billId) || {}; list.push({ id: p.id, date: p.date, ref: p.number, desc: `Vendor payment: ${Payables.vendorName(p.vendorId)}${b.number ? ' · ' + b.number : ''} (${Lists.name('paymentMethods', p.method)})`, in: 0, out: Number(p.amount) || 0, at: p.createdAt || '' }); });
+  list.sort((x, y) => (x.date === y.date ? (x.at > y.at ? 1 : -1) : (x.date > y.date ? 1 : -1)));
+  let bal = 0; list.forEach((r) => { bal += r.in - r.out; r.bal = bal; }); return list.reverse();
+};
+/* ---------- Revenue & profit: vendor payments count as expenses ---------- */
+const _pyProfit = Expenses.profit;
+Expenses.profit = function () {
+  const orig = this.list; const extra = Payables.expenseRows(); this.list = function () { return orig.call(this).concat(extra); };
+  try { return _pyProfit.call(this); } finally { this.list = orig; }
+};
+/* ---------- Projects: bills linked to a project are project cost ---------- */
+if (typeof Projects !== 'undefined') {
+  const _pyFin = Projects.fin;
+  Projects.fin = function (p) {
+    const f = _pyFin.call(this, p); const bl = (Store.s.bills || []).filter((b) => b.projectId === p.id && Payables.live(b)); if (!bl.length) return f;
+    const amt = sum(bl, (b) => Payables.total(b).total);
+    return Object.assign(f, { vendorBills: amt, bills: bl, expenses: f.expenses + amt, spent: f.spent + amt, margin: f.value - (f.spent + amt), profit: f.received - (f.spent + amt), budgetPct: f.budget ? (f.spent + amt) / f.budget * 100 : 0 });
+  };
+}
+/* ---------- Reminders: bills due in 3 days or overdue ---------- */
+const _pyGen = Notify.generate;
+Notify.generate = function () {
+  const r = _pyGen.apply(this, arguments);
+  if (!Auth.user || !Payables.canSee()) return r; const me = Auth.user.id; const t0 = today(); let added = 0;
+  Payables.bills().filter((b) => Payables.live(b) && Payables.balance(b) > 0 && b.due).forEach((b) => {
+    const d = daysBetween(t0, b.due); const v = Payables.vendorName(b.vendorId);
+    if (d < 0) { if (this.push(me, 'invoice', `Vendor bill overdue: ${b.number}`, `${v} — ${money(Payables.balance(b))} was due ${fmtDate(b.due)}`, '#/invoices/bill/' + b.number, `bill:${b.id}:${b.due}`)) added++; }
+    else if (d <= 3) { if (this.push(me, 'invoice', `Pay ${v} ${d === 0 ? 'today' : `in ${d} day${d === 1 ? '' : 's'}`}`, `${b.number} — ${money(Payables.balance(b))} due ${fmtDate(b.due)}`, '#/invoices/bill/' + b.number, `billdue:${b.id}:${b.due}`)) added++; }
+  });
+  if (added) { Store.scheduleSave(); App.renderChrome(); }
+  return r;
+};
+/* ---------- Ctrl+K finds vendors and bills ---------- */
+const _pySearch = Palette.search;
+Palette.search = function (q) {
+  const out = _pySearch.apply(this, arguments); if (!q || !Payables.canSee()) return out; const m = (...v) => textMatch(q, ...v);
+  Payables.vendors().filter((v) => m(v.name, v.code, v.phone, v.email)).slice(0, 5).forEach((v) => out.push({ kind: 'Vendor', title: `${v.code} · ${v.name}`, sub: `Payable ${money(Payables.vendorBalance(v))}`, href: '#/invoices/vendor/' + v.code }));
+  Payables.bills().filter((b) => m(b.number, b.vendorRef, Payables.vendorName(b.vendorId))).slice(0, 5).forEach((b) => out.push({ kind: 'Bill', title: `${b.number}${b.vendorRef ? ' · ' + b.vendorRef : ''}`, sub: `${Payables.vendorName(b.vendorId)} · ${money(Payables.total(b).total)} · ${Payables.status(b)}`, href: '#/invoices/bill/' + b.number }));
+  return out;
+};
+const _pyEnter = App.enter; App.enter = function () { Payables.ensure(); return _pyEnter.apply(this, arguments); };
+
+/* ---------- Actions ---------- */
+const billOf = (a) => Payables.bill(a.dataset.id); const vendOf = (a) => Payables.vendor(a.dataset.id);
+act('bill:new', (a) => { Payables.ensure(); Payables.openBill(null, a && a.dataset && a.dataset.vendor ? { vendorId: a.dataset.vendor } : {}); });
+act('bill:edit', (a) => { const b = billOf(a); if (b) Payables.openBill(b); });
+act('bill:pay', (a) => { const b = billOf(a); if (b) Payables.pay(b); });
+act('bill:print', (a) => { const b = billOf(a); if (b) Payables.printBill(b); });
+act('bill:file', (a) => { const b = billOf(a); const f = b && (b.files || [])[+a.dataset.i]; if (f) Payables.openFile(f); });
+act('bill:open', (a) => { const b = billOf(a); if (!b) return; Store.commit(() => { b.status = 'Unpaid'; Rec.stamp(b); }); Auth.audit('edit', 'invoices', `Vendor bill ${b.number} marked as received`, { recordId: b.id }); });
+act('bill:cancel', async (a) => {
+  const b = billOf(a); if (!b) return; const cancel = b.status !== 'Cancelled';
+  if (cancel && !(await confirmDlg(html`Cancel bill <b>${b.number}</b>? It stays on record but is not payable.`, { ok: 'Cancel bill' }))) return;
+  Store.commit(() => { b.status = cancel ? 'Cancelled' : 'Unpaid'; Rec.stamp(b); }); Auth.audit('edit', 'invoices', `Vendor bill ${b.number} ${cancel ? 'cancelled' : 'reopened'}`, { recordId: b.id });
+});
+act('bill:dup', (a) => { const b = billOf(a); if (b) Payables.openBill(null, { vendorId: b.vendorId, items: clone(b.items), discount: b.discount, taxPct: b.taxPct, projectId: b.projectId, clientId: b.clientId, notes: b.notes, payTerms: b.payTerms }); });
+act('bill:del', async (a) => {
+  const b = billOf(a); if (!b) return; const ps = Payables.pays(b);
+  if (!(await confirmDlg(html`Delete bill <b>${b.number}</b>${ps.length ? html` and its ${ps.length} payment(s)` : ''}?<br><small class="muted">It goes to the Recycle Bin and can be restored.</small>`, { danger: true, ok: 'Delete' }))) return;
+  Bin.removeWith('bills', b, `Vendor bill ${b.number}${ps.length ? ` with ${ps.length} payment(s)` : ''}`, 'invoices', { payments: ps }, (s) => { s.billPayments = s.billPayments.filter((p) => p.billId !== b.id); });
+  vs('invoices').tab = 'bills'; location.hash = '#/invoices';
+});
+act('vpay:print', (a) => { const p = (Store.s.billPayments || []).find((x) => x.id === a.dataset.id); if (p) Payables.voucher(p); });
+act('vpay:del', async (a) => { const p = (Store.s.billPayments || []).find((x) => x.id === a.dataset.id); if (p && (await confirmDlg(`Delete vendor payment ${p.number} of ${money(p.amount)}? The money goes back to ${Accounts.name(p.accountId)}.`, { danger: true, ok: 'Delete' }))) Rec.remove('billPayments', p, `Vendor payment ${p.number}`, 'invoices'); });
+act('vend:new', () => { Payables.ensure(); Payables.openVendor(null, { onSaved: (v) => { location.hash = '#/invoices/vendor/' + v.code; } }); });
+act('vend:edit', (a) => { const v = vendOf(a); if (v) Payables.openVendor(v); });
+act('vend:statement', (a) => { const v = vendOf(a); if (v) Payables.printStatement(v); });
+act('vend:inact', (a) => { vs('invoices').vinact = a.checked; Router.refresh(); });
+act('vend:del', async (a) => {
+  const v = vendOf(a); if (!v) return; const n = Payables.vendorBills(v).length + Payables.vendorPays(v).length;
+  if (n) { toast(`${v.name} has ${n} bill(s) / payment(s). Mark the vendor inactive instead, or delete those first.`, 'warn', { timeout: 7000 }); return; }
+  if (!(await confirmDlg(html`Delete vendor <b>${v.name}</b>?`, { danger: true, ok: 'Delete' }))) return;
+  Bin.removeWith('vendors', v, `Vendor ${v.code} ${v.name}`, 'invoices'); vs('invoices').tab = 'vendors'; location.hash = '#/invoices';
+});
+act('bill:export', () => {
+  const H = ['Bill', 'Vendor invoice no.', 'Vendor', 'Bill date', 'Due', 'Items', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Balance', 'Status', 'Project', 'Client'];
+  const R = Payables.bills().map((b) => { const t = Payables.total(b); return [b.number, b.vendorRef || '', Payables.vendorName(b.vendorId), b.date, b.due, b.items.map((i) => i.desc).join('; '), t.sub, t.disc, t.tax, t.total, Payables.paid(b), Payables.balance(b), Payables.status(b), b.projectId ? (DB.project(b.projectId) || {}).name : '', binCName(b.clientId)]; });
+  downloadFile(`vendor-bills-${today()}.xls`, toXLS('Vendor bills', H, R), 'application/vnd.ms-excel'); downloadFile(`vendor-bills-${today()}.csv`, toCSV(H, R), 'text/csv');
+  Auth.audit('export', 'invoices', `${R.length} vendor bills exported`);
+});
+act('vend:export', () => {
+  const H = ['Code', 'Vendor', 'Contact', 'Phone', 'Email', 'Supplies', 'Tax no.', 'Payment terms', 'Opening', 'Balance payable', 'Active'];
+  const R = Payables.vendors().map((v) => [v.code, v.name, v.contact, v.phone, v.email, v.supplies, v.taxNo, (PAY_TERMS.find((t) => t.id === v.payTerms) || {}).name || '', Number(v.opening) || 0, Payables.vendorBalance(v), v.active === false ? 'No' : 'Yes']);
+  downloadFile(`vendors-${today()}.csv`, toCSV(H, R), 'text/csv'); Auth.audit('export', 'invoices', `${R.length} vendors exported`);
+});
 
 /* ==========================================================================
    99-boot.js — First-run defaults (generic Master Lists, roles, settings) and
