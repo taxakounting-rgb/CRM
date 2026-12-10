@@ -1,0 +1,40 @@
+VENDOR BILLS & RECYCLE BIN (v0.6.0)
+===================================
+Everything else in the CRM works as before.
+
+VENDOR BILLS  (Invoices & Payments > "Vendor bills" and "Vendors" tabs)
+  Vendors      name, contact person, phone / WhatsApp, email, supplies, tax no. (NTN/STRN),
+               payment terms, opening balance payable, address, bank details, notes, active.
+               Vendor page: total billed, paid, balance payable, overdue, bills, statement
+               (ledger with running balance), recent payments, print statement, WhatsApp, email.
+  New bill     vendor (or add a new one on the spot), vendor's invoice no. (duplicate check),
+               bill date, payment terms -> due date, lines (item, expense category, qty, rate),
+               discount, tax %, optional project (counts as project cost) and client, notes,
+               attach the vendor invoice (PDF / photo). Save as draft or Save bill.
+  Pay a bill   amount, withholding tax deducted (optional), date, method, paid from (Cash in
+               Hand or a bank account - the account balance goes down), cheque / trx no.
+               Part payments allowed; payment voucher print.
+  Status       Draft, Unpaid, Partially Paid, Paid, Overdue, Cancelled.
+  Views        Bills | Payments made | Payables aging (not due, 1-30, 31-60, 61-90, 90+).
+  Also         KPIs (total payable, overdue, due in 7 days, paid this month), filters, Export
+               (Excel + CSV), duplicate bill, cancel / reopen, reminders in the bell for bills
+               due in 3 days or overdue, Ctrl+K search, vendor payments shown as expenses in
+               Revenue & profit, Accounts ledger shows vendor payments.
+
+RECYCLE BIN  (sidebar > Recycle Bin)
+  Deleted clients, credentials, tasks, invoices (with their payments), payments, expenses,
+  documents / project files, team members, users, service records, deadlines, notes,
+  projects, bank accounts, messaging contacts, vendors, vendor bills and vendor payments go
+  to the bin instead of being erased. The "Undo" button after a delete still works.
+  - View any item, Restore one or many, Delete forever, Empty bin, Export list.
+  - Restoring a record whose client / invoice / vendor / project is also in the bin offers
+    to restore that too. If its number was reused meanwhile, it gets a new number.
+  - Document and bill files stay in storage until the item is deleted for good.
+  - Items are removed for good after 30 days (Recycle Bin > Settings: any number of days,
+    0 = keep until emptied).
+  - Permissions (Settings > Users & Roles > "Recycle Bin"): View = see the bin, Edit =
+    restore, Delete = delete forever / empty. Roles that could delete something get View +
+    Restore automatically; Admin also gets Delete. Staff with "own clients" scope only see
+    their own clients' records.
+  Not in the bin (small parts inside a record, as before with Undo only): milestones, risks,
+  time entries, comments, sub-tasks, checklist items, templates, master-list items.

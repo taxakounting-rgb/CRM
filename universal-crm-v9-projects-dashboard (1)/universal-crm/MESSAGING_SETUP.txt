@@ -1,0 +1,58 @@
+MESSAGING MODULE - INSTALL (Universal CRM)
+==========================================
+
+Ye module apni theme khud nahi rakhta. CRM mein jo theme aur animation chal rahi ho
+(har company ki apni chuni hui), Messaging page bhi wohi le leta hai.
+CRM ki kisi aur file ko badalne ki zaroorat nahi.
+
+Is zip mein kya hai
+-------------------
+  src/js/25-messaging.js   -> poora Messaging page (styles, menu, permission sab isi mein)
+  api/ax.js                -> Messaging server
+  api/ax-cron.js           -> waqt par messages bhejne wala
+  api/ax-hook.js           -> WhatsApp/e-mail replies receive karne wala
+  api/_ax/                 -> server ki helper files
+  whatsapp-server/         -> (optional) apna free WhatsApp server chalane ke liye
+
+Install - 3 steps
+-----------------
+1) Zip ke andar ke folders (src, api, whatsapp-server) apne CRM ke main folder mein
+   upload karein - wohi folder jis mein vercel.json aur src pehle se hain.
+   GitHub poochhe to "replace" hone dein.
+
+2) GitHub par  src/order.json  kholein (pencil icon se edit) aur "99-boot.js" se
+   pehle ye likh dein:   "25-messaging.js",
+
+   Misaal - pehle:
+     ..., "24-accounts.js", "99-boot.js"]
+   baad mein:
+     ..., "24-accounts.js", "25-messaging.js", "99-boot.js"]
+
+   (Agar "25-messaging.js" pehle se likha hai to kuch na karein.)
+
+3) Vercel > Settings > Environment Variables mein ek variable add karein:
+     Name:  CRON_SECRET
+     Value: koi bhi lamba random password (misaal: k9Tq2vX7pL4mZ8wR)
+   Phir Vercel par Redeploy karein.
+
+Waqt par messages bhejne ke liye (zaroori)
+------------------------------------------
+cron-job.org par free account bana kar ek job banayein jo har 5 minute baad ye link
+chalaye:
+   https://APKI-SITE.vercel.app/api/ax-cron?key=CRON_SECRET-WALA-PASSWORD
+
+Phir CRM mein  Messaging > Connections  mein ek dafa WhatsApp aur e-mail connect karein.
+
+Notes
+-----
+- Built-in Admin role ko Messaging ki poori ijazat khud mil jati hai. Baqi roles ke liye:
+  Settings > Users & Roles mein "Messaging" ki permission on karein.
+- Purani 10-messaging.css file agar src/css mein pehle se hai to rehne dein ya delete
+  kar dein - dono tarah theek hai.
+- Ye module CRM ka wohi cloud database (Upstash Redis) use karta hai jo /api/sync karta hai.
+  Koi naya database nahi chahiye.
+
+Tested
+------
+- Kal wali clean v4 CRM aur purani original CRM, dono par: 17 browser checks + 28 server
+  checks pass. v4 ke baqi tamam pages pixel-by-pixel pehle jaise.
