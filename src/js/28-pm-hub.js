@@ -21,8 +21,7 @@ const PMHub = {
     const hs = groupBy(open, (p) => Projects.health(p).key); const canMoney = Auth.can('invoices'); const fins = canMoney ? open.map((p) => ({ p, f: Projects.fin(p) })) : [];
     const done = tasks.filter((t) => Lists.isDone(t.status)); const rate = tasks.length ? Math.round(done.length / tasks.length * 100) : 0;
     const onTime = done.filter((t) => t.completedAt && t.due && t.completedAt <= t.due).length; const late = tasks.filter((t) => DB.isOverdue(t));
-    const weeks = []; for (let i = 7; i >= 0; i--) { const end = addDays(today(), -i * 7); const st = addDays(end, -6); weeks.push({ label: `${+st.slice(8)} ${MONTHS[+st.slice(5, 7) - 1]}`, value: done.filter((t) => t.completedAt >= st && t.completedAt <= end).length }); }
-    const ms = [].concat(...open.map((p) => (p.milestones || []).filter((m) => !m.done).map((m) => ({ p, m })))).sort((a, b) => (a.m.due > b.m.due ? 1 : -1)).slice(0, 8);
+        const ms = [].concat(...open.map((p) => (p.milestones || []).filter((m) => !m.done).map((m) => ({ p, m })))).sort((a, b) => (a.m.due > b.m.due ? 1 : -1)).slice(0, 8);
     const risks = [].concat(...open.map((p) => (p.risks || []).filter((r) => r.status !== 'Closed').map((r) => ({ p, r })))).sort((a, b) => Projects.sev(b.r) - Projects.sev(a.r)).slice(0, 6);
     const team = Auth.team().map((m) => { const mt = tasks.filter((t) => PM.isFor(t, m.id)); const d = mt.filter((t) => Lists.isDone(t.status) && t.completedAt >= addDays(today(), -30)); return { m, open: mt.filter((t) => !Lists.isDone(t.status)).length, done: d.length, late: mt.filter((t) => DB.isOverdue(t)).length }; }).filter((x) => x.open || x.done).sort((a, b) => b.done - a.done).slice(0, 8);
     return html`<div class="kpis">
@@ -32,13 +31,50 @@ const PMHub = {
         <div class="kpi ${late.length ? 'warn' : ''}"><small>Overdue tasks</small><b>${late.length}</b></div>
         ${canMoney ? html`<div class="kpi"><small>Budget vs actual</small><b>${moneyShort(sum(fins, (x) => x.f.spent))}</b><em>of ${moneyShort(sum(fins, (x) => x.f.budget))} budget</em></div><div class="kpi"><small>Unbilled</small><b>${moneyShort(sum(fins, (x) => x.f.unbilled))}</b><em>${moneyShort(sum(fins, (x) => x.f.received))} received</em></div>` : ''}
       </div>
-      <div class="grid-3"><div class="card"><h3>Project health</h3>${Charts.donut(['on', 'risk', 'off', 'hold'].map((k) => ({ label: PRJ_HEALTH[k].label, value: (hs[k] || []).length, color: PRJ_HEALTH[k].color })), { center: String(open.length), sub: 'active' })}</div>
-        <div class="card"><h3>Projects by status</h3>${Charts.hbars(Lists.all('projectStatuses').map((s) => ({ label: s.name, value: live.filter((p) => p.status === s.id).length, color: s.color })).filter((x) => x.value))}</div>
-        <div class="card"><h3>Tasks completed per week</h3>${Charts.bars(weeks, { h: 190 })}</div></div>
+      ${(() => { const hp = live.filter((p) => ['open', 'hold'].includes(Projects.kind(p.status))); const n = Math.min(5, hp.length); /* chart height follows the health list so both cards end level (no gap) */ return html`<div class="pmd-row">${this.healthCard(hp)}${this.weekCard(done, tasks, Math.max(240, Math.min(460, 400 - 58 * (5 - n) + (hp.length > 5 ? 34 : 0))))}</div>`; })()}
+      ${this.statusStrip(live, canMoney)}
       ${canMoney && fins.length ? html`<div class="card"><h3>Budget vs actual (active projects)</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Project</th><th class="num">Budget</th><th class="num">Spent</th><th>Used</th><th class="num">Invoiced</th><th class="num">Margin</th></tr></thead><tbody>${fins.filter((x) => x.f.budget || x.f.spent).sort((a, b) => b.f.budgetPct - a.f.budgetPct).map(({ p, f }) => html`<tr><td><a href="#/projects/${p.code}">${p.code} ${p.name}</a></td><td class="num">${money(f.budget)}</td><td class="num ${f.budget && f.spent > f.budget ? 'late-txt' : ''}">${money(f.spent)}</td><td style="min-width:130px"><div class="tbl-prog">${progress(f.budgetPct, f.budgetPct > 100 ? 'red' : f.budgetPct > 85 ? 'amber' : 'green')}<small>${Math.round(f.budgetPct)}%</small></div></td><td class="num">${money(f.invoiced)}</td><td class="num ${f.margin < 0 ? 'late-txt' : ''}">${money(f.margin)}</td></tr>`)}</tbody></table></div></div>` : ''}
       <div class="grid-3"><div class="card"><h3>Upcoming milestones</h3>${ms.length ? html`<ul class="ms-list">${ms.map(({ p, m }) => html`<li class="${Projects.msLate(m) ? 'late' : ''}"><i class="ms-dia"></i><div><a href="#/projects/${p.code}"><b>${m.name}</b></a><small class="muted">${p.code} · ${fmtDate(m.due)}</small></div></li>`)}</ul>` : html`<p class="muted sm">No open milestones.</p>`}</div>
         <div class="card"><h3>Top risks</h3>${risks.length ? html`<ul class="list sm">${risks.map(({ p, r }) => html`<li class="row-between"><span><a href="#/projects/${p.code}">${r.title}</a><br><small class="muted">${p.code} · ${r.type}</small></span>${Projects.sevBadge(r)}</li>`)}</ul>` : html`<p class="muted sm">No open risks.</p>`}</div>
         <div class="card"><h3>Team performance (30 days)</h3>${team.length ? html`<table class="tbl sm"><thead><tr><th>Member</th><th class="num">Done</th><th class="num">Open</th><th class="num">Late</th></tr></thead><tbody>${team.map((x) => html`<tr><td>${x.m.name}</td><td class="num">${x.done}</td><td class="num">${x.open}</td><td class="num ${x.late ? 'late-txt' : ''}">${x.late}</td></tr>`)}</tbody></table>` : html`<p class="muted sm">No assigned project tasks yet.</p>`}</div></div>`;
+  },
+
+  /* ---------- Dashboard: portfolio health (score gauge, distribution, projects needing attention) ---------- */
+  healthCard(open) {
+    const rows = open.map((p) => ({ p, h: Projects.health(p), pct: Projects.pct(p) }));
+    const act = rows.filter((r) => r.h.key !== 'hold'); const W = { on: 100, risk: 55, off: 15 };
+    const score = act.length ? Math.round(sum(act, (r) => W[r.h.key] ?? 60) / act.length) : null;
+    const band = score === null ? { t: 'No active projects', c: 'var(--muted)' } : score >= 80 ? { t: 'Healthy', c: PRJ_HEALTH.on.color } : score >= 55 ? { t: 'Needs attention', c: PRJ_HEALTH.risk.color } : { t: 'Critical', c: PRJ_HEALTH.off.color };
+    const R = 74, C = Math.PI * R; const frac = score === null ? 0 : score / 100;
+    const gauge = `<svg viewBox="0 0 190 112" class="pmd-gauge" role="img" aria-label="Portfolio health score ${score ?? 0} of 100"><path d="M21,100 A${R},${R} 0 0 1 169,100" class="g-track"/>${frac > 0 ? `<path d="M21,100 A${R},${R} 0 0 1 169,100" class="g-val" style="stroke:${band.c};stroke-dasharray:${(C * frac).toFixed(1)} ${C.toFixed(1)}"/>` : ''}<text x="95" y="86" text-anchor="middle" class="g-num">${score === null ? '—' : score}</text><text x="95" y="106" text-anchor="middle" class="g-sub">of 100</text></svg>`;
+    const keys = ['on', 'risk', 'off', 'hold']; const cnt = (k) => rows.filter((r) => r.h.key === k).length; const tot = rows.length || 1;
+    const order = { off: 0, risk: 1, on: 2, hold: 3 };
+    const list = rows.slice().sort((x, y) => (order[x.h.key] - order[y.h.key]) || (x.pct - y.pct)).slice(0, 5);
+    const due = (p) => { if (!p.due) return html`<span class="muted">No deadline</span>`; const d = daysBetween(today(), p.due); return d < 0 ? html`<span class="late-txt">${-d} day${d === -1 ? '' : 's'} late</span>` : d === 0 ? html`<span class="warn-txt">Due today</span>` : html`<span class="muted">${d} day${d === 1 ? '' : 's'} left</span>`; };
+    return html`<div class="card pmd-card pmd-health"><div class="card-h"><h3>Portfolio health</h3><small class="muted">${open.length} active project${open.length === 1 ? '' : 's'}</small></div>
+      <div class="pmd-h-top"><div class="pmd-g-wrap">${raw(gauge)}<span class="pmd-band" style="--bc:${band.c}">${band.t}</span></div>
+        <div class="pmd-dist"><div class="pmd-seg" role="img" aria-label="Health distribution">${keys.map((k) => cnt(k) ? html`<i class="hit" style="flex:${cnt(k)};background:${PRJ_HEALTH[k].color}" data-tip="${PRJ_HEALTH[k].label}: ${cnt(k)}"></i>` : '')}${rows.length ? '' : html`<i style="flex:1;background:var(--line)"></i>`}</div>
+          <div class="pmd-legend">${keys.map((k) => html`<button type="button" class="pmd-lg" data-act="pmd:health" data-k="${k}"><i style="background:${PRJ_HEALTH[k].color}"></i><span>${PRJ_HEALTH[k].label}</span><b>${cnt(k)}</b><small>${Math.round(cnt(k) / tot * 100)}%</small></button>`)}</div></div></div>
+      ${list.length ? html`<div class="pmd-plist"><div class="pmd-ph"><span>Project</span><span>Progress</span><span>Deadline</span></div>${list.map(({ p, h, pct }) => html`<a class="pmd-p" href="#/projects/${p.code}"><span class="pmd-pn"><i style="background:${PRJ_HEALTH[h.key].color}" title="${PRJ_HEALTH[h.key].label}"></i><span><b>${p.name}</b><small class="muted">${p.code}${h.reasons.length ? ' · ' + h.reasons[0] : h.key === 'on' ? ' · On schedule' : ''}</small></span></span><span class="pmd-pp"><span class="pmd-bar"><em style="width:${pct}%;background:${PRJ_HEALTH[h.key].color}"></em></span><b>${pct}%</b></span><span class="pmd-pd">${due(p)}</span></a>`)}</div>
+        ${rows.length > list.length ? html`<button type="button" class="link-btn pmd-more" data-act="pmd:health" data-k="">View all ${rows.length} projects →</button>` : ''}` : html`<p class="muted sm">No active projects yet.</p>`}</div>`;
+  },
+  /* ---------- Dashboard: tasks completed per week (area chart like the main dashboard) ---------- */
+  weekCard(done, tasks, chartH = 320) {
+    const N = 12; const weeks = [];
+    for (let i = N - 1; i >= 0; i--) { const end = addDays(today(), -i * 7); const st = addDays(end, -6); const v = done.filter((t) => t.completedAt && t.completedAt.slice(0, 10) >= st && t.completedAt.slice(0, 10) <= end).length; weeks.push({ label: `${+st.slice(8)} ${MONTHS[+st.slice(5, 7) - 1]}`, value: v, tip: `Week of ${fmtDate(st)}: ${v} task${v === 1 ? '' : 's'} completed` }); }
+    const last4 = sum(weeks.slice(-4), (w) => w.value), prev4 = sum(weeks.slice(-8, -4), (w) => w.value); const tr = prev4 ? Math.round((last4 - prev4) / prev4 * 100) : (last4 ? 100 : 0);
+    const total = sum(weeks, (w) => w.value); const openT = tasks.filter((t) => !Lists.isDone(t.status)).length;
+    return html`<div class="card pmd-card pmd-week"><div class="card-h"><h3>Tasks completed per week</h3><small class="muted">${weeks[0].label} – ${weeks[N - 1].label}</small></div>
+      <div class="pmd-stats"><div><small>This week</small><b>${weeks[N - 1].value}</b></div><div><small>Last 4 weeks</small><b>${last4}</b>${last4 || prev4 ? html`<span class="pmd-tr ${tr >= 0 ? 'up' : 'down'}">${tr >= 0 ? '▲' : '▼'} ${Math.abs(tr)}%</span>` : ''}</div><div><small>Avg / week</small><b>${(total / N).toFixed(1)}</b></div><div><small>Still open</small><b>${openT}</b></div></div>
+      <div class="pmd-chart">${Charts.bars(weeks, { h: chartH, type: 'area' })}</div></div>`;
+  },
+  /* ---------- Dashboard: status pipeline (full width, no empty gap) ---------- */
+  statusStrip(live, canMoney) {
+    const st = Lists.all('projectStatuses').map((s) => { const ps = live.filter((p) => p.status === s.id); return { s, n: ps.length, val: sum(ps, (p) => Number(p.budget) || 0) }; });
+    const used = st.filter((x) => x.n); const tot = sum(used, (x) => x.n) || 1;
+    return html`<div class="card pmd-pipe"><div class="card-h"><h3>Project pipeline</h3><small class="muted">${live.length} project${live.length === 1 ? '' : 's'} by status${canMoney ? ` · ${moneyShort(sum(used, (x) => x.val))} total value` : ''}</small></div>
+      <div class="pmd-seg lg">${used.length ? used.map((x) => html`<i class="hit" style="flex:${x.n};background:${x.s.color || 'var(--theme-color, var(--brand))'}" data-tip="${x.s.name}: ${x.n}"></i>`) : html`<i style="flex:1;background:var(--line)"></i>`}</div>
+      <div class="pmd-tiles">${st.map((x) => html`<button type="button" class="pmd-tile ${x.n ? '' : 'zero'}" data-act="pmd:status" data-id="${x.s.id}" style="--sc:${x.s.color || 'var(--theme-color, var(--brand))'}"><span class="pmd-tn"><i></i>${x.s.name}</span><b>${x.n}</b><small>${Math.round(x.n / tot * 100)}%${canMoney && x.val ? ' · ' + moneyShort(x.val) : ''}</small></button>`)}</div></div>`;
   },
 
   /* ---------- Timesheets ---------- */
@@ -377,3 +413,6 @@ document.addEventListener('submit', (e) => {
     return r;
   };
 })();
+
+act('pmd:health', (a) => { const f = vs('projects'); f.tab = 'table'; f.health = a.dataset.k || ''; f.status = ''; Router.refresh(); });
+act('pmd:status', (a) => { const f = vs('projects'); f.tab = 'table'; f.status = a.dataset.id || ''; f.health = ''; Router.refresh(); });
