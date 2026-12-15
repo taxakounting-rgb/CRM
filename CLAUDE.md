@@ -80,3 +80,11 @@ A complete, dynamic CRM as ONE offline HTML file for any company (agency, accoun
 
 ## Projects dashboard redesign (v0.6.1, latest)
 - `PMHub.tab_dashboard` (28-pm-hub.js): the old 3-card grid is replaced by `.pmd-row` = `healthCard` (portfolio health score gauge 0-100: on=100, risk=55, off=15; distribution bar; clickable legend `pmd:health`; worst-first project list with progress + deadline) and `weekCard` (12-week smooth area chart like the main dashboard, height matched to the health list so both cards end level; stats This week / Last 4 weeks with trend / Avg / Still open), then a full-width `statusStrip` "Project pipeline" (segmented bar + status tiles, `pmd:status` opens the Table tab filtered). Styles `.pmd-*` at the end of `20-projects.css`. Test: scratchpad t7.cjs.
+
+## Forgot password by e-mail code (v0.6.2, latest)
+- `api/reset.js` (own Vercel function, same Redis + CRM_SECRET as sync.js; sync.js untouched) + `src/js/32-pw-reset.js` (`PwReset`). Setup notes: `PASSWORD_RESET_SETUP.txt`.
+- Mail is sent by AuraXperts via `api/_ax/smtp.js` with env `MAIL_HOST, MAIL_PORT, MAIL_SECURITY (ssl|starttls|none), MAIL_USER, MAIL_PASS, MAIL_FROM, MAIL_FROM_NAME` (default "AuraXperts"). `GET /api/reset` → `{configured, mail}`.
+- Company: `co_start {id}` → code to `settings.company.email` (else first active Super Admin e-mail); `co_finish {id, code, salt, hash}` replaces salt/h2 on `crm:co:<id>`, clears `crm:rl:<id>`, adds audit `company_password_reset`. Client then runs `Cloud.signIn` with the new password.
+- Employee (needs company token): `user_start {token, username|email}` → code to the user's own e-mail (active users only); `user_finish {token, uid, code, salt, hash}` edits the user inside `crm:state:<ws>` (salt, hash, pwChangedAt, mustChange=false, failed/lockUntil reset), audit `password_reset`, bumps meta ver; client `Cloud.reconcile` pulls it.
+- Codes: 6 digits, HMAC-hashed in `crm:rst:co:<id>` / `crm:rst:u:<ws>:<uid>`, 15 min, 5 wrong tries, 4 sends per 15 min (`crm:rl:rst:*`).
+- UI hooks only: wraps `App.showCompanyLogin` (adds "Forgot company password?") and `App.showLogin` (replaces the old "ask your admin" dialog). Screens reuse auth-card classes. Test: scratchpad man/t8.cjs (SMTP sink man/smtp-sink.mjs).
