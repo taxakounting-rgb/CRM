@@ -5,6 +5,7 @@
 //   CRM_SECRET  (any long random text; signs login tokens)
 // The browser never sends a plain password: only a salted PBKDF2 hash.
 import { createHmac, createHash, timingSafeEqual, randomUUID } from 'node:crypto';
+import { loadCfg, newSub, effective, readOnly, countUsage, storageBytes } from './_saas/lib.js'; // SaaS: plans, trial, limits
 
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -63,7 +64,9 @@ export default async function handler(req, res) {
         const json = JSON.stringify(b.state || {}); if (!b.state || json.length > MAX_STATE) return res.status(413).json({ error: 'Data is too large for cloud sync.' });
         const ws = randomUUID();
         await setJ('crm:state:' + ws, b.state); await setJ('crm:meta:' + ws, { ver: 1, savedAt: Date.now(), co: id });
-        await setJ('crm:co:' + id, { ws, salt: b.salt, h2: h2(b.hash) });
+        const cfg = await loadCfg();
+        await setJ('crm:co:' + id, { ws, salt: b.salt, h2: h2(b.hash), created: Date.now(), sub: newSub(cfg) });
+        await redis('SADD', 'crm:saas:cos', id);
         return res.json({ ok: true, token: sign(ws), ver: 1, ws });
       }
 
@@ -74,6 +77,7 @@ export default async function handler(req, res) {
         if (await limited(id)) return res.status(429).json({ error: 'Too many attempts. Try again in a few minutes.' });
         const e = await getJ('crm:co:' + id);
         if (!e || !eq(e.h2, h2(b.hash))) return res.status(401).json({ error: 'Invalid company username or password.' });
+        if (effective(e, await loadCfg()).status === 'suspended') return res.status(403).json({ error: 'This company account is suspended. Please contact AuraXperts support.', code: 'suspended' });
         const meta = await getJ('crm:meta:' + e.ws) || { ver: 0, savedAt: 0 };
         return res.json({ ok: true, token: sign(e.ws), ver: meta.ver, savedAt: meta.savedAt, ws: e.ws });
       }
@@ -87,6 +91,15 @@ export default async function handler(req, res) {
         const json = JSON.stringify(b.state || {}); if (!b.state || json.length > MAX_STATE) return res.status(413).json({ error: 'Data is too large for cloud sync (max ~3.8 MB). Remove big photos/logos.' });
         const m = await getJ('crm:meta:' + ws) || { ver: 0, savedAt: 0 };
         if (Number(b.ver) !== m.ver) return res.status(409).json({ error: 'conflict', ver: m.ver, savedAt: m.savedAt });
+        const co = m.co ? await getJ('crm:co:' + m.co) : null;
+        if (co) { // SaaS plan rules: suspended = no saving; limits and expired plans may not add users / clients
+          const ef = effective(co, await loadCfg()); const u = countUsage(b.state); const was = co.usage || {};
+          if (ef.status === 'suspended') return res.status(403).json({ error: 'This company account is suspended. Please contact AuraXperts support.', code: 'suspended' });
+          const grow = (k) => u[k] > (was[k] || 0);
+          if (readOnly(ef.status) && (grow('users') || grow('clients'))) return res.status(402).json({ error: 'Your subscription has ended. Renew it in Subscription & Billing to add new records.', code: 'expired' });
+          for (const k of ['users', 'clients']) if (ef.limits[k] && u[k] > ef.limits[k] && grow(k)) return res.status(402).json({ error: `Your ${ef.planName} plan allows ${ef.limits[k]} ${k}. Upgrade your plan to add more.`, code: 'limit', limit: k });
+          if (u.users !== was.users || u.clients !== was.clients || u.name !== was.name || u.email !== was.email || !was.at || Date.now() - was.at > 6e5) { co.usage = Object.assign(u, { at: Date.now() }); await setJ('crm:co:' + m.co, co); }
+        }
         await setJ('crm:state:' + ws, b.state);
         const next = Object.assign({}, m, { ver: m.ver + 1, savedAt: Date.now() });
         await setJ('crm:meta:' + ws, next);
@@ -94,9 +107,9 @@ export default async function handler(req, res) {
       }
 
       /* Uploaded document files (kept per company) */
-      case 'blob_put': { const ws = authed(); if (!ws) return res.status(401).json({ error: 'Session expired.' }); if (!okVid(b.vid)) return res.status(400).json({ error: 'Bad file id.' }); if (typeof b.data !== 'string' || b.data.length > MAX_BLOB) return res.status(413).json({ error: 'File is too large for cloud storage (max about 3 MB).' }); await redis('SET', `crm:blob:${ws}:${b.vid}`, JSON.stringify({ type: String(b.type || '').slice(0, 100), data: b.data })); return res.json({ ok: true }); }
+      case 'blob_put': { const ws = authed(); if (!ws) return res.status(401).json({ error: 'Session expired.' }); if (!okVid(b.vid)) return res.status(400).json({ error: 'Bad file id.' }); if (typeof b.data !== 'string' || b.data.length > MAX_BLOB) return res.status(413).json({ error: 'File is too large for cloud storage (max about 3 MB).' }); const bm = await getJ('crm:meta:' + ws); const bco = bm && bm.co ? await getJ('crm:co:' + bm.co) : null; const size = Math.round(b.data.length * 0.75); if (bco) { const ef = effective(bco, await loadCfg()); if (ef.status === 'suspended' || readOnly(ef.status)) return res.status(402).json({ error: 'Your subscription is not active. Renew it to upload files.', code: 'expired' }); if (ef.limits.storageMB && (await storageBytes(ws)) + size > ef.limits.storageMB * 1048576) return res.status(402).json({ error: `Your ${ef.planName} plan includes ${ef.limits.storageMB >= 1024 ? (ef.limits.storageMB / 1024) + ' GB' : ef.limits.storageMB + ' MB'} of file storage, and it is full. Upgrade your plan or delete old files.`, code: 'limit', limit: 'storage' }); } await redis('HSET', 'crm:saas:blobs:' + ws, b.vid, size); await redis('SET', `crm:blob:${ws}:${b.vid}`, JSON.stringify({ type: String(b.type || '').slice(0, 100), data: b.data })); return res.json({ ok: true }); }
       case 'blob_get': { const ws = authed(); if (!ws) return res.status(401).json({ error: 'Session expired.' }); if (!okVid(b.vid)) return res.status(400).json({ error: 'Bad file id.' }); const v = await redis('GET', `crm:blob:${ws}:${b.vid}`); return res.json(v ? JSON.parse(v) : { data: null }); }
-      case 'blob_del': { const ws = authed(); if (!ws) return res.status(401).json({ error: 'Session expired.' }); if (!okVid(b.vid)) return res.status(400).json({ error: 'Bad file id.' }); await redis('DEL', `crm:blob:${ws}:${b.vid}`); return res.json({ ok: true }); }
+      case 'blob_del': { const ws = authed(); if (!ws) return res.status(401).json({ error: 'Session expired.' }); if (!okVid(b.vid)) return res.status(400).json({ error: 'Bad file id.' }); await redis('DEL', `crm:blob:${ws}:${b.vid}`); await redis('HDEL', 'crm:saas:blobs:' + ws, b.vid); return res.json({ ok: true }); }
       default: return res.status(400).json({ error: 'Unknown action.' });
     }
   } catch (e) { return res.status(500).json({ error: 'Server error: ' + e.message }); }

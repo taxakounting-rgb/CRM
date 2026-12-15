@@ -28,5 +28,18 @@ execFileSync(process.execPath, ['--check', tmp], { stdio: 'inherit' });
 const page = read(src, 'index.html').replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'Universal_CRM.html'), page);
-fs.writeFileSync(path.join(root, 'dist', 'index.html'), page);
-console.log(`Built dist/Universal_CRM.html (${(page.length / 1024).toFixed(0)} KB)`);
+fs.writeFileSync(path.join(root, 'dist', 'app.html'), page);
+console.log(`Built dist/Universal_CRM.html + dist/app.html (${(page.length / 1024).toFixed(0)} KB)`);
+
+// SaaS: marketing site (/), owner console (/admin), legal pages and assets. Without src/saas the
+// CRM itself stays at dist/index.html as before.
+const saas = path.join(src, 'saas');
+if (fs.existsSync(path.join(saas, 'site.html'))) {
+  const out = (f, s) => fs.writeFileSync(path.join(root, 'dist', f), s);
+  out('index.html', read(saas, 'site.html'));
+  out('admin.html', read(saas, 'admin.html'));
+  const tpl = read(saas, 'legal.tpl.html');
+  for (const [f, t] of [['terms', 'Terms of service'], ['privacy', 'Privacy policy']]) out(`${f}.html`, tpl.replaceAll('{{TITLE}}', t).replace('{{BODY}}', () => read(saas, `${f}.body.html`)));
+  fs.cpSync(path.join(saas, 'assets'), path.join(root, 'dist', 'assets'), { recursive: true });
+  console.log('Built SaaS: dist/index.html (website), app.html (CRM), admin.html (owner console), terms.html, privacy.html, assets/');
+} else fs.writeFileSync(path.join(root, 'dist', 'index.html'), page);
