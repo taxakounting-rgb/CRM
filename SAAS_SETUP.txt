@@ -1,0 +1,116 @@
+AURAXPERTS CRM - SAAS SETUP (v0.7.0)
+====================================
+
+Ab aap ka CRM aik poora SaaS business hai:
+  https://aap-ka-domain.com/          Website (landing page, features, pricing, FAQ)
+  https://aap-ka-domain.com/app       CRM (companies sign up / sign in yahan)
+  https://aap-ka-domain.com/admin     AuraXperts Owner Console (sirf aap ke liye)
+  https://aap-ka-domain.com/terms     Terms of service
+  https://aap-ka-domain.com/privacy   Privacy policy
+
+
+1) KYA KYA BANA HAI
+-------------------
+WEBSITE (/)
+  * Hero section, CRM ke screenshots, 12 feature cards, product tour,
+    "kis ke liye hai", security section, 3 steps, FAQ, pricing, footer.
+  * Pricing table khud Owner Console se aati hai (jo price aap /admin mein
+    rakhein wohi website par dikhti hai). Monthly / Yearly toggle.
+  * "Start free trial" > seedha "Create your company account" screen.
+  * Phone par bhi theek chalti hai.
+  * Agar browser pehle se company mein signed in ho to "Sign in" ki jagha
+    "Open my CRM" dikhta hai.
+
+PLANS (default, sab /admin se badal sakte hain)
+  Starter       PKR 2,999 / month  ya 29,990 / year   3 users, 250 clients, 500 MB
+  Professional  PKR 6,999 / month  ya 69,990 / year   10 users, 2,500 clients, 2 GB (Most popular)
+  Business      PKR 14,999 / month ya 149,990 / year  Unlimited users/clients, 10 GB
+  NOTE: ye prices sirf misaal (placeholder) hain. Apni marzi ki prices /admin > Plans & pricing
+  mein daalein.
+  Har plan mein: clients, tasks, services, deadlines, invoices, accounts, documents,
+  team, notifications, recycle bin, 2FA, cloud sync.
+  Premium features plan ke hisaab se: CSV import, recurring tasks, expenses/vendors,
+  projects, vault, all reports, custom dashboard, audit log, templates,
+  bulk WhatsApp/e-mail messaging, custom roles.
+
+FREE TRIAL
+  * Nayi company sign up kare to 14 din ka free trial (Professional plan) khud shuru.
+  * Upar banner: "Free trial: X days left".
+  * Trial khatam > CRM read-only (data delete NAHI hota, sirf dekh aur export kar sakte hain).
+
+CRM KE ANDAR (company ke liye)
+  * Sidebar mein "Subscription" page (Super Admin / Settings wale users):
+    current plan, din baqi, usage bars (users / clients / storage), plans compare,
+    monthly/yearly, "Pay & activate", payments history, receipts (print/PDF),
+    support (WhatsApp / e-mail / phone), "Download all data".
+  * Jo feature plan mein nahi wo sidebar mein lock ke sath, click karein to upgrade.
+  * Limit poori ho (e.g. 3 users) to naya user/client banate waqt upgrade ka message.
+    Server bhi limit check karta hai, is liye koi browser se bypass nahi kar sakta.
+  * Banners: trial, payment due (grace days), expired (read-only), suspended,
+    payment pending, aur aap ka announcement.
+
+PAYMENT KA TAREEQA (manual verification)
+  1. Company plan choose karti hai > bank transfer / JazzCash / Easypaisa se pay karti hai.
+  2. Transaction ID + screenshot CRM mein submit karti hai.
+  3. Aap ko e-mail aati hai. /admin > Payments mein screenshot dekh kar Approve ya Reject.
+  4. Approve > plan foran active, 1 month ya 1 year aage, receipt number (AX-00001...),
+     company ko e-mail. Reject > wajah ke sath company ko e-mail.
+  (Online card gateway abhi nahi hai. Baad mein Stripe / PayFast / Safepay lagana ho to bata dein.)
+
+OWNER CONSOLE (/admin)
+  * Overview: monthly recurring revenue (MRR), is maheene ki revenue, total revenue,
+    payments to verify, companies, active, trial, expired/suspended, 6 maheene ke sign ups.
+  * Companies: search, status filter, har company ki detail (users, payments, storage,
+    last active), plan/status badlein, +7 / +30 / +1 year, private note,
+    Suspend (block), Delete (company username type karke confirm).
+  * Payments: To verify / Approved / Rejected, screenshot, Approve / Reject.
+  * Plans & pricing: currency, trial din, trial plan, grace days, plans add/edit/remove,
+    har plan ke features tick karein.
+  * Settings: aap ke bank / JazzCash / Easypaisa details (customers ko dikhti hain),
+    support contacts (website footer + CRM), announcement (har CRM ke upar message).
+
+PURANI COMPANIES
+  Jo companies is update se pehle bani hain unhein "Legacy" mana jata hai: sab features,
+  koi limit nahi, koi expiry nahi. Aap /admin > Companies se unka plan/status badal sakte hain.
+
+
+2) INSTALL - VERCEL (one time)
+------------------------------
+1. Zip ki saari files apne GitHub repo mein upload / replace karein (poora folder).
+   Naye: api/saas.js, api/_saas/lib.js, src/js/33-saas.js, src/css/40-saas.css,
+         src/saas/ (website, admin, legal pages, assets), SAAS_SETUP.txt
+   Badle: api/sync.js (plan check), scripts/build.mjs, src/order.json, src/css/order.json,
+          package.json, dist/ (naya build)
+2. Vercel > Project > Settings > Environment Variables mein ADD karein:
+     SAAS_ADMIN_PASSWORD   = /admin ka strong password (sirf aap ko pata ho)
+     SAAS_OWNER_EMAIL      = aap ki e-mail (nayi payment aaye to yahan e-mail aaye gi)
+   Pehle se hone chahiye: KV_REST_API_URL, KV_REST_API_TOKEN, CRM_SECRET
+   E-mails ke liye: MAIL_HOST, MAIL_PORT, MAIL_SECURITY, MAIL_USER, MAIL_PASS
+   (PASSWORD_RESET_SETUP.txt dekhein. Bina MAIL ke bhi sab chalta hai, sirf e-mails nahi jaati.)
+3. Deployments > ... > Redeploy.
+4. https://aap-ka-domain.com/admin kholein > password > pehle Settings mein apni payment
+   details + support contacts daalein, phir Plans & pricing mein apni prices.
+5. Website check karein: https://aap-ka-domain.com/
+
+DOMAIN: Vercel > Settings > Domains mein apna domain (e.g. auraxpertscrm.com) add karein.
+
+ZAROORI
+  * Purane users jo main link (/) bookmark kiye hue hain ab website dekhein ge;
+    "Sign in" ya "Open my CRM" dabane se CRM (/app) khul jata hai. Unhein naya link
+    /app de dein.
+  * Terms of service aur Privacy policy aam template hain. Publish se pehle parh lein,
+    apni company ka naam/mulk/address theek karein (src/saas/terms.body.html,
+    src/saas/privacy.body.html), ho sake to kisi wakeel se check karwa lein.
+  * Website par koi fake reviews/testimonials nahi daale. Asal customers ki reviews
+    milen to add kar sakte hain.
+
+
+3) DEVELOP / TEST
+-----------------
+  node scripts/build.mjs
+    dist/index.html  = website      dist/app.html = CRM (dist/Universal_CRM.html bhi)
+    dist/admin.html  = owner console   dist/terms.html, dist/privacy.html, dist/assets/
+  Website text: src/saas/site.html   Console: src/saas/admin.html
+  Server API: api/saas.js + api/_saas/lib.js   CRM side: src/js/33-saas.js
+
+AuraXperts
