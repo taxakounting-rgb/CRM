@@ -1,4 +1,4 @@
-AURAXPERTS CRM - SAAS SETUP (v0.7.0)
+AURAXPERTS CRM - SAAS SETUP (v0.8.0)
 ====================================
 
 Ab aap ka CRM aik poora SaaS business hai:
@@ -112,5 +112,71 @@ ZAROORI
     dist/admin.html  = owner console   dist/terms.html, dist/privacy.html, dist/assets/
   Website text: src/saas/site.html   Console: src/saas/admin.html
   Server API: api/saas.js + api/_saas/lib.js   CRM side: src/js/33-saas.js
+
+4) SAAS CONTROL - CRM KE ANDAR OWNER MODULE (v0.8.0)
+---------------------------------------------------
+Ye module sirf AuraXperts (aap) ke liye hai. Kisi customer company ko ye kabhi nazar
+nahi aata, aur server bhi har kaam par owner password check karta hai.
+
+KAISE CHALU KAREIN (one time)
+  1. Vercel > Settings > Environment Variables mein add karein:
+       SAAS_OWNER_COMPANY = aap ki apni company ka username (e.g. auraxperts)
+       (pehle se: SAAS_ADMIN_PASSWORD, SAAS_OWNER_EMAIL)
+       Optional: SAAS_TZ = Asia/Karachi (e-mails mein dates is time zone mein)
+  2. Redeploy.
+  3. /app par apni company (auraxperts) bana kar / sign in karke Super Admin se login karein.
+     Agar ye company abhi nahi bani to pehle "Sign up (new company)" se banayen.
+  4. Sidebar mein "SaaS Control" aa jaye ga. Click karein > SAAS_ADMIN_PASSWORD likhein > Unlock.
+     (Sign out ya "Lock" dabane par dobara password maangta hai.)
+
+ACCESS KIS KO HAI
+  * Sirf woh browser jo AuraXperts ki company (SAAS_OWNER_COMPANY) mein signed in hai,
+  * aur woh employee jo Super Admin hai,
+  * aur jis ne owner password daala ho.
+  Customer company ka Super Admin "#/saasctl" khole to "Access denied". API bhi customer
+  token ko refuse karti hai. AuraXperts ki apni company kabhi expire nahi hoti, sab features.
+
+PAGES
+  Dashboard     companies, active, trial, 7 din mein khatam, expired/suspended, payments to verify,
+                MRR, is maheene ki revenue, total revenue, "Ending soon" list (+30 days button),
+                naye companies ka chart, latest activity, latest payments.
+  Companies     har company: plan, status, start, end date, din baqi, employees, clients,
+                storage, last active. Search, status/plan filter, Export CSV (Excel).
+                Row par click > company ka poora page:
+     - Overview      company profile (naam, e-mail, phone, address...), subscription summary,
+                     usage bars, private note (sirf aap dekhte hain).
+     - Subscription  Plan, Status, Billing, START DATE, DURATION (din: 1 month / 3 / 6 / 1 year
+                     ya koi bhi number) > "Ends on" khud calculate hota hai.
+                     "When it ends": Read-only  YA  Stop completely (sign-in block).
+                     Grace days (0 = bilkul end date par band).
+                     End date aate hi subscription KHUD band ho jati hai, aap ko kuch nahi karna.
+                     Future start date = us din tak CRM read-only ("Starts later").
+                     Quick: +7 / +30 / +3 months / +1 year.
+                     Company ko e-mail: 7 din pehle, 1 din pehle, aur band hone par.
+     - Employees     company ke saare users: naam, username, role, e-mail, status, 2FA, last sign-in.
+                     Lock / Unlock, Reset password (next login par khud badalna hoga), 2FA off.
+     - Activity      do tarah ki activity:
+                       Employee actions: CRM ke andar kis ne kya kiya (login, client add/edit,
+                       invoice, delete, export...) - company ka apna Audit Log.
+                       Account events: company sign-in, ghalat password, data save, records
+                       change (clients 10 > 12), file upload, payment, plan limit, block.
+                     Filter by type / employee, search.
+     - Payments      is company ki payments, approve / reject.
+     - Data          clients, tasks, projects, invoices, payments, expenses, vendors, bills,
+                     documents, vault logins, deadlines ki ginti, storage, "Download full data".
+     Upar buttons: Suspend / Resume, Company password (naya password set), Export data, Delete.
+  New company   "+ New company": naam, username, contact, e-mail, phone, password (khud generate),
+                plan, Paid ya Free trial, start date, duration, end par kya ho, note.
+                Ban jane ke baad username + password copy karke client ko de dein.
+                (Optional e-mail: username + plan details jati hain, password e-mail NAHI hota.)
+                Client /app > "Sign in (existing company)" > setup wizard > kaam shuru.
+  Payments      bank / JazzCash / Easypaisa payments: screenshot, Approve (plan khud active +
+                receipt e-mail), Reject (wajah ke sath).
+  Activity      saari companies ki latest 600 activities.
+  Plans         prices, limits, features, trial days, grace days.
+  Settings      payment details, support contacts, announcement.
+  Owner log     aap ne jo bhi change kiya (kab, kis company mein, kya) - sab record.
+
+/admin console bhi chalta rehta hai (same data). Dono mein start date + duration hai.
 
 AuraXperts
