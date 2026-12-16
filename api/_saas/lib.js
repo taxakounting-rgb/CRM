@@ -55,8 +55,10 @@ export const newSub = (cfg) => ({ plan: cfg.trialPlan, status: 'trial', trialEnd
 
 /* AuraXperts' own company account(s): env SAAS_OWNER_COMPANY = "auraxperts" (comma-separated).
    They never expire and see the owner-only "SaaS Control" module inside the CRM. */
-export const ownerCos = () => String(process.env.SAAS_OWNER_COMPANY || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
-export const isOwnerCo = (id) => !!id && ownerCos().includes(String(id).toLowerCase());
+/* Owner companies come from env SAAS_OWNER_COMPANY and/or the platform config (cfg.ownerCos, set in SaaS Control). */
+export const envOwnerCos = () => String(process.env.SAAS_OWNER_COMPANY || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+export const ownerCos = (cfg) => [...new Set([...envOwnerCos(), ...(((cfg || cache || {}).ownerCos) || [])])];
+export const isOwnerCo = (id, cfg) => !!id && ownerCos(cfg).includes(String(id).toLowerCase());
 
 /* Status the CRM acts on: trial | scheduled (starts later, read-only) | active | past_due (grace) |
    expired (read-only) | suspended (blocked). sub.start / sub.periodEnd come from the owner or a payment;
@@ -64,7 +66,7 @@ export const isOwnerCo = (id) => !!id && ownerCos().includes(String(id).toLowerC
    Companies created before plans existed (no sub) keep everything: legacy. */
 export function effective(co, cfg, id) {
   const top = cfg.plans[cfg.plans.length - 1];
-  if (isOwnerCo(id)) return { status: 'active', plan: top.id, planName: 'AuraXperts (owner)', legacy: true, owner: true, cycle: '', start: 0, trialEnds: 0, periodEnd: 0, daysLeft: null, endAction: '', grace: 0, features: ALL, limits: { users: 0, clients: 0, storageMB: 0 } };
+  if (isOwnerCo(id, cfg)) return { status: 'active', plan: top.id, planName: 'AuraXperts (owner)', legacy: true, owner: true, cycle: '', start: 0, trialEnds: 0, periodEnd: 0, daysLeft: null, endAction: '', grace: 0, features: ALL, limits: { users: 0, clients: 0, storageMB: 0 } };
   const sub = (co && co.sub) || { plan: top.id, status: 'active', legacy: true };
   const now = Date.now(); let status = sub.status || 'active'; let auto = '';
   const grace = sub.grace !== undefined && sub.grace !== null && sub.grace !== '' ? Number(sub.grace) || 0 : (cfg.graceDays || 0);

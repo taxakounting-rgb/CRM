@@ -4,7 +4,7 @@
 // Owner:    adm_* actions                           (AuraXperts console /admin; env SAAS_ADMIN_PASSWORD)
 // Optional env: SAAS_OWNER_EMAIL (gets an e-mail for every new payment), MAIL_* (see PASSWORD_RESET_SETUP.txt)
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
-import { URL_, TOK_, SECRET, redis, getJ, setJ, loadCfg, planOf, effective, countUsage, storageBytes, FEATURES, CORE, DEFAULT_CFG, sendMail, mailReady, esc, isOwnerCo, ownerCos, logAct, once, fmtDay } from './_saas/lib.js';
+import { URL_, TOK_, SECRET, redis, getJ, setJ, loadCfg, planOf, effective, countUsage, storageBytes, FEATURES, CORE, DEFAULT_CFG, sendMail, mailReady, esc, isOwnerCo, ownerCos, envOwnerCos, logAct, once, fmtDay } from './_saas/lib.js';
 
 const DAY = 864e5;
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
@@ -71,9 +71,9 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const configured = !!(URL_() && TOK_());
   if (req.method === 'GET') {
-    if (!configured) return res.status(200).json({ ok: true, configured, plans: publicPlans(DEFAULT_CFG), currency: DEFAULT_CFG.currency, trialDays: DEFAULT_CFG.trialDays, features: featureList(), core: CORE });
+    if (!configured) return res.status(200).json({ ok: true, configured, plans: publicPlans(DEFAULT_CFG), currency: DEFAULT_CFG.currency, trialDays: DEFAULT_CFG.trialDays, features: featureList(), core: CORE, admin: !!process.env.SAAS_ADMIN_PASSWORD, ownerCompanySet: envOwnerCos().length > 0, version: '0.8.1' });
     const cfg = await loadCfg();
-    return res.status(200).json({ ok: true, configured, brand: cfg.brand, plans: publicPlans(cfg), currency: cfg.currency, trialDays: cfg.trialDays, trialPlan: cfg.trialPlan, features: featureList(), core: CORE, support: cfg.support, admin: !!process.env.SAAS_ADMIN_PASSWORD });
+    return res.status(200).json({ ok: true, configured, brand: cfg.brand, plans: publicPlans(cfg), currency: cfg.currency, trialDays: cfg.trialDays, trialPlan: cfg.trialPlan, features: featureList(), core: CORE, support: cfg.support, admin: !!process.env.SAAS_ADMIN_PASSWORD, ownerCompanySet: ownerCos(cfg).length > 0, version: '0.8.1' });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!configured) return res.status(503).json({ error: 'Cloud storage is not configured on the server.' });
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
         case 'status': {
           const ef = effective(co, cfg, id); const usage = await usageOf(co); await remind(id, co, ef, cfg);
           const pays = await payList(await redis('SMEMBERS', 'crm:saas:copays:' + id) || []);
-          return res.json({ ok: true, company: id, owner: isOwnerCo(id), sub: ef, usage, plans: publicPlans(cfg), currency: cfg.currency, features: featureList(), core: CORE, payment: cfg.payment, support: cfg.support, announcement: cfg.announcement.on ? cfg.announcement : null, pending: pays.find((p) => p.status === 'pending') || null, graceDays: cfg.graceDays });
+          return res.json({ ok: true, company: id, owner: isOwnerCo(id, cfg), sub: ef, usage, plans: publicPlans(cfg), currency: cfg.currency, features: featureList(), core: CORE, payment: cfg.payment, support: cfg.support, announcement: cfg.announcement.on ? cfg.announcement : null, pending: pays.find((p) => p.status === 'pending') || null, graceDays: cfg.graceDays });
         }
         case 'pay_list': {
           const pays = await payList(await redis('SMEMBERS', 'crm:saas:copays:' + id) || []);
@@ -121,7 +121,7 @@ export default async function handler(req, res) {
       if (await tooMany('adm', 8, 600)) return res.status(429).json({ error: 'Too many attempts. Try again in 10 minutes.' });
       if (!eq(createHmac('sha256', SECRET()).update(String(b.password || '')).digest('hex'), createHmac('sha256', SECRET()).update(pw).digest('hex'))) return res.status(401).json({ error: 'Wrong password.' });
       await redis('DEL', 'crm:rl:adm'); await ownerLog('Owner signed in' + (b.from === 'crm' ? ' (CRM SaaS Control)' : ' (/admin console)'));
-      return res.json({ ok: true, token: signAdm(), ownerCos: ownerCos() });
+      return res.json({ ok: true, token: signAdm(), ownerCos: ownerCos(cfg) });
     }
     if (!verifyAdm(b.token)) return res.status(401).json({ error: 'Please sign in again.', code: 'auth' });
     switch (b.action) {
@@ -150,7 +150,7 @@ export default async function handler(req, res) {
         const st = await getJ('crm:state:' + co.ws) || {}; const meta = await getJ('crm:meta:' + co.ws) || {}; const u = countUsage(st);
         const n = (k) => (st[k] || []).length;
         const comp = (st.settings && st.settings.company) || {}; const prof = co.profile || {};
-        return res.json({ ok: true, id, name: u.name || prof.name || id, email: u.email || prof.email || '', phone: u.phone || prof.phone || '', created: co.created || 0, lastSave: meta.savedAt || 0, lastLogin: co.lastLogin || 0, logins: co.logins || 0, version: meta.ver || 0, note: co.note || '', sub: effective(co, cfg, id), raw: co.sub || null, storage: await storageBytes(co.ws), owner: isOwnerCo(id), setupDone: !!((st.users || []).length),
+        return res.json({ ok: true, id, name: u.name || prof.name || id, email: u.email || prof.email || '', phone: u.phone || prof.phone || '', created: co.created || 0, lastSave: meta.savedAt || 0, lastLogin: co.lastLogin || 0, logins: co.logins || 0, version: meta.ver || 0, note: co.note || '', sub: effective(co, cfg, id), raw: co.sub || null, storage: await storageBytes(co.ws), owner: isOwnerCo(id, cfg), setupDone: !!((st.users || []).length),
           profile: { name: comp.name || prof.name || '', email: comp.email || prof.email || '', phone: comp.phone || prof.phone || '', website: comp.website || '', address: comp.address || '', country: comp.country || '', industry: comp.industry || '', ntn: comp.ntn || '', currency: st.settings && st.settings.currency || '' , contact: prof.contact || '' },
           counts: { users: u.users, clients: n('clients'), tasks: n('tasks'), projects: n('projects'), invoices: n('invoices'), payments: n('payments'), expenses: n('expenses'), documents: n('documents'), vendors: n('vendors'), bills: n('bills'), credentials: n('creds'), deadlines: n('compliance') },
           users: (st.users || []).map((x) => ({ id: x.id, code: x.code || '', name: x.name, username: x.username, email: x.email || '', phone: x.phone || '', role: ((st.roles || []).find((r) => r.id === x.roleId) || {}).name || x.roleId, status: x.status, lastLogin: x.lastLogin || '', created: x.createdAt || x.created || '', twofa: !!(x.totp && x.totp.enabled), mustChange: !!x.mustChange })),
@@ -220,6 +220,7 @@ export default async function handler(req, res) {
           payment: Object.fromEntries(Object.keys(DEFAULT_CFG.payment).map((k) => [k, str((c.payment || cur.payment)[k], 600)])),
           support: Object.fromEntries(Object.keys(DEFAULT_CFG.support).map((k) => [k, str((c.support || cur.support)[k], 120)])),
           announcement: { on: !!(c.announcement || {}).on, text: str((c.announcement || {}).text, 300), level: ['info', 'warn', 'ok'].includes((c.announcement || {}).level) ? c.announcement.level : 'info' } };
+        next.ownerCos = cur.ownerCos || [];
         await setJ('crm:saas:cfg', next); await loadCfg(true); await ownerLog('Platform settings / plans saved');
         return res.json({ ok: true, cfg: next });
       }
@@ -263,6 +264,15 @@ export default async function handler(req, res) {
       }
       case 'adm_export': { const co = await coById(str(b.id, 30)); if (!co) return res.status(404).json({ error: 'Not found.' }); await ownerLog('Company data exported', b.id); return res.json({ ok: true, state: await getJ('crm:state:' + co.ws) || {} }); }
       case 'adm_activity': return res.json({ ok: true, feed: b.id ? await listJ('crm:saas:act:' + str(b.id, 30), 300) : await listJ('crm:saas:feed', 600) });
+      case 'adm_owners': return res.json({ ok: true, env: envOwnerCos(), saved: cfg.ownerCos || [] });
+      case 'adm_owner_set': { // mark / unmark a company as AuraXperts' own (no plan, never expires, sees SaaS Control)
+        const id = str(b.id, 30).toLowerCase(); if (!(await coById(id))) return res.status(404).json({ error: 'No company with this username.' });
+        const cur = await loadCfg(true); const list = new Set(cur.ownerCos || []);
+        if (b.on) list.add(id); else { if (envOwnerCos().includes(id)) return res.status(400).json({ error: 'This company is set in Vercel (SAAS_OWNER_COMPANY). Remove it there.' }); list.delete(id); }
+        const raw = await getJ('crm:saas:cfg') || {}; raw.ownerCos = [...list]; await setJ('crm:saas:cfg', raw); await loadCfg(true);
+        await ownerLog(b.on ? 'Marked as AuraXperts owner company' : 'Removed as AuraXperts owner company', id); await logAct(id, 'owner', b.on ? 'Set as AuraXperts owner company' : 'No longer an AuraXperts owner company');
+        return res.json({ ok: true, env: envOwnerCos(), saved: [...list] });
+      }
       case 'adm_ownerlog': return res.json({ ok: true, log: await listJ('crm:saas:ownerlog', 500) });
       default: return res.status(400).json({ error: 'Unknown action.' });
     }

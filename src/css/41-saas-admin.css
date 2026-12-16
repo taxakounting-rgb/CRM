@@ -22,3 +22,4 @@
 .sc-bar{display:flex;gap:10px;align-items:center;margin:18px 0}
 .sc-proof{max-width:100%;border-radius:10px;display:block;margin:auto}
 .sc-creds{white-space:pre-wrap;background:rgba(var(--theme-rgb,79,70,229),.07);border-radius:10px;padding:14px;font-size:13px;user-select:all}
+.sc-ownnote{display:flex;gap:10px;align-items:center;margin-bottom:16px}.sc-ownnote span{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

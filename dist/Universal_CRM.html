@@ -908,6 +908,7 @@ i.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-alig
 .sc-bar{display:flex;gap:10px;align-items:center;margin:18px 0}
 .sc-proof{max-width:100%;border-radius:10px;display:block;margin:auto}
 .sc-creds{white-space:pre-wrap;background:rgba(var(--theme-rgb,79,70,229),.07);border-radius:10px;padding:14px;font-size:13px;user-select:all}
+.sc-ownnote{display:flex;gap:10px;align-items:center;margin-bottom:16px}.sc-ownnote span{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 
 </style>
 </head>
@@ -9943,11 +9944,11 @@ act('saas:export', () => SaaSUI.exportData());
 
 /* ==========================================================================
    34-saas-admin.js — "SaaS Control": AuraXperts' owner area inside the CRM.
-   Shown ONLY when (1) this browser is signed in to AuraXperts' own company
-   (server env SAAS_OWNER_COMPANY) and (2) the employee is a Super Admin, and
-   (3) it is unlocked with the owner password (SAAS_ADMIN_PASSWORD). Every
-   action is checked again on the server (api/saas.js adm_*), so customers
-   can never reach it. Pages: Dashboard, Companies (+ company detail:
+   Own page at #/saasctl (e.g. https://<domain>/app#/saasctl). Opens for a
+   Super Admin and works only after the owner password (SAAS_ADMIN_PASSWORD);
+   every action is checked again on the server (api/saas.js adm_*). The
+   sidebar item shows only in AuraXperts' own company (env SAAS_OWNER_COMPANY
+   or "Make owner company" inside this page) or once unlocked here. Pages: Dashboard, Companies (+ company detail:
    overview, subscription with start date + duration + auto stop, employees,
    activity, payments, data), Payments, Activity, Plans, Settings, Owner log.
    No other module is changed: one route, one sidebar item.
@@ -9960,6 +9961,8 @@ const SaaSCtl = {
   tok: sessionStorage.getItem('ax_ctl') || '', c: {}, busy: {},
   st: { q: '', fs: '', fp: '', ptab: 'pending', at: '', aq: '', coTab: 'overview', cat: 'all', cuser: '', cq: '' },
   allowed() { return SaaS.platformOwner() && SaaS.isOwner(); },
+  canOpen() { return !!(Auth.user && SaaS.isOwner() && Cloud.linked()); },
+  me() { return Cloud.st.co || ''; },
   async call(body) {
     try { return await SaaS.call(Object.assign({}, body, { token: this.tok })); }
     catch (e) { if (e.status === 401 && e.code === 'auth') { this.lock(); toast('Owner session ended. Unlock SaaS Control again.', 'warn'); } throw e; }
@@ -10001,10 +10004,11 @@ const SaaSCtl = {
     return html`${pageHead(html`${icon('server')} SaaS Control`, 'AuraXperts owner area: every company, employee, subscription and activity. Only you can see this page.',
       html`${btn('New company', 'sc:new', { cls: 'primary', icon: 'plus' })}${btn('Refresh', 'sc:reload', { cls: 'ghost', icon: 'timer' })}${btn('Lock', 'sc:lock', { cls: 'ghost', icon: 'lock', title: 'Lock SaaS Control' })}`)}
       <nav class="tabs sc-tabs">${tabs.map(([k, l, ic]) => html`<a class="tab ${cur === k ? 'on' : ''}" href="#/saasctl${k === 'home' ? '' : '/' + k}">${icon(ic)} ${l}${k === 'payments' && pend ? html` <span class="cnt sc-hot">${pend}</span>` : ''}</a>`)}</nav>
+      ${SaaS.platformOwner() ? '' : html`<div class="note warn sc-ownnote">${icon('server')}<span>This company (<b>${this.me()}</b>) is not marked as AuraXperts' own company yet, so SaaS Control is not in its sidebar and it still has a plan. ${btn('Make it the owner company', 'sc:owner', { cls: 'sm primary', id: this.me(), extra: 'data-on="1"' })}</span></div>`}
       ${body ? body() : emptyState('Page not found', '')}`;
   },
   unlock() {
-    return html`<div class="sc-unlock card"><div class="sc-lockic">${icon('server')}</div><h2>SaaS Control</h2><p class="muted">AuraXperts owner area. Enter the owner password to continue. This page is only shown on AuraXperts' own company account, and only to a Super Admin.</p>
+    return html`<div class="sc-unlock card"><div class="sc-lockic">${icon('server')}</div><h2>SaaS Control</h2><p class="muted">AuraXperts owner area. Enter the owner password (SAAS_ADMIN_PASSWORD) to continue. Every company, employee and subscription is managed from here.</p>
       <form id="sc-unlock" novalidate class="grid-form"><label class="fld full"><span>Owner password</span><input type="password" name="pw" autocomplete="current-password" required autofocus></label><p class="err full" data-e></p><button class="btn primary block full" type="submit">${icon('lock')} Unlock</button></form></div>`;
   },
   mount(main, p) {
@@ -10069,7 +10073,7 @@ const SaaSCtl = {
     const susp = (c.raw && c.raw.status) === 'suspended';
     return html`<div class="card sc-cohead"><div class="sc-coav">${avatar(c.name, '', 52)}</div><div class="grow"><h2>${c.name} ${this.badge(s.status, s.legacy, c.owner)}</h2>
         <p class="muted">${c.id} · ${s.planName}${end ? html` · ${s.status === 'scheduled' ? 'starts' : 'ends'} ${this.date(end)} (${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'})` : ''} · joined ${this.date(c.created)} · last active ${this.when(Math.max(c.lastSave || 0, c.lastLogin || 0))}</p></div>
-        <div class="sc-coact">${c.owner ? '' : (susp ? btn('Resume', 'sc:resume', { cls: 'primary sm', id: c.id, icon: 'check' }) : btn('Suspend', 'sc:suspend', { cls: 'danger sm', id: c.id, icon: 'lock' }))}${btn('Company password', 'sc:copw', { cls: 'sm', id: c.id, icon: 'key' })}${btn('Export data', 'sc:export', { cls: 'sm ghost', id: c.id, icon: 'download' })}${c.owner ? '' : btn('', 'sc:delete', { cls: 'sm ghost', id: c.id, icon: 'trash', title: 'Delete company' })}</div></div>
+        <div class="sc-coact">${c.owner ? '' : (susp ? btn('Resume', 'sc:resume', { cls: 'primary sm', id: c.id, icon: 'check' }) : btn('Suspend', 'sc:suspend', { cls: 'danger sm', id: c.id, icon: 'lock' }))}${btn(c.owner ? 'Remove owner' : 'Make owner company', 'sc:owner', { cls: 'sm ghost', id: c.id, icon: 'server', extra: c.owner ? '' : 'data-on="1"', title: 'AuraXperts\' own company: no plan, never expires, sees SaaS Control' })}${btn('Company password', 'sc:copw', { cls: 'sm', id: c.id, icon: 'key' })}${btn('Export data', 'sc:export', { cls: 'sm ghost', id: c.id, icon: 'download' })}${c.owner ? '' : btn('', 'sc:delete', { cls: 'sm ghost', id: c.id, icon: 'trash', title: 'Delete company' })}</div></div>
       <nav class="tabs">${tabs.map(([k, l, n]) => html`<a class="tab ${tab === k ? 'on' : ''}" href="#/saasctl/co/${c.id}/${k}">${l}${n !== undefined ? html` <span class="cnt">${n}</span>` : ''}</a>`)}</nav>
       ${this['co_' + tab] ? this['co_' + tab](c) : ''}`;
   },
@@ -10194,9 +10198,16 @@ const SaaSCtl = {
       <div class="card"><div class="card-h"><h3>How customers pay you</h3></div><div class="grid-form">${f('bankTitle', 'Account title', p.bankTitle)}${f('bankName', 'Bank', p.bankName)}${f('bankAccount', 'Account number', p.bankAccount)}${f('iban', 'IBAN', p.iban)}${f('jazzcash', 'JazzCash number + name', p.jazzcash)}${f('easypaisa', 'Easypaisa number + name', p.easypaisa)}<label class="fld full"><span>Instructions shown with the payment form</span><textarea name="pnote" rows="2">${p.note}</textarea></label></div></div>
       <div class="card"><div class="card-h"><h3>Support contacts</h3><span class="muted sm">website footer + every company's Subscription page</span></div><div class="grid-form">${f('semail', 'Support e-mail', s.email)}${f('sphone', 'Phone', s.phone)}${f('swa', 'WhatsApp number', s.whatsapp)}${f('shours', 'Support hours', s.hours)}</div></div>
       <div class="card"><div class="card-h"><h3>Announcement in every company's CRM</h3></div><label class="chk"><input type="checkbox" name="aon" ${a.on ? 'checked' : ''}> Show this message at the top of every company's CRM</label><div class="grid-form">${f('atext', 'Message', a.text, true, 'e.g. New feature: project templates are now available!')}<label class="fld"><span>Style</span><select name="alvl">${[['info', 'Information (blue)'], ['warn', 'Warning (amber)'], ['ok', 'Good news (green)']].map(([k, l]) => html`<option value="${k}" ${a.level === k ? 'selected' : ''}>${l}</option>`)}</select></label></div></div>
-      <div class="sc-bar"><span class="grow"></span>${btn('Save settings', 'sc:setsave', { cls: 'primary', icon: 'check' })}</div></form>`;
+      <div class="sc-bar"><span class="grow"></span>${btn('Save settings', 'sc:setsave', { cls: 'primary', icon: 'check' })}</div></form>${this.ownersCard()}`;
   },
   bindSettings() {},
+  ownersCard() {
+    const o = this.need('owners', { action: 'adm_owners' }); if (!o) return ''; if (o.error) return this.err(o);
+    const all = [...new Set([...o.env, ...o.saved])];
+    return html`<div class="card"><div class="card-h"><h3>AuraXperts owner companies</h3><span class="muted sm">no plan, never expire, see SaaS Control in the sidebar</span></div>
+      ${this.tbl(['Company username', 'Set in', ''], all.map((id) => html`<tr><td><a href="#/saasctl/co/${id}"><b>${id}</b></a>${id === this.me() ? html` <span class="muted sm">(this company)</span>` : ''}</td><td>${o.env.includes(id) ? 'Vercel (SAAS_OWNER_COMPANY)' : 'SaaS Control'}</td><td class="r">${o.env.includes(id) ? '' : btn('Remove', 'sc:owner', { cls: 'sm ghost', id })}</td></tr>`), 'No owner company yet.')}
+      <div class="sc-filters" style="margin-top:12px"><input id="sc-ownid" placeholder="Company username, e.g. auraxperts" value="${all.includes(this.me()) ? '' : this.me()}">${btn('Make owner company', 'sc:ownadd', { cls: 'sm primary' })}</div></div>`;
+  },
 
   /* ---------------- owner log ---------------- */
   ownerLog() {
@@ -10265,11 +10276,18 @@ const SaaSCtl = {
   async update(id, body, msg) { await this.call(Object.assign({ action: 'adm_update', id }, body)); toast(msg || 'Saved.'); this.drop('co:' + id, 'cos', 'home', 'olog', 'feed'); Router.refresh(); }
 };
 
-Views.saasctl = { perm: 'saasctl', allow: () => SaaSCtl.allowed(), render: (p) => SaaSCtl.render(p), mount: (main, p) => SaaSCtl.mount(main, p) };
+Views.saasctl = { perm: 'saasctl', allow: () => SaaSCtl.canOpen(), render: (p) => SaaSCtl.render(p), mount: (main, p) => SaaSCtl.mount(main, p) };
 
 const scRun = (fn) => async (a, ev) => { try { await fn(a, ev); } catch (e) { toast(e.message, 'err'); } };
 act('sc:reload', () => { SaaSCtl.drop(); SaaSCtl.draft = null; Router.refresh(); });
 act('sc:lock', () => SaaSCtl.lock());
+act('sc:owner', scRun(async (a) => {
+  const id = a.dataset.id; const on = !!a.dataset.on;
+  if (!(await confirmDlg(on ? `Make "${id}" an AuraXperts owner company? It has no plan, never expires, and its Super Admins see SaaS Control in the sidebar (still protected by the owner password).` : `Remove "${id}" as an owner company? It goes back to a normal plan.`, { ok: on ? 'Make owner' : 'Remove', danger: !on }))) return;
+  await SaaSCtl.call({ action: 'adm_owner_set', id, on }); toast(on ? 'Done. It is now an AuraXperts owner company.' : 'Removed.');
+  SaaSCtl.drop(); if (id === SaaSCtl.me()) { await License.load(); App.renderChrome(); } Router.refresh();
+}));
+act('sc:ownadd', (a) => { const v = ($('#sc-ownid') || {}).value || ''; if (!v.trim()) return; a.dataset.id = v.trim().toLowerCase(); a.dataset.on = '1'; Actions['sc:owner'](a); });
 act('sc:new', () => SaaSCtl.newCompany());
 act('sc:ptab', (a) => { SaaSCtl.st.ptab = a.dataset.id; Router.refresh(); });
 act('sc:extend', scRun(async (a) => SaaSCtl.update(a.dataset.id, { extendDays: +a.dataset.days }, `Extended by ${a.dataset.days} days.`)));
@@ -10328,7 +10346,7 @@ act('sc:setsave', scRun(async () => {
   Router.nav = function () {
     let items = nav0.apply(this, arguments);
     if (SaaS.platformOwner()) items = items.filter((x) => x.mod !== 'billing');
-    if (SaaSCtl.allowed()) items.push({ mod: 'saasctl', label: 'SaaS Control', ic: 'server', href: '#/saasctl' });
+    if (SaaSCtl.allowed() || (SaaSCtl.tok && SaaSCtl.canOpen())) items.push({ mod: 'saasctl', label: 'SaaS Control', ic: 'server', href: '#/saasctl' });
     return items;
   };
   // Signing out of the CRM also locks SaaS Control.
