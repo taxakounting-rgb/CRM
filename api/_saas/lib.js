@@ -53,23 +53,49 @@ export const planOf = (cfg, id) => cfg.plans.find((p) => p.id === id) || cfg.pla
 /* A new company starts a free trial of cfg.trialPlan. */
 export const newSub = (cfg) => ({ plan: cfg.trialPlan, status: 'trial', trialEnds: Date.now() + cfg.trialDays * DAY, since: Date.now() });
 
-/* Status the CRM acts on: trial | active | past_due (grace) | expired (read-only) | suspended (blocked).
+/* AuraXperts' own company account(s): env SAAS_OWNER_COMPANY = "auraxperts" (comma-separated).
+   They never expire and see the owner-only "SaaS Control" module inside the CRM. */
+export const ownerCos = () => String(process.env.SAAS_OWNER_COMPANY || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+export const isOwnerCo = (id) => !!id && ownerCos().includes(String(id).toLowerCase());
+
+/* Status the CRM acts on: trial | scheduled (starts later, read-only) | active | past_due (grace) |
+   expired (read-only) | suspended (blocked). sub.start / sub.periodEnd come from the owner or a payment;
+   sub.endAction 'block' = suspend automatically at the end instead of read-only; sub.grace overrides cfg.graceDays.
    Companies created before plans existed (no sub) keep everything: legacy. */
-export function effective(co, cfg) {
-  const sub = (co && co.sub) || { plan: cfg.plans[cfg.plans.length - 1].id, status: 'active', legacy: true };
-  const now = Date.now(); let status = sub.status || 'active';
-  if (status === 'trial' && sub.trialEnds && sub.trialEnds < now) status = 'expired';
-  if (status === 'active' && sub.periodEnd) { if (sub.periodEnd + (cfg.graceDays || 0) * DAY < now) status = 'expired'; else if (sub.periodEnd < now) status = 'past_due'; }
+export function effective(co, cfg, id) {
+  const top = cfg.plans[cfg.plans.length - 1];
+  if (isOwnerCo(id)) return { status: 'active', plan: top.id, planName: 'AuraXperts (owner)', legacy: true, owner: true, cycle: '', start: 0, trialEnds: 0, periodEnd: 0, daysLeft: null, endAction: '', grace: 0, features: ALL, limits: { users: 0, clients: 0, storageMB: 0 } };
+  const sub = (co && co.sub) || { plan: top.id, status: 'active', legacy: true };
+  const now = Date.now(); let status = sub.status || 'active'; let auto = '';
+  const grace = sub.grace !== undefined && sub.grace !== null && sub.grace !== '' ? Number(sub.grace) || 0 : (cfg.graceDays || 0);
+  const stop = () => (sub.endAction === 'block' ? 'suspended' : 'expired');
+  if (status === 'trial' && sub.trialEnds && sub.trialEnds < now) { status = stop(); auto = 'trial_end'; }
+  if (status === 'active' && sub.start && sub.start > now) status = 'scheduled';
+  if (status === 'active' && sub.periodEnd) { if (sub.periodEnd + grace * DAY < now) { status = stop(); auto = 'period_end'; } else if (sub.periodEnd < now) status = 'past_due'; }
   if (status === 'cancelled') status = 'expired';
   const p = planOf(cfg, sub.plan);
-  const end = status === 'trial' ? sub.trialEnds : sub.periodEnd;
+  const end = status === 'trial' ? sub.trialEnds : status === 'scheduled' ? sub.start : sub.periodEnd;
   return {
-    status, plan: p.id, planName: p.name, legacy: !!sub.legacy, cycle: sub.cycle || '', trialEnds: sub.trialEnds || 0, periodEnd: sub.periodEnd || 0,
+    status, auto, plan: p.id, planName: p.name, legacy: !!sub.legacy, cycle: sub.cycle || '', start: sub.start || 0, trialEnds: sub.trialEnds || 0, periodEnd: sub.periodEnd || 0, endAction: sub.endAction || 'readonly', grace,
     daysLeft: end ? Math.max(0, Math.ceil((end - now) / DAY)) : null,
     features: sub.legacy ? ALL : (p.features || []), limits: { users: sub.legacy ? 0 : (p.users || 0), clients: sub.legacy ? 0 : (p.clients || 0), storageMB: sub.legacy ? 0 : (p.storageMB || 0) }
   };
 }
-export const readOnly = (st) => st === 'expired';
+/* Dates in e-mails and messages: the server runs in UTC, so show them in the owner's time zone (env SAAS_TZ). */
+export const fmtDay = (t) => { if (!t) return '—'; try { return new Date(t).toLocaleDateString('en-GB', { timeZone: process.env.SAAS_TZ || 'Asia/Karachi', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); } catch { return new Date(t).toDateString(); } };
+export const readOnly = (st) => st === 'expired' || st === 'scheduled';
+
+/* Activity log for the owner: per company (last 300) and one feed for all companies (last 600). */
+export async function logAct(id, type, text, extra = {}) {
+  if (!id) return;
+  try {
+    const e = JSON.stringify(Object.assign({ at: Date.now(), co: id, type, text: String(text || '').slice(0, 300) }, extra));
+    await redis('LPUSH', 'crm:saas:act:' + id, e); await redis('LTRIM', 'crm:saas:act:' + id, 0, 299);
+    await redis('LPUSH', 'crm:saas:feed', e); await redis('LTRIM', 'crm:saas:feed', 0, 599);
+  } catch { /* never block the CRM for a log line */ }
+}
+/* At most one log line per key and period (e.g. "data saved" every 15 minutes). */
+export async function once(key, sec) { try { return (await redis('SET', 'crm:saas:once:' + key, '1', 'NX', 'EX', sec)) === 'OK'; } catch { return false; } }
 export function countUsage(state) {
   const s = state || {};
   return { users: (s.users || []).filter((u) => u.status !== 'rejected').length, clients: (s.clients || []).length, name: (s.settings && s.settings.company && s.settings.company.name) || '', email: (s.settings && s.settings.company && s.settings.company.email) || '', phone: (s.settings && s.settings.company && s.settings.company.phone) || '' };

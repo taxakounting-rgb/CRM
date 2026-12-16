@@ -7,6 +7,7 @@
 // Same Redis + CRM_SECRET as api/sync.js. The browser never sends a plain password: only a salted PBKDF2 hash.
 import { createHmac, createHash, timingSafeEqual, randomInt, randomUUID } from 'node:crypto';
 import { Smtp } from './_ax/smtp.js';
+import { logAct } from './_saas/lib.js'; // owner activity log
 
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -152,6 +153,7 @@ export default async function handler(req, res) {
         const c = await checkCode('co:' + id, b.code); if (c.error) return res.status(400).json({ error: c.error });
         await setJ('crm:co:' + id, Object.assign({}, e, { salt: b.salt, h2: h2(b.hash), pwResetAt: Date.now() }));
         await redis('DEL', 'crm:rl:' + id); // clear failed sign-in counter
+        await logAct(id, 'password', 'Company password reset with an e-mail code');
         const state = await getJ('crm:state:' + e.ws);
         if (state) { state.audit = state.audit || []; state.audit.unshift(auditEntry(null, 'company_password_reset', `Company password for "${id}" was reset with an e-mail code`)); if (state.audit.length > 5000) state.audit.length = 5000; await saveState(e.ws, state); }
         return res.json({ ok: true });

@@ -36,7 +36,9 @@ const SaaS = {
   isOwner() { const r = Auth.role(); return !!(r && r.all); },
   size(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; },
   lim(n, unit) { return n ? `${Number(n).toLocaleString('en-US')}${unit ? ' ' + unit : ''}` : 'Unlimited'; },
-  statusBadge(s) { return badge(({ trial: 'Free trial', active: 'Active', past_due: 'Payment due', expired: 'Expired', suspended: 'Suspended', owner: 'Active' })[s] || s, ({ trial: 'blue', active: 'green', past_due: 'amber', expired: 'red', suspended: 'red' })[s] || 'grey'); }
+  statusBadge(s) { return badge(({ trial: 'Free trial', active: 'Active', past_due: 'Payment due', expired: 'Expired', suspended: 'Suspended', scheduled: 'Starts later', owner: 'Active' })[s] || s, ({ trial: 'blue', active: 'green', past_due: 'amber', expired: 'red', suspended: 'red', scheduled: 'amber' })[s] || 'grey'); },
+  /* AuraXperts' own company (env SAAS_OWNER_COMPANY on the server). */
+  platformOwner() { return !!(this.data && this.data.owner); }
 };
 
 /* ---------- The real License (same API the CRM modules already use) ---------- */
@@ -47,7 +49,7 @@ Object.assign(License, {
   has(f) { const s = this.info; if (!s.features || !SaaS.known(f)) return true; return s.features.includes(f); },
   limit(k) { return ((this.info.limits || {})[k]) || 0; },
   usage() { const s = Store.s || {}; return { users: (s.users || []).filter((u) => u.status !== 'rejected').length, clients: (s.clients || []).length }; },
-  readOnly() { return this.info.status === 'expired' || this.info.status === 'suspended'; },
+  readOnly() { return this.info.status === 'expired' || this.info.status === 'suspended' || this.info.status === 'scheduled'; },
   allow(f) { return this.has(f); },
   need(f) { if (this.has(f)) return true; SaaSUI.upsell(f); return false; },
   lock(f) { const p = SaaS.planFor(f); return html`<a class="saas-lock" href="#/billing">${icon('lock')} ${p ? `Available on the ${p.name} plan` : 'Not in your plan'} · Upgrade</a>`; },
@@ -65,6 +67,7 @@ const SaaSUI = {
     if (s.status === 'trial') out.push(html`<div class="saas-bar info">${icon('crown')}<span><b>Free trial:</b> ${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left on the ${s.planName} plan.${own ? '' : ' Ask your administrator to choose a plan.'}</span>${go('Choose a plan')}</div>`);
     else if (s.status === 'past_due') out.push(html`<div class="saas-bar warn">${icon('crown')}<span><b>Payment due:</b> your ${s.planName} plan ended on ${fmtDate(new Date(s.periodEnd))}. Renew within ${d.graceDays || 0} days to keep editing.</span>${go('Renew now')}</div>`);
     else if (s.status === 'expired') out.push(html`<div class="saas-bar err">${icon('lock')}<span><b>Subscription ended:</b> your data is safe but read-only.${own ? ' Renew to keep working.' : ' Ask your administrator to renew the plan.'}</span>${go('Renew now')}</div>`);
+    else if (s.status === 'scheduled') out.push(html`<div class="saas-bar warn">${icon('calendar')}<span><b>Subscription starts on ${fmtDate(new Date(s.start))}.</b> Until then your data is read-only.</span></div>`);
     else if (s.status === 'suspended') out.push(html`<div class="saas-bar err">${icon('lock')}<span><b>Account suspended.</b> Please contact AuraXperts support.</span></div>`);
     if (d.pending && own) out.push(html`<div class="saas-bar ok">${icon('check')}<span>Your payment (${d.pending.ref}) was received and is being verified.</span></div>`);
     return out.length ? html`<div class="saas-bars">${out}</div>` : '';
