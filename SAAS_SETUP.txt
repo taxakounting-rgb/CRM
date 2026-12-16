@@ -1,10 +1,11 @@
-AURAXPERTS CRM - SAAS SETUP (v0.8.0)
+AURAXPERTS CRM - SAAS SETUP (v0.8.1)
 ====================================
 
 Ab aap ka CRM aik poora SaaS business hai:
   https://aap-ka-domain.com/          Website (landing page, features, pricing, FAQ)
   https://aap-ka-domain.com/app       CRM (companies sign up / sign in yahan)
   https://aap-ka-domain.com/admin     AuraXperts Owner Console (sirf aap ke liye)
+  https://aap-ka-domain.com/app#/saasctl   SaaS Control, CRM ke andar alag page (sirf aap ke liye)
   https://aap-ka-domain.com/terms     Terms of service
   https://aap-ka-domain.com/privacy   Privacy policy
 
@@ -113,28 +114,33 @@ ZAROORI
   Website text: src/saas/site.html   Console: src/saas/admin.html
   Server API: api/saas.js + api/_saas/lib.js   CRM side: src/js/33-saas.js
 
-4) SAAS CONTROL - CRM KE ANDAR OWNER MODULE (v0.8.0)
+4) SAAS CONTROL - CRM KE ANDAR OWNER MODULE (v0.8.0 / v0.8.1)
 ---------------------------------------------------
 Ye module sirf AuraXperts (aap) ke liye hai. Kisi customer company ko ye kabhi nazar
 nahi aata, aur server bhi har kaam par owner password check karta hai.
 
-KAISE CHALU KAREIN (one time)
-  1. Vercel > Settings > Environment Variables mein add karein:
-       SAAS_OWNER_COMPANY = aap ki apni company ka username (e.g. auraxperts)
-       (pehle se: SAAS_ADMIN_PASSWORD, SAAS_OWNER_EMAIL)
-       Optional: SAAS_TZ = Asia/Karachi (e-mails mein dates is time zone mein)
-  2. Redeploy.
-  3. /app par apni company (auraxperts) bana kar / sign in karke Super Admin se login karein.
-     Agar ye company abhi nahi bani to pehle "Sign up (new company)" se banayen.
-  4. Sidebar mein "SaaS Control" aa jaye ga. Click karein > SAAS_ADMIN_PASSWORD likhein > Unlock.
-     (Sign out ya "Lock" dabane par dobara password maangta hai.)
+KAISE CHALU KAREIN (one time) - v0.8.1 (Vercel variable ki zaroorat nahi)
+  1. Pehle se Vercel mein: SAAS_ADMIN_PASSWORD (owner password), SAAS_OWNER_EMAIL.
+     Optional: SAAS_TZ = Asia/Karachi (e-mails mein dates is time zone mein)
+  2. /app par apni company (AuraXperts) mein sign in karein, Super Admin se login karein.
+  3. Ye link kholein:   https://aap-ka-domain.com/app#/saasctl
+     (bilkul #/billing ki tarah CRM ka alag page hai)
+  4. SAAS_ADMIN_PASSWORD likhein > Unlock.
+  5. Upar peela note aaye ga "This company is not the owner company yet" >
+     "Make it the owner company" dabayen > Yes.
+     Ab is company ki sidebar mein hamesha "SaaS Control" nazar aaye ga, "Subscription"
+     hat jaye ga aur ye company kabhi expire nahi hogi.
+  Owner companies ki list: SaaS Control > Settings > "AuraXperts owner companies"
+  (yahan add / remove bhi kar sakte hain). Purana tareeqa bhi chalta hai: Vercel variable
+  SAAS_OWNER_COMPANY = company username (comma se kai) + Redeploy; woh list se remove nahi hoti.
+  (Sign out ya "Lock" dabane par dobara password maangta hai.)
 
 ACCESS KIS KO HAI
-  * Sirf woh browser jo AuraXperts ki company (SAAS_OWNER_COMPANY) mein signed in hai,
-  * aur woh employee jo Super Admin hai,
-  * aur jis ne owner password daala ho.
-  Customer company ka Super Admin "#/saasctl" khole to "Access denied". API bhi customer
-  token ko refuse karti hai. AuraXperts ki apni company kabhi expire nahi hoti, sab features.
+  * Page sirf CRM mein signed-in Super Admin khol sakta hai, aur
+  * har baar owner password (SAAS_ADMIN_PASSWORD) zaroori hai.
+  Customer company ka Super Admin link khole to sirf password ka box aata hai; password ke
+  baghair kuch nazar nahi aata, sidebar mein bhi nahi. API bhi customer token ko refuse karti
+  hai. Owner password kisi ko na batayen.
 
 PAGES
   Dashboard     companies, active, trial, 7 din mein khatam, expired/suspended, payments to verify,
