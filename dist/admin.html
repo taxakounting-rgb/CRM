@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>AuraXperts Console · AuraXperts CRM</title><link rel="icon" href="/assets/mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1838;--mut:#6f6b8a;--line:#e7e4f3;--bg:#f5f4fb;--card:#fff;--p1:#2a1d7a;--p2:#4b2bbf;--p3:#8b5cf6;--soft:#f0ecff;--green:#15803d;--gbg:#e8f7ee;--amber:#b45309;--abg:#fff4e0;--red:#c02626;--rbg:#fdecec;--blue:#1d4ed8;--bbg:#e8efff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+a{color:var(--p2)}button,input,select,textarea{font:inherit}
+.login{min-height:100vh;display:grid;place-items:center;background:radial-gradient(1200px 600px at 20% 0%,#4b2bbf55,transparent),linear-gradient(160deg,#130f3a,#1f1660 50%,#2b1b86)}
+.lcard{width:380px;background:#fff;border-radius:18px;padding:34px;box-shadow:0 30px 80px rgba(0,0,0,.35)}.lcard img{height:38px}.lcard h1{font-size:20px;margin:18px 0 4px}
+.fld{display:grid;gap:6px;margin:12px 0}.fld span{font-size:12.5px;font-weight:600;color:var(--mut)}
+.inp,input[type=text],input[type=password],input[type=number],input[type=date],input[type=email],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #8b5cf633;border-color:var(--p3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;font-weight:600;text-decoration:none}
+.btn:hover{border-color:var(--p3)}.btn.p{background:linear-gradient(120deg,var(--p2),var(--p3));border:0;color:#fff}.btn.d{color:var(--red);border-color:#f3c7c7}.btn.g{background:var(--gbg);color:var(--green);border-color:#bfe7cd}.btn.sm{padding:6px 11px;font-size:12.5px}.btn.block{width:100%}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.side{background:linear-gradient(180deg,#140f3d,#1f1660);color:#d9d4ff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.side .lg{background:#fff;border-radius:12px;padding:10px 12px;margin:0 6px 8px}.side .lg img{height:26px;display:block}
+.side small{display:block;font-size:10.5px;letter-spacing:2px;text-transform:uppercase;opacity:.6;margin:6px 12px 18px}
+.side a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#d9d4ff;text-decoration:none;font-weight:500;margin-bottom:2px}
+.side a.on,.side a:hover{background:#ffffff1a;color:#fff}.side a em{margin-left:auto;background:#f59e0b;color:#1b1838;font-style:normal;font-weight:800;font-size:11px;padding:1px 7px;border-radius:99px}
+.side .out{margin-top:auto}
+main{padding:28px 34px;max-width:1400px}
+h1.t{font-size:24px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.card h3{margin:0 0 14px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}.kpi span{color:var(--mut);font-size:12.5px;font-weight:600}.kpi b{display:block;font-size:26px;margin-top:6px}
+.kpi.hero{background:linear-gradient(120deg,var(--p1),var(--p2) 60%,var(--p3));color:#fff;border:0}.kpi.hero span{color:#e3dcff}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+.bars{display:flex;align-items:flex-end;gap:14px;height:160px;padding-top:10px}.bars div{flex:1;text-align:center;font-size:11.5px;color:var(--mut)}.bars i{display:block;background:linear-gradient(180deg,var(--p3),var(--p2));border-radius:8px 8px 3px 3px;margin:0 auto 6px;width:70%;min-height:4px}.bars b{display:block;color:var(--ink);font-size:12px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);padding:10px;border-bottom:1px solid var(--line);background:#faf9ff}td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:#faf9ff}
+.b{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:700}.b.trial{background:var(--bbg);color:var(--blue)}.b.active,.b.approved{background:var(--gbg);color:var(--green)}.b.past_due,.b.pending,.b.scheduled{background:var(--abg);color:var(--amber)}.b.expired,.b.suspended,.b.rejected{background:var(--rbg);color:var(--red)}.b.legacy{background:var(--soft);color:var(--p2)}
+.mut{color:var(--mut)}.sm{font-size:12.5px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:14px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--mut)}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ov{position:fixed;inset:0;background:#120f2d99;display:grid;place-items:center;z-index:50;padding:20px}.dlg{background:#fff;border-radius:18px;width:min(920px,100%);max-height:92vh;overflow:auto;padding:24px}
+.dlg h2{margin:0 0 4px}.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:13.5px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.fgrid .full{grid-column:1/-1}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.plan{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0}.chk input{margin-top:3px}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;z-index:99;box-shadow:0 10px 30px #0004}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;color:#3b2a9a;font-size:13px;margin-bottom:14px}.note.w{background:var(--abg);color:var(--amber)}
+img.proof{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto}.kpis{grid-template-columns:1fr 1fr}.grid2,.fgrid{grid-template-columns:1fr}main{padding:18px}}
+</style></head><body><div id="app"></div>
+<script>
+const API = '/api/saas';
+const S = { token: sessionStorage.getItem('ax_adm') || '', page: location.hash.slice(1) || 'overview', cos: [], pays: [], cfg: null, ptab: 'pending', q: '', fs: '' };
+const $ = (s, r = document) => r.querySelector(s);
+const e = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const d8 = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const money = (n) => `${e((S.cur || 'PKR'))} ${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
+const size = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round((b || 0) / 1024) + ' KB');
+const ST = { trial: 'Trial', scheduled: 'Starts later', active: 'Active', past_due: 'Payment due', expired: 'Expired', suspended: 'Suspended', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+const badge = (s, legacy) => (legacy ? '<span class="b legacy">Lifetime</span>' : `<span class="b ${e(s)}">${e(ST[s] || s)}</span>`);
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+async function call(body) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ token: S.token }, body)) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.code === 'auth') { S.token = ''; sessionStorage.removeItem('ax_adm'); loginView(); throw new Error(j.error); }
+  if (!r.ok) throw new Error(j.error || 'Server error ' + r.status);
+  return j;
+}
+function loginView(msg = '') {
+  $('#app').innerHTML = `<div class="login"><form class="lcard" id="lf"><img src="/assets/logo.png" alt="AuraXperts"><h1>AuraXperts Console</h1><p class="mut">Owner sign in for AuraXperts CRM: companies, subscriptions and payments.</p>
+    <label class="fld"><span>Console password</span><input type="password" name="pw" autofocus required></label><p class="err">${e(msg)}</p><button class="btn p block">Sign in</button></form></div>`;
+  $('#lf').onsubmit = async (ev) => { ev.preventDefault(); try { const j = await call({ action: 'adm_login', password: $('#lf').pw.value }); S.token = j.token; sessionStorage.setItem('ax_adm', j.token); go(S.page); } catch (x) { $('.err').textContent = x.message; } };
+}
+const NAV = [['overview', 'Overview', '◧'], ['companies', 'Companies', '▤'], ['payments', 'Payments', '₨'], ['plans', 'Plans & pricing', '★'], ['settings', 'Settings', '⚙']];
+function shell(inner) {
+  $('#app').innerHTML = `<div class="shell"><aside class="side"><div class="lg"><img src="/assets/logo.png" alt="AuraXperts"></div><small>CRM owner console</small>
+    ${NAV.map(([k, l, i]) => `<a href="#${k}" class="${S.page === k ? 'on' : ''}"><span>${i}</span>${l}${k === 'payments' && S.pending ? `<em>${S.pending}</em>` : ''}</a>`).join('')}
+    <a href="/" target="_blank" class="out">↗ Website</a><a href="#" id="so">⎋ Sign out</a></aside><main id="m">${inner}</main></div>`;
+  $('#so').onclick = (ev) => { ev.preventDefault(); sessionStorage.removeItem('ax_adm'); S.token = ''; loginView(); };
+}
+async function go(p) {
+  S.page = p || 'overview'; if (!S.token) return loginView();
+  shell('<p class="mut">Loading…</p>');
+  try { await (V[S.page] || V.overview)(); } catch (x) { if (S.token) $('#m').innerHTML = `<div class="note w">${e(x.message)}</div>`; }
+}
+window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+const V = {
+  async overview() {
+    const o = await call({ action: 'adm_overview' }); S.cur = o.currency; S.pending = o.pending; shell('');
+    const max = Math.max(1, ...o.signups.map((s) => s.n));
+    $('#m').innerHTML = `<h1 class="t">Overview</h1><p class="sub">Your AuraXperts CRM business at a glance.</p>
+      ${o.mail ? '' : '<div class="note w">E-mail is not set up (MAIL_* in Vercel), so customers will not get payment e-mails. See SAAS_SETUP.txt.</div>'}
+      <div class="kpis"><div class="kpi hero"><span>Monthly recurring revenue</span><b>${money(o.mrr)}</b></div><div class="kpi"><span>Revenue this month</span><b>${money(o.revenueMonth)}</b></div><div class="kpi"><span>Total revenue</span><b>${money(o.revenueAll)}</b></div><div class="kpi"><span>Payments to verify</span><b style="color:${o.pending ? 'var(--amber)' : 'inherit'}">${o.pending}</b></div>
+      <div class="kpi"><span>Companies</span><b>${o.total}</b></div><div class="kpi"><span>Paying / active</span><b style="color:var(--green)">${o.active}</b></div><div class="kpi"><span>On free trial</span><b style="color:var(--blue)">${o.trial}</b></div><div class="kpi"><span>Expired · suspended</span><b style="color:var(--red)">${o.expired} · ${o.suspended}</b></div></div>
+      <div class="grid2"><div class="card"><h3>New companies (last 6 months)</h3><div class="bars">${o.signups.map((s) => `<div><b>${s.n}</b><i style="height:${Math.round((s.n / max) * 120) + 4}px"></i>${new Date(s.k + '-01').toLocaleDateString('en-GB', { month: 'short' })}</div>`).join('')}</div></div>
+      <div class="card"><h3>Latest payments</h3>${o.recent.length ? `<table><tbody>${o.recent.map((p) => `<tr><td><b>${e(p.company)}</b><div class="mut sm">${e(p.planName)} · ${e(p.cycle)} · ${d8(p.at)}</div></td><td>${money(p.paid)}</td><td>${badge(p.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No payments yet.</p>'}<p><a href="#payments">Open payments →</a></p></div></div>`;
+  },
+  async companies() {
+    const j = await call({ action: 'adm_companies' }); S.cos = j.companies; S.plans = j.plans; S.cur = j.currency; shell('');
+    const draw = () => {
+      const q = S.q.toLowerCase(); const rows = S.cos.filter((c) => (!q || [c.id, c.name, c.email, c.phone].join(' ').toLowerCase().includes(q)) && (!S.fs || (S.fs === 'legacy' ? c.sub.legacy && !c.owner : c.sub.status === S.fs && !c.sub.legacy)));
+      $('#tb').innerHTML = rows.map((c) => { const end = c.sub.status === 'trial' ? c.sub.trialEnds : c.sub.periodEnd; return `<tr class="click" data-id="${e(c.id)}"><td><b>${e(c.name)}</b><div class="mut sm">${e(c.id)}${c.email ? ' · ' + e(c.email) : ''}</div></td><td>${e(c.sub.planName)}</td><td>${c.owner ? '<span class="b legacy">AuraXperts</span>' : badge(c.sub.status, c.sub.legacy)}</td><td>${end ? d8(end) + `<div class="mut sm">${c.sub.daysLeft} days left</div>` : '—'}</td><td>${c.users}</td><td>${c.clients}</td><td>${size(c.storage)}</td><td>${d8(c.created)}</td><td>${d8(c.lastSave)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="mut">No companies match.</td></tr>';
+      document.querySelectorAll('tr.click').forEach((r) => { r.onclick = () => company(r.dataset.id); });
+    };
+    $('#m').innerHTML = `<h1 class="t">Companies</h1><p class="sub">Every company that signed up for AuraXperts CRM.</p><div class="card"><div class="row" style="margin-bottom:12px"><input type="text" id="q" placeholder="Search name, username, e-mail, phone" value="${e(S.q)}" style="max-width:340px"><select id="fs" style="max-width:200px"><option value="">All statuses</option>${['trial', 'active', 'past_due', 'expired', 'suspended'].map((s) => `<option value="${s}" ${S.fs === s ? 'selected' : ''}>${ST[s]}</option>`).join('')}<option value="legacy" ${S.fs === 'legacy' ? 'selected' : ''}>Lifetime</option></select><span class="grow"></span><span class="mut">${S.cos.length} companies</span></div>
+      <div style="overflow:auto"><table><thead><tr><th>Company</th><th>Plan</th><th>Status</th><th>Ends</th><th>Users</th><th>Clients</th><th>Storage</th><th>Joined</th><th>Last active</th></tr></thead><tbody id="tb"></tbody></table></div></div>`;
+    $('#q').oninput = (ev) => { S.q = ev.target.value; draw(); }; $('#fs').onchange = (ev) => { S.fs = ev.target.value; draw(); }; draw();
+  },
+  async payments() {
+    const j = await call({ action: 'adm_payments' }); S.pays = j.payments; S.cur = j.currency; S.pending = S.pays.filter((p) => p.status === 'pending').length; shell('');
+    const rows = S.pays.filter((p) => S.ptab === 'all' || p.status === S.ptab);
+    $('#m').innerHTML = `<h1 class="t">Payments</h1><p class="sub">Verify bank / JazzCash / Easypaisa payments. Approving activates or renews the plan and e-mails a receipt.</p>
+      <div class="tabs">${[['pending', 'To verify'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All']].map(([k, l]) => `<button data-t="${k}" class="${S.ptab === k ? 'on' : ''}">${l} (${k === 'all' ? S.pays.length : S.pays.filter((p) => p.status === k).length})</button>`).join('')}</div>
+      <div class="card" style="overflow:auto"><table><thead><tr><th>Date</th><th>Company</th><th>Plan</th><th>Amount</th><th>Method · reference</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((p) => `<tr><td>${d8(p.at)}</td><td><b>${e(p.company)}</b><div class="mut sm">${e(p.co)}${p.payer ? ' · paid by ' + e(p.payer) : ''}</div></td><td>${e(p.planName)} · ${e(p.cycle)}</td><td><b>${money(p.paid)}</b>${Number(p.paid) !== Number(p.amount) ? `<div class="mut sm">price ${money(p.amount)}</div>` : ''}</td><td>${e(p.method)} · ${e(p.ref)}${p.note ? `<div class="mut sm">${e(p.note)}</div>` : ''}</td><td>${badge(p.status)}${p.receipt ? `<div class="mut sm">${e(p.receipt)}</div>` : ''}${p.reason ? `<div class="mut sm">${e(p.reason)}</div>` : ''}</td><td class="row">${p.hasProof ? `<button class="btn sm" data-proof="${e(p.id)}">Screenshot</button>` : ''}${p.status === 'pending' ? `<button class="btn sm g" data-ok="${e(p.id)}">Approve</button><button class="btn sm d" data-no="${e(p.id)}">Reject</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="mut">Nothing here.</td></tr>'}</tbody></table></div>`;
+    document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { S.ptab = b.dataset.t; V.payments(); }; });
+    document.querySelectorAll('[data-proof]').forEach((b) => { b.onclick = async () => { const v = await call({ action: 'adm_payimg', id: b.dataset.proof }); dlg(`<h2>Payment screenshot</h2>${v.data ? `<img class="proof" src="data:${e(v.type)};base64,${v.data}">` : '<p class="mut">No image.</p>'}`); }; });
+    document.querySelectorAll('[data-ok]').forEach((b) => { b.onclick = async () => { const p = S.pays.find((x) => x.id === b.dataset.ok); if (!confirm(`Approve ${p.company}: ${p.planName} (${p.cycle}) for ${S.cur} ${p.paid}?`)) return; await call({ action: 'adm_pay_decide', id: p.id, approve: true }); toast('Approved. Plan activated.'); V.payments(); }; });
+    document.querySelectorAll('[data-no]').forEach((b) => { b.onclick = async () => { const r = prompt('Reason (the customer sees this):', 'We could not find this transaction.'); if (r === null) return; await call({ action: 'adm_pay_decide', id: b.dataset.no, approve: false, reason: r }); toast('Rejected.'); V.payments(); }; });
+  },
+  async plans(keep) {
+    if (!keep || !S.cfg || !S.feats) { const j = await call({ action: 'adm_cfg_get' }); S.cfg = j.cfg; S.feats = j.features; } shell('');
+    const c = S.cfg;
+    const planCard = (p, i) => `<div class="plan" data-i="${i}"><div class="row"><b style="font-size:16px">${e(p.name)}</b><span class="grow"></span><button class="btn sm d" data-del="${i}">Remove</button></div>
+      <div class="fgrid" style="grid-template-columns:1fr 1fr;margin-top:10px"><label class="fld"><span>Plan ID</span><input type="text" name="id" value="${e(p.id)}"></label><label class="fld"><span>Name</span><input type="text" name="name" value="${e(p.name)}"></label>
+      <label class="fld full"><span>Short description</span><input type="text" name="tagline" value="${e(p.tagline)}"></label>
+      <label class="fld"><span>Price / month</span><input type="number" name="monthly" value="${p.monthly}"></label><label class="fld"><span>Price / year</span><input type="number" name="yearly" value="${p.yearly}"></label>
+      <label class="fld"><span>Users (0 = unlimited)</span><input type="number" name="users" value="${p.users}"></label><label class="fld"><span>Clients (0 = unlimited)</span><input type="number" name="clients" value="${p.clients}"></label>
+      <label class="fld"><span>Storage MB (0 = unlimited)</span><input type="number" name="storageMB" value="${p.storageMB}"></label><div><label class="chk"><input type="checkbox" name="popular" ${p.popular ? 'checked' : ''}> Mark "Most popular"</label><label class="chk"><input type="checkbox" name="active" ${p.active !== false ? 'checked' : ''}> Show to customers</label></div></div>
+      <p class="mut sm" style="margin:10px 0 4px">Premium features in this plan</p>${S.feats.map((f) => `<label class="chk"><input type="checkbox" data-f="${f.k}" ${(p.features || []).includes(f.k) ? 'checked' : ''}> ${e(f.l)}</label>`).join('')}</div>`;
+    $('#m').innerHTML = `<h1 class="t">Plans & pricing</h1><p class="sub">These plans show on the website and in every company's Subscription page. Changes apply at once.</p>
+      <div class="card"><div class="fgrid"><label class="fld"><span>Currency</span><input type="text" id="cur" value="${e(c.currency)}"></label><label class="fld"><span>Free trial (days)</span><input type="number" id="td" value="${c.trialDays}"></label><label class="fld"><span>Trial gives the plan</span><select id="tp">${c.plans.map((p) => `<option value="${e(p.id)}" ${c.trialPlan === p.id ? 'selected' : ''}>${e(p.name)}</option>`).join('')}</select></label><label class="fld"><span>Grace days after plan ends</span><input type="number" id="gd" value="${c.graceDays}"></label></div></div>
+      <div class="plans" id="pl">${c.plans.map(planCard).join('')}</div><div class="row" style="margin-top:16px"><button class="btn" id="add">+ Add plan</button><span class="grow"></span><button class="btn p" id="sv">Save plans</button></div>`;
+    const keepTop = () => Object.assign(c, { currency: $('#cur').value, trialDays: +$('#td').value, trialPlan: $('#tp').value, graceDays: +$('#gd').value });
+    const read = () => [...document.querySelectorAll('.plan')].map((el) => { const v = (n) => el.querySelector(`[name=${n}]`); return { id: v('id').value, name: v('name').value, tagline: v('tagline').value, monthly: +v('monthly').value, yearly: +v('yearly').value, users: +v('users').value, clients: +v('clients').value, storageMB: +v('storageMB').value, popular: v('popular').checked, active: v('active').checked, features: [...el.querySelectorAll('[data-f]:checked')].map((x) => x.dataset.f) }; });
+    document.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => { if (!confirm('Remove this plan? Companies on it keep working on the last plan in the list.')) return; keepTop(); c.plans = read(); c.plans.splice(+b.dataset.del, 1); V.plans(true); }; });
+    $('#add').onclick = () => { c.plans = read(); c.plans.push({ id: 'plan' + (c.plans.length + 1), name: 'New plan', tagline: '', monthly: 0, yearly: 0, users: 5, clients: 500, storageMB: 1024, features: [], popular: false, active: true }); keepTop(); V.plans(true); };
+    $('#sv').onclick = async () => { try { const n = Object.assign({}, c, { plans: read(), currency: $('#cur').value, trialDays: +$('#td').value, trialPlan: $('#tp').value, graceDays: +$('#gd').value }); const r = await call({ action: 'adm_cfg_set', cfg: n }); S.cfg = r.cfg; toast('Plans saved.'); } catch (x) { alert(x.message); } };
+  },
+  async settings() {
+    const j = await call({ action: 'adm_cfg_get' }); S.cfg = j.cfg; shell(''); const c = S.cfg; const p = c.payment, s = c.support, a = c.announcement;
+    const f = (id, l, v, full) => `<label class="fld ${full ? 'full' : ''}"><span>${l}</span><input type="text" id="${id}" value="${e(v)}"></label>`;
+    $('#m').innerHTML = `<h1 class="t">Settings</h1><p class="sub">Payment details, support contacts and announcements for all companies.</p>
+      ${j.mail ? '<div class="note">E-mail is connected: customers get payment and receipt e-mails from AuraXperts.</div>' : '<div class="note w">E-mail is not set up yet (MAIL_* variables in Vercel).</div>'}
+      <div class="card"><h3>How customers pay you</h3><div class="fgrid">${f('bankTitle', 'Account title', p.bankTitle)}${f('bankName', 'Bank', p.bankName)}${f('bankAccount', 'Account number', p.bankAccount)}${f('iban', 'IBAN', p.iban, true)}${f('jazzcash', 'JazzCash number + name', p.jazzcash)}${f('easypaisa', 'Easypaisa number + name', p.easypaisa)}<label class="fld full"><span>Instructions shown to customers</span><textarea id="pnote" rows="2">${e(p.note)}</textarea></label></div></div>
+      <div class="card"><h3>Support contacts</h3><div class="fgrid">${f('semail', 'Support e-mail', s.email)}${f('sphone', 'Phone', s.phone)}${f('swa', 'WhatsApp number', s.whatsapp)}${f('shours', 'Support hours', s.hours, true)}</div></div>
+      <div class="card"><h3>Announcement in every CRM</h3><label class="chk"><input type="checkbox" id="aon" ${a.on ? 'checked' : ''}> Show this message at the top of every company's CRM</label><div class="fgrid"><label class="fld full"><span>Message</span><input type="text" id="atext" value="${e(a.text)}" placeholder="e.g. New feature: project templates are now available!"></label><label class="fld"><span>Style</span><select id="alvl">${[['info', 'Information (blue)'], ['ok', 'Good news (green)'], ['warn', 'Warning (amber)']].map(([k, l]) => `<option value="${k}" ${a.level === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>
+      <div class="row"><span class="grow"></span><button class="btn p" id="sv">Save settings</button></div>`;
+    $('#sv').onclick = async () => { const v = (id) => $('#' + id).value; const n = Object.assign({}, c, { payment: { bankTitle: v('bankTitle'), bankName: v('bankName'), bankAccount: v('bankAccount'), iban: v('iban'), jazzcash: v('jazzcash'), easypaisa: v('easypaisa'), note: v('pnote') }, support: { email: v('semail'), phone: v('sphone'), whatsapp: v('swa'), hours: v('shours') }, announcement: { on: $('#aon').checked, text: v('atext'), level: v('alvl') } }); try { const r = await call({ action: 'adm_cfg_set', cfg: n }); S.cfg = r.cfg; toast('Settings saved.'); } catch (x) { alert(x.message); } };
+  }
+};
+function dlg(inner) { const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div class="dlg">${inner}<div class="row" style="margin-top:16px"><span class="grow"></span><button class="btn" data-x>Close</button></div></div>`; document.body.appendChild(o); o.onclick = (ev) => { if (ev.target === o || ev.target.matches('[data-x]')) o.remove(); }; return o; }
+async function company(id) {
+  const c = await call({ action: 'adm_company', id }); const s = c.sub; const raw = c.raw || {};
+  const iso = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '');
+  const o = dlg(`<div class="row"><div><h2>${e(c.name)}</h2><p class="mut" style="margin:0">${e(c.id)} · joined ${d8(c.created)} · last active ${d8(c.lastSave)}</p></div><span class="grow"></span>${badge(s.status, s.legacy)}</div>
+    <div class="grid2" style="margin-top:16px"><div><dl class="kv"><dt>E-mail</dt><dd>${e(c.email) || '—'}</dd><dt>Phone</dt><dd>${e(c.phone) || '—'}</dd><dt>Plan</dt><dd>${e(s.planName)}${s.cycle ? ' · ' + e(s.cycle) : ''}</dd><dt>${s.status === 'trial' ? 'Trial ends' : 'Paid until'}</dt><dd>${d8(s.status === 'trial' ? s.trialEnds : s.periodEnd)}</dd><dt>Storage</dt><dd>${size(c.storage)}</dd><dt>Records</dt><dd>${Object.entries(c.counts).map(([k, v]) => `${v} ${k}`).join(' · ')}</dd></dl>
+      <h3 style="margin:18px 0 8px">Users</h3><table><tbody>${c.users.map((u) => `<tr><td><b>${e(u.name)}</b><div class="mut sm">${e(u.username)} · ${e(u.email)}</div></td><td>${e(u.role)}</td><td>${e(u.status)}</td><td class="mut sm">${u.lastLogin ? d8(u.lastLogin) : 'never'}</td></tr>`).join('')}</tbody></table>
+      <h3 style="margin:18px 0 8px">Payments</h3>${c.payments.length ? `<table><tbody>${c.payments.map((p) => `<tr><td>${d8(p.at)}</td><td>${e(p.planName)} · ${e(p.cycle)}</td><td>${money(p.paid)}</td><td>${badge(p.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">None.</p>'}</div>
+    <div class="card" style="margin:0"><h3>Manage subscription</h3><div class="fgrid" style="grid-template-columns:1fr 1fr"><label class="fld"><span>Plan</span><select id="cp">${c.plans.map((p) => `<option value="${e(p.id)}" ${s.plan === p.id ? 'selected' : ''}>${e(p.name)}</option>`).join('')}</select></label>
+      <label class="fld"><span>Status</span><select id="cs">${[['trial', 'Free trial'], ['active', 'Active (paid)'], ['suspended', 'Suspended (blocked)'], ['cancelled', 'Cancelled (read-only)']].map(([k, l]) => `<option value="${k}" ${(raw.status || (s.legacy ? 'active' : s.status)) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="fld"><span>Trial ends</span><input type="date" id="ct" value="${iso(raw.trialEnds)}"></label><label class="fld"><span>Start date</span><input type="date" id="cst" value="${iso(raw.start || raw.paidAt || Date.now())}"></label>
+      <label class="fld"><span>Duration (days)</span><input type="number" id="cdays" min="1" value="${raw.days || (raw.periodEnd && raw.start ? Math.round((raw.periodEnd + 1000 - raw.start) / 864e5) : 30)}"></label><label class="fld"><span>When it ends</span><select id="cend"><option value="readonly">Read-only</option><option value="block" ${raw.endAction === 'block' ? 'selected' : ''}>Stop (block sign-in)</option></select></label>
+      <p class="mut sm full" id="cendtxt" style="grid-column:1/-1;margin:0"></p>
+      <label class="fld full"><span>Private note</span><textarea id="cn" rows="2">${e(c.note)}</textarea></label></div>
+      <div class="row"><button class="btn sm" data-ext="7">+7 days</button><button class="btn sm" data-ext="30">+30 days</button><button class="btn sm" data-ext="365">+1 year</button><span class="grow"></span><button class="btn p" id="csv">Save</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><p class="mut sm">Danger zone: deletes the company, all its data and files. This cannot be undone.</p><button class="btn d sm" id="cdel">Delete company…</button></div></div>`);
+  const t = (v) => (v ? new Date(v + 'T23:59:59').getTime() : 0); const t0 = (v) => (v ? new Date(v + 'T00:00:00').getTime() : 0);
+  const endTxt = () => { const s0 = t0($('#cst', o).value), d = +$('#cdays', o).value || 0; $('#cendtxt', o).textContent = $('#cs', o).value === 'active' && s0 && d ? `Paid subscription ends on ${new Date(s0 + d * 864e5 - 1000).toDateString()} and then stops by itself.` : ''; };
+  ['#cst', '#cdays', '#cs'].forEach((k) => { $(k, o).oninput = endTxt; $(k, o).onchange = endTxt; }); endTxt();
+  const save = async (extra = {}) => { const st = $('#cs', o).value; const body = { action: 'adm_update', id, plan: $('#cp', o).value, status: st, trialEnds: t($('#ct', o).value), endAction: $('#cend', o).value, note: $('#cn', o).value }; if (st === 'active' && !extra.extendDays) Object.assign(body, { start: t0($('#cst', o).value), days: +$('#cdays', o).value }); await call(Object.assign(body, extra)); toast('Saved.'); o.remove(); V.companies(); };
+  $('#csv', o).onclick = () => save().catch((x) => alert(x.message));
+  o.querySelectorAll('[data-ext]').forEach((b) => { b.onclick = () => save({ extendDays: +b.dataset.ext }).catch((x) => alert(x.message)); });
+  $('#cdel', o).onclick = async () => { const v = prompt(`Type the company username "${id}" to delete it forever:`); if (v === null) return; try { await call({ action: 'adm_delete', id, confirm: v }); toast('Company deleted.'); o.remove(); V.companies(); } catch (x) { alert(x.message); } };
+}
+go(S.page);
+</script></body></html>
