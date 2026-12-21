@@ -283,7 +283,7 @@ const SaaSCtl = {
         <label class="fld"><span>Company username<b class="req">*</b></span><input name="id" autocapitalize="none" placeholder="e.g. zed-traders"><small class="help">They sign in with this. 3-30 letters, numbers, dot, dash.</small></label>
         <label class="fld"><span>Contact person</span><input name="contact"></label><label class="fld"><span>E-mail</span><input name="email" type="email"></label>
         <label class="fld"><span>Phone</span><input name="phone"></label>
-        <label class="fld"><span>Company password<b class="req">*</b></span><div class="pw-wrap"><input name="pw" type="password" value="${pw}"><button type="button" class="icon-btn" data-pw-eye aria-label="Show password">${icon('eye')}</button></div><small class="help">Generated for you. Give it to the company with the username.</small></label>
+        <label class="fld"><span>Company password<b class="req">*</b></span><input name="pw" type="text" value="${pw}" autocomplete="off" spellcheck="false" data-pwsel><small class="help">Generated for you. Give it to the company with the username.</small></label>
         <h4 class="full">Subscription</h4>
         <label class="fld"><span>Plan</span><select name="plan">${plans.map((p) => html`<option value="${p.id}" ${p.popular ? 'selected' : ''}>${p.name}</option>`)}</select></label>
         <label class="fld"><span>Type</span><select name="status"><option value="active">Paid subscription</option><option value="trial">Free trial</option></select></label>
@@ -296,13 +296,13 @@ const SaaSCtl = {
         <label class="chk full"><input type="checkbox" name="welcome" checked> E-mail the username and plan details to the company (the password is NOT e-mailed)</label>
         <p class="err full" data-e></p></form>`,
       foot: html`<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-ok>Create company</button>` });
-    const f = m.el.querySelector('#sc-nf'); bindPwToggle(m.el);
+    const f = m.el.querySelector('#sc-nf'); this.pwSel(m.el);
     const up = () => { const s = this.ms(f.start.value), d = +f.days.value || 0; m.el.querySelector('[data-endtxt]').textContent = s && d ? fmtDate(new Date(s + d * SC_DAY - 1000)) : '—'; };
     f.start.oninput = up; f.days.oninput = up; f.querySelectorAll('[data-days]').forEach((b) => { b.onclick = () => { f.days.value = b.dataset.days; up(); }; }); up();
     f.name.oninput = () => { if (!f.id.dataset.touched) f.id.value = f.name.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30); };
     f.id.oninput = () => { f.id.dataset.touched = '1'; };
     m.el.querySelector('[data-ok]').onclick = async (e) => {
-      const err = m.el.querySelector('[data-e]'); err.textContent = ''; const id = f.id.value.trim().toLowerCase(); const pass = f.pw.value;
+      const err = m.el.querySelector('[data-e]'); err.textContent = ''; const id = f.id.value.trim().toLowerCase(); const pass = f.pw.value.trim();
       if (!f.name.value.trim()) { err.textContent = 'Enter the company name.'; return; }
       if (!/^[a-z0-9._-]{3,30}$/.test(id)) { err.textContent = 'Company username: 3-30 letters, numbers, dot, dash or underscore.'; return; }
       if (!this.pwOk(pass)) { err.textContent = 'Password: 8+ characters with upper and lower case letters and a number.'; return; }
@@ -320,12 +320,14 @@ const SaaSCtl = {
     const m = Modal.open({ title: 'Company created', size: 'sm', body: html`<p>Give these sign-in details to <b>${name}</b>:</p><pre class="sc-creds">${text}</pre>`, foot: html`<button type="button" class="btn" data-close>Done</button><button type="button" class="btn primary" data-copy>${icon('copy')} Copy</button>` });
     m.el.querySelector('[data-copy]').onclick = () => { navigator.clipboard.writeText(text).then(() => toast('Copied.'), () => toast('Select the text and copy it.', 'warn')); };
   },
+  /* The password box is visible text; clicking it selects the suggested password so typing replaces it (never appends to it). */
+  pwSel(root) { const i = root.querySelector('[data-pwsel]'); if (i) { i.addEventListener('focus', () => i.select()); i.addEventListener('mouseup', (e) => e.preventDefault(), { once: true }); } },
   pwDialog(title, note, fn) {
     const pw = this.pw();
-    const m = Modal.open({ title, size: 'sm', body: html`<form class="grid-form" novalidate><label class="fld full"><span>New password</span><div class="pw-wrap"><input name="pw" type="password" value="${pw}"><button type="button" class="icon-btn" data-pw-eye aria-label="Show password">${icon('eye')}</button></div><small class="help">${note}</small></label><p class="err full" data-e></p></form>`, foot: html`<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-ok>Save password</button>` });
-    bindPwToggle(m.el);
+    const m = Modal.open({ title, size: 'sm', body: html`<form class="grid-form" novalidate><label class="fld full"><span>New password</span><input name="pw" type="text" value="${pw}" autocomplete="off" spellcheck="false" data-pwsel><small class="help">${note}</small></label><p class="err full" data-e></p></form>`, foot: html`<button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" data-ok>Save password</button>` });
+    this.pwSel(m.el);
     m.el.querySelector('[data-ok]').onclick = async (e) => {
-      const v = m.el.querySelector('[name=pw]').value; const err = m.el.querySelector('[data-e]');
+      const v = m.el.querySelector('[name=pw]').value.trim(); const err = m.el.querySelector('[data-e]');
       if (!this.pwOk(v)) { err.textContent = '8+ characters with upper and lower case letters and a number.'; return; }
       e.currentTarget.disabled = true;
       try { const salt = Crypto.newSalt(); const hash = await Crypto.hashPassword(v, salt); await fn(salt, hash); m.close(); const t = `New password: ${v}`; Modal.open({ title: 'Password changed', size: 'sm', body: html`<p>Give the new password to the person:</p><pre class="sc-creds">${t}</pre>`, foot: html`<button type="button" class="btn primary" data-close>Done</button>` }); }
