@@ -28,14 +28,15 @@ async function tooMany(key, max, sec) { const k = 'crm:rl:' + key; const n = awa
 const publicPlans = (cfg) => cfg.plans.filter((p) => p.active !== false).map((p) => ({ id: p.id, name: p.name, tagline: p.tagline, monthly: p.monthly, yearly: p.yearly, users: p.users, clients: p.clients, storageMB: p.storageMB, features: p.features, popular: !!p.popular }));
 const featureList = () => FEATURES.map(([k, l]) => ({ k, l }));
 
-/* All company ids: index set, back-filled once from a key scan (companies made before the SaaS module). */
+/* All company ids: index set, re-checked with a key scan at most every 2 minutes, so a company that is
+   missing from the index (signed up on an older version, or before the SaaS module) still shows up. */
 async function companyIds() {
   let ids = await redis('SMEMBERS', 'crm:saas:cos') || [];
-  if (!(await redis('GET', 'crm:saas:indexed'))) {
+  if (!(await redis('GET', 'crm:saas:scan'))) {
     let cur = '0'; const found = [];
     do { const r = await redis('SCAN', cur, 'MATCH', 'crm:co:*', 'COUNT', 500); cur = String(r[0]); found.push(...(r[1] || []).map((k) => k.slice(7))); } while (cur !== '0');
     if (found.length) await redis('SADD', 'crm:saas:cos', ...found);
-    await redis('SET', 'crm:saas:indexed', '1'); ids = [...new Set([...ids, ...found])];
+    await redis('SET', 'crm:saas:scan', '1', 'EX', 120); ids = [...new Set([...ids, ...found])];
   }
   return ids.filter(okId);
 }
