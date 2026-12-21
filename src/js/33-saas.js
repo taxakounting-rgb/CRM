@@ -211,12 +211,10 @@ act('saas:export', () => SaaSUI.exportData());
       throw e;
     }
   };
-  // Opening the CRM shows "Company sign in" first; its Back button still leads to the Welcome screen (sign up).
-  const gate0 = App.showGate; let first = true;
+  // Opening the CRM always shows the Welcome screen first (Sign up / Sign in). Old ?start=... links are ignored.
+  const gate0 = App.showGate;
   App.showGate = function (...a) {
-    const q = new URLSearchParams(location.search).get('start'); const wasFirst = first; first = false;
-    if (q && !a[0]) history.replaceState(null, '', location.pathname + location.hash); // old ?start=signup links also open sign in
-    if (wasFirst && !a[0] && Cloud.avail) return this.showCompanyLogin();
+    if (new URLSearchParams(location.search).get('start')) history.replaceState(null, '', location.pathname + location.hash);
     return gate0.apply(this, a);
   };
 })();
