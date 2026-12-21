@@ -217,4 +217,46 @@ if (window.AX_CONTROL) (() => {
     const rows = (kind === 'users' ? j.users : j.clients).map((r) => cols.map((k) => q(r[k])).join(','));
     S.download(`auraxperts-all-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, '\ufeff' + [cols.join(','), ...rows].join('\r\n'), 'text/csv');
   });
+  /* Settings > Database: where the CRM data lives (Upstash Redis or Supabase) and the one-time copy to Supabase. */
+  const owners0 = S.ownersCard.bind(S);
+  S.ownersCard = function () { return html`${owners0()}${this.dbCard()}`; };
+  S.dbCard = function () {
+    const j = this.need('db', { action: 'adm_db_status' }); if (!j) return html`<div class="card">${skeleton(3)}</div>`; if (j.error) return this.err(j);
+    const d = j.db, supa = d.mode === 'supabase';
+    const n = (x) => (typeof x === 'number' ? html` · <b>${x.toLocaleString('en-US')}</b> keys` : '');
+    const row = (name, ok, txt) => html`<tr><td><b>${name}</b></td><td>${ok ? badge('Connected', 'green') : badge('Not ready', 'grey')}</td><td>${txt}</td></tr>`;
+    const up = d.upSet ? (d.upErr ? html`<span class="err">${d.upErr}</span>` : html`Vercel Storage${n(d.upKeys)}`) : html`<span class="muted">not set</span>`;
+    const sb = d.supaSet ? (d.supaOk ? html`Supabase project${n(d.supaKeys)}` : html`<span class="err">${d.supaErr || 'Not reachable'}</span>`) : html`<span class="muted">SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set in Vercel yet</span>`;
+    const next = supa ? html`<div class="note ok">${icon('check')} The CRM is running on Supabase. To go back to Upstash, remove CRM_DB in Vercel and redeploy.</div>`
+      : !d.supaSet ? html`<div class="note">${icon('server')} To move to Supabase: create a Supabase project, run <b>supabase/crm_kv.sql</b> in its SQL Editor, add <b>SUPABASE_URL</b> and <b>SUPABASE_SERVICE_ROLE_KEY</b> in Vercel, then redeploy and come back here.</div>`
+      : !d.supaOk ? html`<div class="note warn">${icon('server')} Supabase is set in Vercel but not ready yet. Check the URL and key, and run supabase/crm_kv.sql in the Supabase SQL Editor.</div>`
+      : html`<div class="note">${icon('server')} Supabase is ready. 1) Copy the data. 2) In Vercel add <b>CRM_DB</b> = <b>supabase</b> and redeploy. Do this at a quiet time: changes made between the copy and the redeploy stay in Upstash.</div>`;
+    return html`<div class="card"><div class="card-h"><h3>Database</h3><span class="muted sm">where all company data is stored</span></div>
+      <p>Now using: ${supa ? badge('Supabase', 'green') : badge('Upstash Redis', 'blue')}</p>
+      ${this.tbl(['Database', 'Status', ''], [row('Upstash Redis', d.upSet && !d.upErr, up), row('Supabase', d.supaOk, sb)])}
+      ${next}<div data-dbprog class="muted sm" style="margin:8px 0"></div>
+      <div class="sc-bar">${btn('Check again', 'sc:dbtest', { cls: 'ghost' })}<span class="grow"></span>${d.supaOk && d.upSet && !d.upErr ? btn(supa ? 'Copy missing data from Upstash' : 'Copy data to Supabase', 'sc:dbcopy', { cls: supa ? 'ghost' : 'primary', icon: 'upload' }) : ''}</div></div>`;
+  };
+  act('sc:dbtest', () => { S.drop('db'); Router.refresh(); });
+  let copying = false;
+  act('sc:dbcopy', async (a) => {
+    if (copying) return;
+    const d = S.c.db && S.c.db.db; const supa = d && d.mode === 'supabase';
+    if (!(await confirmDlg(supa ? 'Copy keys that Supabase does not have yet from Upstash? Data already in Supabase is not changed.' : 'Copy all CRM data from Upstash to Supabase now? Data already in Supabase is replaced by the Upstash copy. Upstash is not changed.', { ok: 'Copy' }))) return;
+    copying = true; a.disabled = true;
+    const prog = (t) => { const el = document.querySelector('[data-dbprog]'); if (el) el.textContent = t; };
+    let cursor = '0', read = 0, written = 0, pages = 0;
+    try {
+      do {
+        const r = await S.call({ action: 'adm_db_copy', cursor });
+        cursor = r.cursor; read += r.read; written += r.written; pages++;
+        prog(`Copying… ${read.toLocaleString('en-US')} keys read, ${written.toLocaleString('en-US')} written`);
+        if (r.done) break;
+      } while (pages < 100000);
+      toast(`Copy finished: ${written.toLocaleString('en-US')} keys written to Supabase.`);
+      S.drop('db', 'olog'); Router.refresh();
+      setTimeout(() => prog(`Last copy: ${read.toLocaleString('en-US')} keys read, ${written.toLocaleString('en-US')} written.`), 50);
+    } catch (e) { prog('Copy stopped: ' + e.message + ' (press Copy again to continue from the start; copying twice is safe).'); toast(e.message, 'warn'); }
+    finally { copying = false; a.disabled = false; }
+  });
 })();

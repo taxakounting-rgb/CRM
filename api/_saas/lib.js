@@ -2,11 +2,13 @@
 // subscription status, plan limits and usage. No npm dependencies.
 import { createHash } from 'node:crypto';
 import { Smtp } from '../_ax/smtp.js';
+import { useSupa, supaCmd } from '../_db/kv.js'; // optional Supabase database
 
 export const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 export const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
 export const SECRET = () => process.env.CRM_SECRET || createHash('sha256').update('crm|' + TOK_()).digest('hex');
 export async function redis(...cmd) {
+  if (useSupa()) return supaCmd(cmd); // CRM_DB=supabase -> Supabase (api/_db/kv.js)
   const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK_(), 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);

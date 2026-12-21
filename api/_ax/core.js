@@ -1,14 +1,16 @@
 // Messaging shared server helpers: Redis (Upstash REST), company-token check, secret encryption.
 // Files in api/_ax are libraries, not endpoints (Vercel ignores folders that start with "_").
 import { createHmac, createHash, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { useSupa, supaCmd } from '../_db/kv.js'; // optional Supabase database
 
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
 // Must stay identical to api/sync.js so the company token from the normal sign-in works here too.
 export const SECRET = () => process.env.CRM_SECRET || createHash('sha256').update('crm|' + TOK_()).digest('hex');
-export const configured = () => !!(URL_() && TOK_());
+export const configured = () => useSupa() || !!(URL_() && TOK_());
 
 export async function redis(...cmd) {
+  if (useSupa()) return supaCmd(cmd); // CRM_DB=supabase -> Supabase (api/_db/kv.js)
   const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK_(), 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);

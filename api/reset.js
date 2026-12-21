@@ -8,6 +8,7 @@
 import { createHmac, createHash, timingSafeEqual, randomInt, randomUUID } from 'node:crypto';
 import { Smtp } from './_ax/smtp.js';
 import { logAct } from './_saas/lib.js'; // owner activity log
+import { useSupa, supaCmd } from './_db/kv.js'; // optional Supabase database
 
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -17,6 +18,7 @@ const MAX_TRIES = 5;        // wrong codes before the code is cancelled
 const MAX_SENDS = 4;        // codes per account per 15 minutes
 
 async function redis(...cmd) {
+  if (useSupa()) return supaCmd(cmd); // CRM_DB=supabase -> Supabase (api/_db/kv.js)
   const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK_(), 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);
@@ -126,7 +128,7 @@ function companyMail(state) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const configured = !!(URL_() && TOK_());
+  const configured = useSupa() || !!(URL_() && TOK_());
   if (req.method === 'GET') return res.status(200).json({ ok: true, configured, mail: mailReady() });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!configured) return res.status(503).json({ error: 'Cloud storage is not configured on the server.' });

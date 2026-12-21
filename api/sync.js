@@ -6,6 +6,7 @@
 // The browser never sends a plain password: only a salted PBKDF2 hash.
 import { createHmac, createHash, timingSafeEqual, randomUUID } from 'node:crypto';
 import { loadCfg, newSub, effective, readOnly, countUsage, storageBytes, logAct, once, fmtDay } from './_saas/lib.js'; // SaaS: plans, trial, limits, owner activity log
+import { useSupa, supaCmd } from './_db/kv.js'; // optional Supabase database
 
 const URL_ = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const TOK_ = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -15,6 +16,7 @@ const MAX_STATE = 3.8 * 1024 * 1024;
 const MAX_BLOB = 4.2 * 1024 * 1024; // base64 characters (~3 MB file)
 
 async function redis(...cmd) {
+  if (useSupa()) return supaCmd(cmd); // CRM_DB=supabase -> Supabase (api/_db/kv.js)
   const r = await fetch(URL_(), { method: 'POST', headers: { Authorization: 'Bearer ' + TOK_(), 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const j = await r.json();
   if (j.error) throw new Error(j.error);
@@ -47,7 +49,7 @@ async function limited(id) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const configured = !!(URL_() && TOK_());
+  const configured = useSupa() || !!(URL_() && TOK_());
   if (req.method === 'GET') return res.status(200).json({ ok: true, configured });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!configured) return res.status(503).json({ error: 'Cloud storage is not configured on the server.' });

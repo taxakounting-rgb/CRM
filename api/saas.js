@@ -5,6 +5,8 @@
 // Optional env: SAAS_CONTROL_URL (link to SaaS Control in the owner's payment e-mails)
 // Optional env: SAAS_OWNER_EMAIL (gets an e-mail for every new payment), MAIL_* (see PASSWORD_RESET_SETUP.txt)
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
+import { useSupa } from './_db/kv.js'; // optional Supabase database
+import { dbStatus, dbCopy } from './_db/migrate.js';
 import { URL_, TOK_, SECRET, redis, getJ, setJ, loadCfg, planOf, effective, countUsage, storageBytes, FEATURES, CORE, DEFAULT_CFG, sendMail, mailReady, esc, isOwnerCo, ownerCos, envOwnerCos, logAct, once, fmtDay } from './_saas/lib.js';
 
 const DAY = 864e5;
@@ -83,7 +85,7 @@ async function allPays() { return payList(await redis('SMEMBERS', 'crm:saas:pays
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const configured = !!(URL_() && TOK_());
+  const configured = useSupa() || !!(URL_() && TOK_());
   if (req.method === 'GET') {
     if (!configured) return res.status(200).json({ ok: true, configured, plans: publicPlans(DEFAULT_CFG), currency: DEFAULT_CFG.currency, trialDays: DEFAULT_CFG.trialDays, features: featureList(), core: CORE, admin: !!process.env.SAAS_ADMIN_PASSWORD, ownerCompanySet: envOwnerCos().length > 0, version: '0.10.0' });
     const cfg = await loadCfg();
@@ -225,6 +227,8 @@ export default async function handler(req, res) {
         await setJ('crm:saas:pay:' + pay.id, pay);
         return res.json({ ok: true, payment: Object.assign({}, pay, { proof: undefined }) });
       }
+      case 'adm_db_status': return res.json({ ok: true, db: await dbStatus() }); // Supabase move (api/_db/migrate.js)
+      case 'adm_db_copy': { const r = await dbCopy(b.cursor); if (r.done) await ownerLog(r.keep ? 'Database: copied missing keys from Upstash to Supabase' : 'Database: copied Upstash data to Supabase'); return res.json({ ok: true, ...r }); }
       case 'adm_cfg_get': return res.json({ ok: true, cfg: await loadCfg(true), features: featureList(), core: CORE, mail: mailReady() });
       case 'adm_cfg_set': {
         const c = b.cfg || {}; const cur = await loadCfg(true);
