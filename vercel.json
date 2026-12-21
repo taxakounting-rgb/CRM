@@ -4,7 +4,7 @@
   "installCommand": "echo skip",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/", "destination": "/app?start=signup", "permanent": false },
-    { "source": "/index", "destination": "/app?start=signup", "permanent": false }
+    { "source": "/", "destination": "/app?start=signin", "permanent": false },
+    { "source": "/index", "destination": "/app?start=signin", "permanent": false }
   ]
 }
