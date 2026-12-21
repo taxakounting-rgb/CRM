@@ -2,5 +2,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "echo skip",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "destination": "/app?start=signup", "permanent": false },
+    { "source": "/index", "destination": "/app?start=signup", "permanent": false }
+  ]
 }
