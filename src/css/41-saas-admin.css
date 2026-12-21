@@ -1,0 +1,26 @@
+/* 41-saas-admin.css — SaaS Control (AuraXperts owner module). Uses the theme colour like the rest of the CRM. */
+.page-head h1 .ic{width:26px;height:26px;vertical-align:-4px;margin-right:4px;color:var(--theme-color,var(--brand))}
+.sc-tabs{margin-bottom:18px;flex-wrap:wrap}.sc-tabs .tab,.tabs a.tab{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.sc-tabs .tab .ic{width:16px;height:16px}.sc-hot{background:#f59e0b!important;color:#1b1838!important}
+.sc-unlock{max-width:440px;margin:40px auto;text-align:center;padding:34px}.sc-unlock .grid-form{text-align:left;margin-top:18px}
+.sc-lockic{width:64px;height:64px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;background:rgba(var(--theme-rgb,79,70,229),.12);color:var(--theme-color,var(--brand))}.sc-lockic .ic{width:32px;height:32px}
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px}.sc-grid>.card{margin:0}
+@media(max-width:1000px){.sc-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.sc-plans{grid-template-columns:minmax(0,1fr)}.sc-feats{grid-template-columns:1fr}}
+.sc-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.sc-filters input[type=search]{flex:1 1 260px;max-width:380px}.sc-filters select{max-width:260px}
+.sc-row{cursor:pointer}.sc-row:hover td{background:rgba(var(--theme-rgb,79,70,229),.05)}
+.sc-nowrap{white-space:nowrap}.sc-nowrap .btn{margin-left:4px}td.r,.r{text-align:right}
+.sc-feed{list-style:none;margin:0;padding:0;display:grid;gap:12px}.sc-feed li{display:flex;gap:10px;align-items:flex-start}
+.sc-dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none;background:#94a3b8}.sc-dot.b-green{background:#16a34a}.sc-dot.b-red{background:#dc2626}.sc-dot.b-amber{background:#f59e0b}.sc-dot.b-blue{background:#2563eb}.sc-dot.b-black{background:var(--theme-color,var(--brand))}
+.sc-cohead{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.sc-cohead h2{margin:0 0 4px;font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sc-cohead p{margin:0}
+.sc-coact{display:flex;gap:8px;flex-wrap:wrap}
+.sc-note{width:100%;margin-bottom:10px}
+.sc-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sc-endbox{background:rgba(var(--theme-rgb,79,70,229),.07);border-radius:10px;padding:10px 14px;display:flex!important;flex-direction:row!important;gap:10px;align-items:center}.sc-endbox b{font-size:15px}
+.sc-help{margin:0;padding-left:18px;color:var(--muted,#64748b);display:grid;gap:6px;font-size:13.5px}
+.sc-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px}.sc-plans .card{margin:0}
+.sc-feats{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.sc-feats .chk{font-size:13px}
+.sc-bar{display:flex;gap:10px;align-items:center;margin:18px 0}
+.sc-proof{max-width:100%;border-radius:10px;display:block;margin:auto}
+.sc-creds{white-space:pre-wrap;background:rgba(var(--theme-rgb,79,70,229),.07);border-radius:10px;padding:14px;font-size:13px;user-select:all}
+.sc-ownnote{display:flex;gap:10px;align-items:center;margin-bottom:16px}.sc-ownnote span{display:flex;gap:10px;align-items:center;flex-wrap:wrap}

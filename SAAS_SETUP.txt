@@ -1,11 +1,11 @@
-AURAXPERTS CRM - SAAS SETUP (v0.8.1)
+AURAXPERTS CRM - SAAS SETUP (v0.10.0)
 ====================================
 
 Ab aap ka CRM aik poora SaaS business hai:
   https://aap-ka-domain.com/          Website (landing page, features, pricing, FAQ)
   https://aap-ka-domain.com/app       CRM (companies sign up / sign in yahan)
-  https://aap-ka-domain.com/admin     AuraXperts Owner Console (sirf aap ke liye)
-  https://aap-ka-domain.com/app#/saasctl   SaaS Control, CRM ke andar alag page (sirf aap ke liye)
+  https://aap-ka-domain.com/control   SaaS Control: AuraXperts ka alag owner page (sirf aap ke liye)
+  https://aap-ka-domain.com/admin     wahi SaaS Control page (purana console: /admin-classic)
   https://aap-ka-domain.com/terms     Terms of service
   https://aap-ka-domain.com/privacy   Privacy policy
 
@@ -114,33 +114,65 @@ ZAROORI
   Website text: src/saas/site.html   Console: src/saas/admin.html
   Server API: api/saas.js + api/_saas/lib.js   CRM side: src/js/33-saas.js
 
-4) SAAS CONTROL - CRM KE ANDAR OWNER MODULE (v0.8.0 / v0.8.1)
----------------------------------------------------
-Ye module sirf AuraXperts (aap) ke liye hai. Kisi customer company ko ye kabhi nazar
-nahi aata, aur server bhi har kaam par owner password check karta hai.
+4) SAAS CONTROL - ALAG OWNER PAGE (v0.9.0)
+----------------------------------------------------
+SaaS Control ab kisi bhi company ke CRM ka hissa NAHI hai. Ye bilkul alag page hai:
+      https://aap-ka-domain.com/control
+Is page par na company sign-in hai, na employee login: sirf owner password.
+Kisi company (AuraXperts samet) ke CRM mein iska koi menu, link ya page nahi.
+Data wahi hai (sab companies, employees, subscriptions, payments), sirf view alag hai.
 
-KAISE CHALU KAREIN (one time) - v0.8.1 (Vercel variable ki zaroorat nahi)
-  1. Pehle se Vercel mein: SAAS_ADMIN_PASSWORD (owner password), SAAS_OWNER_EMAIL.
-     Optional: SAAS_TZ = Asia/Karachi (e-mails mein dates is time zone mein)
-  2. /app par apni company (AuraXperts) mein sign in karein, Super Admin se login karein.
-  3. Ye link kholein:   https://aap-ka-domain.com/app#/saasctl
-     (bilkul #/billing ki tarah CRM ka alag page hai)
-  4. SAAS_ADMIN_PASSWORD likhein > Unlock.
-  5. Upar peela note aaye ga "This company is not the owner company yet" >
-     "Make it the owner company" dabayen > Yes.
-     Ab is company ki sidebar mein hamesha "SaaS Control" nazar aaye ga, "Subscription"
-     hat jaye ga aur ye company kabhi expire nahi hogi.
-  Owner companies ki list: SaaS Control > Settings > "AuraXperts owner companies"
-  (yahan add / remove bhi kar sakte hain). Purana tareeqa bhi chalta hai: Vercel variable
-  SAAS_OWNER_COMPANY = company username (comma se kai) + Redeploy; woh list se remove nahi hoti.
-  (Sign out ya "Lock" dabane par dobara password maangta hai.)
+KAISE KHOLEIN
+  1. Vercel > Settings > Environment Variables:
+       SAAS_ADMIN_PASSWORD = aap ka owner password   (zaroori)
+       SAAS_OWNER_EMAIL    = aap ka e-mail           (payments / reminders ke e-mails)
+       SAAS_TZ             = Asia/Karachi            (optional)
+     Save > Deployments > Redeploy.
+  2. https://aap-ka-domain.com/control kholein > owner password > Unlock.
+  3. Left side menu: Dashboard, Companies, Payments, Activity, Plans & pricing,
+     Settings, Owner log. Upar "Lock" button.
 
-ACCESS KIS KO HAI
-  * Page sirf CRM mein signed-in Super Admin khol sakta hai, aur
-  * har baar owner password (SAAS_ADMIN_PASSWORD) zaroori hai.
-  Customer company ka Super Admin link khole to sirf password ka box aata hai; password ke
-  baghair kuch nazar nahi aata, sidebar mein bhi nahi. API bhi customer token ko refuse karti
-  hai. Owner password kisi ko na batayen.
+HAR CLIENT AUR HAR USER KI POORI DETAIL (v0.10.0)
+  Left menu mein:
+  * All users    har company ke har employee ki list: naam, username, company, role, e-mail,
+                 phone, status, 2FA, aakhri sign-in. Search, company / status filter, Export CSV.
+                 Kisi par click > us employee ka poora page:
+                   - Login account (har field; password sirf "hidden" likha aata hai)
+                   - Team profile (designation, department, mobile, joining date...)
+                   - Role & permissions (har module: view / create / edit / delete / export)
+                   - Us ke clients, tasks (open / done / overdue), projects
+                   - Sign-in & security history (login, galat password, lock...)
+                   - "Everything this employee did": us ka har action, search ke saath
+                   - Buttons: Lock / Unlock, Reset password, 2FA off
+  * All clients  har company ke har client ki list (CSV bhi). Click > client ka poora page:
+                   - Client ki har field (CNIC, NTN, father, address, branch, tags...)
+                   - Tasks, projects, invoices, payments, billed / received / balance
+                   - Documents, deadlines, follow-ups, timeline
+                   - Vault logins: username / website nazar aate hain, password encrypted rehta hai
+                   - Audit trail: is client par kis ne kya kiya
+  Company page par naye tabs:
+  * Clients      sirf is company ke clients.
+  * All records  company ka POORA data, har list alag: employees, team, clients, tasks,
+                 invoices, payments, expenses, projects, documents, vendors, bills, audit log,
+                 recycle bin, settings, master lists... Kisi bhi row par click = us record ki har field.
+  Har jagah IDs ki jagah naam dikhte hain (staff, client, project, status).
+  Ye sab sirf DEKHNE ke liye hai (company ka data yahan se edit nahi hota, sirf employee
+  lock / unlock / password / 2FA). Company ka data dekhne par Owner log mein entry banti hai.
+  Password, salt, 2FA secret aur vault ke encrypted password server hi par hata diye jaate
+  hain: kabhi browser tak nahi aate.
+
+SECURITY
+  * Password har browser tab mein alag se maangta hai; "Lock" ya tab band karne par khatam.
+  * 30 minute tak kuch na karein to khud lock ho jata hai. Server token 12 ghante baad khatam.
+  * Har kaam server par owner password ke token se check hota hai; company ka token kaam nahi karta.
+  * Galat password baar baar: thori der ke liye block.
+  * Page Google mein index nahi hota (noindex).
+
+AURAXPERTS KI APNI COMPANY (optional)
+  Agar aap CRM bhi khud istemal karte hain: SaaS Control > Settings > "AuraXperts owner
+  companies" mein apni company ka username likh kar "Make owner company". Us company ka
+  koi plan nahi, Subscription page nahi, kabhi expire nahi hoti. (Vercel variable
+  SAAS_OWNER_COMPANY bhi chalta hai.) Is se CRM mein SaaS Control NAHI aata.
 
 PAGES
   Dashboard     companies, active, trial, 7 din mein khatam, expired/suspended, payments to verify,
