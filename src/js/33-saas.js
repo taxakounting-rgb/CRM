@@ -212,10 +212,12 @@ act('saas:export', () => SaaSUI.exportData());
     }
   };
   // Links from the website: /app?start=signup opens "Create your company account" straight away.
-  const gate0 = App.showGate;
+  // Opening the CRM shows "Company sign in" first; its Back button still leads to the Welcome screen (sign up).
+  const gate0 = App.showGate; let first = true;
   App.showGate = function (...a) {
-    const q = new URLSearchParams(location.search).get('start');
+    const q = new URLSearchParams(location.search).get('start'); const wasFirst = first; first = false;
     if (q && !a[0]) { history.replaceState(null, '', location.pathname + location.hash); if (q === 'signup' && Cloud.avail) return this.showCompanySignup(); if (q === 'signin' && Cloud.avail) return this.showCompanyLogin(); }
+    if (wasFirst && !a[0] && Cloud.avail) return this.showCompanyLogin();
     return gate0.apply(this, a);
   };
 })();
