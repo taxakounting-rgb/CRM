@@ -42,7 +42,7 @@ const bundle = (jsList, cssList) => {
   return read(src, 'index.html').replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
 };
 const crmPage = bundle(crmOrder, cssOrder.filter((f) => !CTL_CSS.includes(f)));
-const ctlPage = hasCtl && target !== 'crm' ? bundle(order, cssOrder).replace('<title>CRM</title>', '<title>SaaS Control · AuraXperts</title>\n<meta name="robots" content="noindex,nofollow">').replace('<div id="app"></div>', '<div id="app"></div>\n<script>window.AX_CONTROL = 1;</script>') : '';
+const ctlPage = hasCtl && target !== 'crm' ? bundle(order, cssOrder).replace(/<title>[^<]*<\/title>/, '<title>SaaS Control · AuraXperts</title>\n<meta name="robots" content="noindex,nofollow">\n<link rel="icon" href="/assets/control/icon-32.png">\n<link rel="apple-touch-icon" href="/assets/control/icon-180.png">\n<link rel="manifest" href="/assets/control/manifest.webmanifest">\n<meta name="theme-color" content="#2c1678">').replace('<div id="app"></div>', '<div id="app"></div>\n<script>window.AX_CONTROL = 1;</script>') : '';
 
 // dist/ is build output only: start clean so a file from another target is never left behind.
 fs.rmSync(dist, { recursive: true, force: true });
