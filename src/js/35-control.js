@@ -9,6 +9,13 @@
    ========================================================================== */
 if (window.AX_CONTROL) (() => {
   const NAV = [['', 'Dashboard', 'dashboard'], ['companies', 'Companies', 'clients'], ['users', 'All users', 'team'], ['clients', 'All clients', 'clients'], ['payments', 'Payments', 'invoices'], ['activity', 'Activity', 'timer'], ['plans', 'Plans & pricing', 'crown'], ['settings', 'Settings', 'settings'], ['log', 'Owner log', 'audit']];
+  /* Always the AuraXperts look here, whatever theme a company's CRM uses in this browser (same website, same
+     browser storage). Light/dark for this page is kept apart from the CRM's own setting. */
+  const AX_SKIN = Object.assign(Theme.makeCustom({ brand: '#6d3df0', side: '#1c1240' }, 'auraxperts', 'AuraXperts', 'AuraXperts SaaS Control'), { hero: '#2c1678' });
+  Theme.skin = () => AX_SKIN; Theme.skinId = () => 'auraxperts';
+  Theme.mode = () => localStorage.getItem('ctl_mode') || 'light';
+  Theme.setMode = (m) => { localStorage.setItem('ctl_mode', m); Theme.apply(); };
+  Theme.toggle = () => Theme.setMode(Theme.dark() ? 'light' : 'dark');
   const IDLE = 30 * 60000; let last = Date.now(); let pending = false;
   const Ctl = {
     params() { const h = location.hash.replace(/^#\/?/, ''); const p = h.split('/').filter(Boolean).map(decodeURIComponent); return p[0] === 'saasctl' ? p.slice(1) : null; },
