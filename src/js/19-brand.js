@@ -30,11 +30,11 @@ const Brand = {
   /* App name shown in the browser tab, sign-in screen and notifications. */
   appName() {
     const w = this.wl().appName; if (w) return w;
-    const n = this.name(); if (!n) return 'CRM';
+    const n = this.name(); if (!n) return 'AuraXperts CRM';
     return /crm/i.test(n) ? n : n + ' CRM';
   },
   initials() {
-    const n = this.name(); if (!n) return 'C';
+    const n = this.name(); if (!n) return 'AX';
     const parts = n.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     if (!parts.length) return n[0].toUpperCase();
     return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[1][0]).toUpperCase();
