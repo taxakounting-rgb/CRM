@@ -2,7 +2,7 @@
 // Reads Upstash directly (whatever CRM_DB says) and writes to Supabase with crm_kv_import.
 // Before the switch (CRM_DB not set) a copy overwrites Supabase with the Upstash data.
 // After the switch (CRM_DB=supabase) a copy only adds keys Supabase does not have yet, so newer data is never overwritten.
-import { useSupa, supaReady, supaRpc } from './kv.js';
+import { useSupa, supaReady, supaRpc, supaHost } from './kv.js';
 
 const UURL = () => process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
 const UTOK = () => process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -15,7 +15,7 @@ async function up(...cmd) {
 }
 
 export async function dbStatus() {
-  const out = { mode: useSupa() ? 'supabase' : 'upstash', crmDb: String(process.env.CRM_DB || ''), supaSet: supaReady(), upSet: upReady(), supaOk: false };
+  const out = { mode: useSupa() ? 'supabase' : 'upstash', crmDb: String(process.env.CRM_DB || ''), supaSet: supaReady(), supaHost: supaHost(), upSet: upReady(), supaOk: false };
   if (out.upSet) { try { out.upKeys = await up('DBSIZE'); } catch (e) { out.upErr = e.message; } }
   if (out.supaSet) {
     try { await supaRpc('crm_kv_cmd', { cmd: 'PING', a: [] }); out.supaKeys = await supaRpc('crm_kv_cmd', { cmd: 'DBSIZE', a: [] }); out.supaOk = true; }

@@ -226,7 +226,7 @@ if (window.AX_CONTROL) (() => {
     const n = (x) => (typeof x === 'number' ? html` · <b>${x.toLocaleString('en-US')}</b> keys` : '');
     const row = (name, ok, txt) => html`<tr><td><b>${name}</b></td><td>${ok ? badge('Connected', 'green') : badge('Not ready', 'grey')}</td><td>${txt}</td></tr>`;
     const up = d.upSet ? (d.upErr ? html`<span class="err">${d.upErr}</span>` : html`Vercel Storage${n(d.upKeys)}`) : html`<span class="muted">not set</span>`;
-    const sb = d.supaSet ? (d.supaOk ? html`Supabase project${n(d.supaKeys)}` : html`<span class="err">${d.supaErr || 'Not reachable'}</span>`) : html`<span class="muted">SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set in Vercel yet</span>`;
+    const sb = d.supaSet ? (d.supaOk ? html`${d.supaHost || 'Supabase project'}${n(d.supaKeys)}` : html`<span class="err">${d.supaErr || 'Not reachable'}</span>${d.supaHost && !String(d.supaErr || '').includes(d.supaHost) ? html` <span class="muted sm">(${d.supaHost})</span>` : ''}`) : html`<span class="muted">SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not set in Vercel yet</span>`;
     const next = supa ? html`<div class="note ok">${icon('check')} The CRM is running on Supabase. To go back to Upstash, remove CRM_DB in Vercel and redeploy.</div>`
       : !d.supaSet ? html`<div class="note">${icon('server')} To move to Supabase: create a Supabase project, run <b>supabase/crm_kv.sql</b> in its SQL Editor, add <b>SUPABASE_URL</b> and <b>SUPABASE_SERVICE_ROLE_KEY</b> in Vercel, then redeploy and come back here.</div>`
       : !d.supaOk ? html`<div class="note warn">${icon('server')} Supabase is set in Vercel but not ready yet. Check the URL and key, and run supabase/crm_kv.sql in the Supabase SQL Editor.</div>`
