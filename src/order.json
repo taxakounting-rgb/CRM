@@ -31,6 +31,7 @@
   "29-pm-billing.js",
   "30-recycle-bin.js",
   "31-vendors.js",
+  "31b-client-pick.js",
   "32-pw-reset.js",
   "33-saas.js",
   "34-saas-admin.js",
