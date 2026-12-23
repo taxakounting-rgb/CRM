@@ -120,7 +120,7 @@ export default async function handler(req, res) {
           if (pays.some((x) => x.status === 'pending')) return res.status(409).json({ error: 'You already have a payment waiting for verification. We will confirm it soon.' });
           if (b.proof && (typeof b.proof !== 'string' || b.proof.length > 2.2e6)) return res.status(413).json({ error: 'The screenshot is too large (max about 1.5 MB).' });
           const pid = randomUUID().replace(/-/g, '').slice(0, 16); const st = countUsage(await getJ('crm:state:' + co.ws));
-          const pay = { id: pid, co: id, company: st.name || id, email: st.email || '', plan: p.id, planName: p.name, cycle, amount: priceOf(p, cycle), paid: num(b.paid) || priceOf(p, cycle), currency: cfg.currency, method, ref, note: str(b.note, 500), payer: str(b.payer, 80), status: 'pending', at: Date.now(), proof: !!b.proof };
+          const pay = { id: pid, co: id, company: st.name || id, email: st.email || '', plan: p.id, planName: p.name, cycle, amount: priceOf(p, cycle), paid: priceOf(p, cycle), /* always the plan price: the amount cannot be changed */ currency: cfg.currency, method, ref, note: str(b.note, 500), payer: str(b.payer, 80), status: 'pending', at: Date.now(), proof: !!b.proof };
           await setJ('crm:saas:pay:' + pid, pay); if (b.proof) await setJ('crm:saas:payimg:' + pid, { type: str(b.proofType, 40) || 'image/jpeg', data: b.proof });
           await redis('SADD', 'crm:saas:pays', pid); await redis('SADD', 'crm:saas:copays:' + id, pid); await logAct(id, 'payment', `Payment submitted: ${pay.planName} ${cycle}, ${pay.currency} ${pay.paid} (${method}, ${ref})`);
           const owner = process.env.SAAS_OWNER_EMAIL || cfg.support.email;

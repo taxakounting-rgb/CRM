@@ -96,8 +96,8 @@ const SaaSUI = {
     const plans = d.plans.map((p) => {
       const isCur = p.id === s.plan && (s.status === 'active' || s.status === 'past_due') && !s.legacy;
       const price = cyc === 'yearly' ? p.yearly : p.monthly; const save = p.monthly * 12 - p.yearly;
-      return html`<div class="saas-plan ${p.popular ? 'pop' : ''} ${isCur ? 'cur' : ''}">${p.popular ? html`<span class="saas-tag">Most popular</span>` : ''}
-        <h3>${p.name}</h3><p class="muted sm">${p.tagline}</p>
+      return html`<div class="saas-plan ${p.popular ? 'pop' : ''} ${isCur ? 'cur' : ''}">${p.popular ? html`<span class="saas-tag">Most popular</span>` : ''}${isCur ? html`<span class="saas-tag saas-on">${icon('check')} Active</span>` : ''}
+        <h3>${p.name}${isCur ? html` ${badge('Active', 'green')}` : ''}</h3><p class="muted sm">${p.tagline}</p>
         <div class="saas-price"><b>${SaaS.price(price)}</b><span>/ ${cyc === 'yearly' ? 'year' : 'month'}</span></div>
         ${cyc === 'yearly' && save > 0 ? html`<div class="saas-save">You save ${SaaS.price(save)} a year</div>` : html`<div class="saas-save muted">${SaaS.price(p.yearly)} if paid yearly</div>`}
         <ul class="saas-lims"><li>${icon('team')} ${SaaS.lim(p.users)} users</li><li>${icon('clients')} ${SaaS.lim(p.clients)} clients</li><li>${icon('documents')} ${p.storageMB ? (p.storageMB >= 1024 ? p.storageMB / 1024 + ' GB' : p.storageMB + ' MB') : 'Unlimited'} file storage</li></ul>
@@ -134,7 +134,7 @@ const SaaSUI = {
           <h4>1. Send the payment</h4>${ways.length ? ways : html`<div class="note warn">Payment details are not set yet. Please contact AuraXperts support.</div>`}<p class="muted sm">${pm.note}</p></div>
         <form id="saas-pf" class="grid-form" novalidate><h4 class="full">2. Tell us about your payment</h4>
           <label class="fld"><span>Paid with<b class="req">*</b></span><select name="method"><option value="bank">Bank transfer</option><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option><option value="other">Other</option></select></label>
-          <label class="fld"><span>Amount paid<b class="req">*</b></span><input name="paid" inputmode="decimal" value="${amt()}"></label>
+          <label class="fld"><span>Amount paid<b class="req">*</b></span><input name="paid" inputmode="decimal" value="${amt()}" readonly tabindex="-1" title="Fixed: the price of the chosen plan" style="opacity:.85;cursor:not-allowed"></label>
           <label class="fld"><span>Transaction ID / reference<b class="req">*</b></span><input name="ref" required placeholder="e.g. TID 01234567890"></label>
           <label class="fld"><span>Paid by (name)</span><input name="payer" placeholder="Account holder name"></label>
           <label class="fld full"><span>Payment screenshot</span><input type="file" name="proof" accept="image/*"><small class="help">Optional, but it helps us verify faster.</small></label>
