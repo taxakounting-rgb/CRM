@@ -189,8 +189,10 @@ const DB = {
   invTotal(inv) {
     const sub = sum(inv.items || [], (i) => (Number(i.qty) || 0) * (Number(i.rate) || 0));
     const disc = Number(inv.discount) || 0; const taxable = Math.max(0, sub - disc);
-    const tax = taxable * (Number(inv.taxPct) || 0) / 100;
-    return { sub, disc, tax, total: Math.round(taxable + tax) };
+    const pctTax = taxable * (Number(inv.taxPct) || 0) / 100;
+    const lines = (Array.isArray(inv.taxes) ? inv.taxes : []).map((x) => ({ name: x.name, kind: x.kind, value: Number(x.value) || 0, amt: x.kind === 'fixed' ? (Number(x.value) || 0) : taxable * (Number(x.value) || 0) / 100 }));
+    const tax = pctTax + sum(lines, (l) => l.amt);
+    return { sub, disc, tax, pctTax, lines, total: Math.round(taxable + tax) };
   },
   invStatus(inv) {
     if (inv.status === 'Draft' || inv.status === 'Cancelled') return inv.status;

@@ -111,7 +111,7 @@ Views.settings = {
   allow: () => Auth.can('settings') || Auth.can('users'),
   render(params) {
     const tabs = [];
-    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['prefs', 'Preferences'], ['backup', 'Cloud & Data']);
+    if (Auth.can('settings')) tabs.push(['company', 'Company'], ['lists', 'Master Lists'], ['branches', 'Branches'], ['numbering', 'Numbering'], ['templates', 'Templates'], ['tc', 'T&C Templates'], ['taxes', 'Taxes'], ['prefs', 'Preferences'], ['backup', 'Cloud & Data']);
     if (Auth.can('users')) tabs.splice(2, 0, ['users', 'Users'], ['roles', 'Roles & Permissions']);
     const f = vs('settings'); const tab = params[0] && tabs.some((t) => t[0] === params[0]) ? params[0] : (f.tab && tabs.some((t) => t[0] === f.tab) ? f.tab : tabs[0][0]);
     if (params[0]) f.tab = tab;
@@ -208,6 +208,17 @@ Views.settings = {
         </span>`}
       </li>`)}` : html`<p class="muted">No templates yet. Add your first T&C template.</p>`}
       </ul></div>`;
+  },
+  t_taxes() {
+    const ro = this.ro(); const list = Taxes.all();
+    return html`<div class="card">
+      <div class="card-h"><h3>Taxes</h3>${ro ? '' : btn('Add tax', 'tax:new', { cls: 'sm primary', icon: 'plus' })}</div>
+      <p class="muted sm">Add your tax types once (e.g. GST 18%, Sales Tax 16%, Withholding Tax 4.5%, Stamp Duty Rs 500). When you make an invoice, add any of them with one click. Mark taxes as "auto" to add them to every new invoice.</p>
+      ${list.length ? html`<ul class="list">${list.map((t, i) => html`<li class="row-between">
+        <span><b>${t.name}</b> ${badge(Taxes.label(t), 'blue')}${t.auto ? html` ${badge('Auto on new invoices', 'green')}` : ''}${t.active === false ? html` ${badge('Off', 'gray')}` : ''}${t.note ? html`<br><small class="muted">${t.note}</small>` : ''}</span>
+        ${ro ? '' : html`<span class="row-acts">${btn('', 'tax:edit', { id: i, icon: 'edit', cls: 'icon-btn sm', title: 'Edit' })}${btn('', 'tax:del', { id: i, icon: 'trash', cls: 'icon-btn sm', title: 'Delete' })}</span>`}
+      </li>`)}</ul>` : html`<p class="muted">No taxes yet. Add your first tax.</p>`}
+    </div>`;
   },
   t_prefs() {
     const s = Store.s.settings; const ro = this.ro();
@@ -401,4 +412,43 @@ act('tc:default', (a) => {
     tcs.forEach((t, i) => t.isDefault = i === +a.dataset.id);
   });
   toast('Default updated');
+});
+
+/* ---------- Taxes: saved tax types (name + % or fixed amount), added to invoices with one click ---------- */
+const Taxes = {
+  all() { return Store.s.settings.taxes || []; },
+  active() { return this.all().filter((t) => t.active !== false); },
+  label(t) { return t.kind === 'fixed' ? money(Number(t.value) || 0) : `${Number(t.value) || 0}%`; },
+  snap(t) { return { id: t.id, name: t.name, kind: t.kind === 'fixed' ? 'fixed' : 'pct', value: Number(t.value) || 0 }; }
+};
+function taxForm(val, idx) {
+  formModal({
+    title: idx === undefined ? 'New tax' : 'Edit tax', size: 'md', submit: idx === undefined ? 'Add tax' : 'Save',
+    fields: [
+      { name: 'name', label: 'Tax name (e.g. GST, Sales Tax, WHT)', required: true, full: true },
+      { name: 'kind', label: 'Tax type', type: 'select', required: true, options: [{ value: 'pct', label: 'Percentage (%) of invoice amount' }, { value: 'fixed', label: `Fixed amount (${curCode()})` }] },
+      { name: 'value', label: 'Rate / amount', type: 'number', min: 0, step: '0.01', required: true, help: 'For percentage write 17 for 17%. For fixed write the amount.' },
+      { name: 'note', label: 'Note (optional)', full: true },
+      { name: 'auto', label: 'Add automatically to every new invoice', type: 'checkbox' },
+      { name: 'active', label: 'Show this tax on invoices', type: 'checkbox' }
+    ],
+    values: val || { name: '', kind: 'pct', value: '', note: '', auto: false, active: true },
+    onSubmit: (v) => {
+      const n = Number(v.value); if (!(n >= 0) || v.value === '' || v.value === null) return { value: 'Enter a rate or amount.' };
+      if (v.kind !== 'fixed' && n > 100) return { value: 'A percentage cannot be more than 100.' };
+      v.value = n; v.name = String(v.name || '').trim();
+      if (Taxes.all().some((t, i) => i !== idx && t.name.toLowerCase() === v.name.toLowerCase())) return { name: 'A tax with this name already exists.' };
+      Store.commit((s) => { const l = s.settings.taxes = s.settings.taxes || []; if (idx === undefined) l.push({ id: uid('tx'), ...v }); else Object.assign(l[idx], v); });
+      Auth.audit('edit', 'settings', `Tax "${v.name}" (${Taxes.label(v)}) ${idx === undefined ? 'created' : 'updated'}`);
+      toast('Saved');
+    }
+  });
+}
+act('tax:new', () => taxForm());
+act('tax:edit', (a) => taxForm(clone(Taxes.all()[+a.dataset.id]), +a.dataset.id));
+act('tax:del', async (a) => {
+  const t = Taxes.all()[+a.dataset.id]; if (!t) return;
+  if (!(await confirmDlg(`Delete tax "${t.name}"? Invoices already made keep their tax.`, { danger: true, ok: 'Delete' }))) return;
+  Store.commit((s) => { s.settings.taxes.splice(+a.dataset.id, 1); });
+  Auth.audit('delete', 'settings', `Tax "${t.name}" deleted`); toast('Deleted');
 });

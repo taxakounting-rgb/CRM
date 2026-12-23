@@ -54,7 +54,7 @@ const Invoices = {
   open(inv, preset = {}) {
     const isNew = !inv;
     const defaultTc = ((Store.s.settings.tcTemplates || []).find(t => t.isDefault) || {}).id || '';
-    const v = inv ? clone(inv) : Object.assign({ date: today(), due: addDays(today(), Number(Store.s.settings.invoiceDueDays) || 15), items: [{ desc: '', service: '', qty: 1, rate: 0 }], discount: 0, taxPct: Number(Store.s.settings.defaultTaxPct) || 0, notes: '', status: 'Draft', tcTemplateId: defaultTc }, preset);
+    const v = inv ? clone(inv) : Object.assign({ taxes: Taxes.active().filter((t) => t.auto).map(Taxes.snap), date: today(), due: addDays(today(), Number(Store.s.settings.invoiceDueDays) || 15), items: [{ desc: '', service: '', qty: 1, rate: 0 }], discount: 0, taxPct: Number(Store.s.settings.defaultTaxPct) || 0, notes: '', status: 'Draft', tcTemplateId: defaultTc }, preset);
     const svcFee = (id) => { const s = Lists.get('services', id); return s && s.fee ? Number(s.fee) : 0; };
     const row = (it, i) => html`<tr data-i="${i}"><td><select class="inp sm" data-k="service" aria-label="Service"><option value="">— Service —</option>${Lists.options('services', it.service)}</select><input class="inp sm" data-k="desc" value="${it.desc}" placeholder="Description" aria-label="Description"></td><td><input class="inp sm num" type="number" min="0" step="any" data-k="qty" value="${it.qty}" aria-label="Quantity"></td><td><input class="inp sm num" type="number" min="0" step="any" data-k="rate" value="${it.rate}" aria-label="Rate"></td><td class="num" data-amt>${money(it.qty * it.rate)}</td><td><button type="button" class="icon-btn sm" data-rm aria-label="Remove line">${icon('close')}</button></td></tr>`;
     Modal.open({
@@ -72,6 +72,7 @@ const Invoices = {
         <div class="full"><table class="tbl lines"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate (${curCode()})</th><th class="num">Amount</th><th></th></tr></thead><tbody data-lines>${v.items.map(row)}</tbody></table><button type="button" class="btn sm ghost" data-add>${icon('plus')}<span>Add line</span></button></div>
         ${fieldHTML({ name: 'discount', label: `Discount (${curCode()})`, type: 'money', min: 0 }, v.discount)}
         ${fieldHTML({ name: 'taxPct', label: 'Tax %', type: 'number', min: 0, step: '0.01' }, v.taxPct)}
+        <div class="fld full"><span>Taxes <small class="muted">(click to add / remove)</small></span><div class="tax-chips" data-taxes>${(() => { const on = (v.taxes || []); const ids = on.map((x) => x.id); const pool = Taxes.active().map((t) => on.find((x) => x.id === t.id) || Taxes.snap(t)).concat(on.filter((x) => !Taxes.active().some((t) => t.id === x.id))); return pool.length ? pool.map((t) => html`<button type="button" class="tax-chip ${ids.includes(t.id) ? 'on' : ''}" data-tax="${t.id}" aria-pressed="${ids.includes(t.id) ? 'true' : 'false'}">${icon(ids.includes(t.id) ? 'check' : 'plus')}<span>${t.name} · ${Taxes.label(t)}</span></button>`) : html`<span class="muted sm">No taxes saved yet.</span>`; })()}${Auth.can('settings') ? html` <a class="sm" href="#/settings/taxes" data-close>Manage taxes</a>` : ''}</div></div>
         ${fieldHTML({ name: 'notes', label: 'Notes on invoice', type: 'textarea', full: true, rows: 2 }, v.notes)}
         <div class="full"><label class="fld"><span>Terms & Conditions</span><select name="tcTemplateId" data-tc>
           <option value="">— None —</option>
@@ -83,10 +84,13 @@ const Invoices = {
         const form = el.querySelector('[data-inv]'); const tb = el.querySelector('[data-lines]');
         Invoices.bindClientPicker(el.querySelector('[data-cpick]'), form);
         const read = () => $$('tr', tb).map((tr) => ({ service: $('[data-k=service]', tr).value, desc: $('[data-k=desc]', tr).value.trim(), qty: Number($('[data-k=qty]', tr).value) || 0, rate: Number($('[data-k=rate]', tr).value) || 0 }));
+        const taxPool = {}; (v.taxes || []).concat(Taxes.active().map(Taxes.snap)).forEach((t) => { if (!taxPool[t.id]) taxPool[t.id] = t; });
+        const readTaxes = () => $$('[data-tax].on', el).map((b) => taxPool[b.dataset.tax]).filter(Boolean);
+        el.querySelector('[data-taxes]').addEventListener('click', (e) => { const b = e.target.closest('[data-tax]'); if (!b) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); const ic = b.querySelector('.ic'); if (ic) ic.outerHTML = String(icon(on ? 'check' : 'plus')); recalc(); });
         const recalc = () => {
           const items = read(); $$('tr', tb).forEach((tr, i) => { $('[data-amt]', tr).textContent = money(items[i].qty * items[i].rate); });
-          const t = DB.invTotal({ items, discount: form.discount.value, taxPct: form.taxPct.value });
-          el.querySelector('[data-totals]').innerHTML = String(html`<div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div><div>Tax <b>${money(t.tax)}</b></div><div class="grand">Total <b>${money(t.total)}</b></div>`);
+          const t = DB.invTotal({ items, discount: form.discount.value, taxPct: form.taxPct.value, taxes: readTaxes() });
+          el.querySelector('[data-totals]').innerHTML = String(html`<div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div>${t.lines.length ? t.lines.map((l) => html`<div>${l.name}${l.kind === 'fixed' ? '' : ` (${l.value}%)`} <b>${money(l.amt)}</b></div>`) : ''}${t.lines.length && !t.pctTax ? '' : html`<div>Tax <b>${money(t.pctTax)}</b></div>`}<div class="grand">Total <b>${money(t.total)}</b></div>`);
         };
         tb.addEventListener('input', recalc);
         tb.addEventListener('change', (e) => { if (e.target.dataset.k === 'service') { const tr = e.target.closest('tr'); const d = $('[data-k=desc]', tr); if (!d.value) d.value = Lists.name('services', e.target.value); const r = $('[data-k=rate]', tr); if (!Number(r.value)) r.value = svcFee(e.target.value); recalc(); } });
@@ -101,7 +105,7 @@ const Invoices = {
         if (tcSel && tcTxt) tcSel.addEventListener('change', () => { const t = (Store.s.settings.tcTemplates || []).find(x => x.id === tcSel.value); tcTxt.value = t ? t.text : ''; });
         el.querySelector('[data-save]').onclick = () => {
           const items = read().filter((i) => i.desc || i.service || i.rate);
-          const vals = { clientId: form.clientId.value, date: form.date.value, due: form.due.value, payTerms: form.payTerms.value, status: inv ? inv.status : 'Sent', discount: Number(form.discount.value) || 0, taxPct: Number(form.taxPct.value) || 0, notes: form.notes.value.trim(), tcTemplateId: (el.querySelector('[data-tc]') || {}).value || '', tcText: (el.querySelector('[data-tc-text]') || {}).value.trim(), items: items.map((i) => Object.assign(i, { desc: i.desc || Lists.name('services', i.service) })) };
+          const vals = { clientId: form.clientId.value, date: form.date.value, due: form.due.value, payTerms: form.payTerms.value, status: inv ? inv.status : 'Sent', discount: Number(form.discount.value) || 0, taxPct: Number(form.taxPct.value) || 0, taxes: readTaxes().map((x) => Object.assign({}, x)), notes: form.notes.value.trim(), tcTemplateId: (el.querySelector('[data-tc]') || {}).value || '', tcText: (el.querySelector('[data-tc-text]') || {}).value.trim(), items: items.map((i) => Object.assign(i, { desc: i.desc || Lists.name('services', i.service) })) };
           const err = !vals.clientId ? 'Choose a client.' : !items.length ? 'Add at least one line item.' : vals.due < vals.date ? 'Due date is before the invoice date.' : !Auth.canSeeClient(vals.clientId) ? 'Choose one of your clients.' : '';
           if (err) { el.querySelector('[data-e]').textContent = err; return; }
           const c = DB.client(vals.clientId);
@@ -128,7 +132,8 @@ const Invoices = {
     inv.items.forEach((it, i) => L.push(`${i + 1}. ${it.desc} — ${it.qty} x ${money(it.rate)} = ${money(it.qty * it.rate)}`));
     L.push('', `Subtotal: ${money(t.sub)}`);
     if (t.disc) L.push(`Discount: -${money(t.disc)}`);
-    if (inv.taxPct) L.push(`Tax (${inv.taxPct}%): ${money(t.tax)}`);
+    if (inv.taxPct) L.push(`Tax (${inv.taxPct}%): ${money(t.pctTax)}`);
+    t.lines.forEach((l) => L.push(`${l.name}${l.kind === 'fixed' ? '' : ` (${l.value}%)`}: ${money(l.amt)}`));
     L.push(`TOTAL: ${money(t.total)}`);
     if (paid > 0) L.push(`Paid: ${money(paid)}`, `Remaining: ${money(Math.max(0, t.total - paid))}`);
     if (co.bank) L.push('', 'Payment details:', co.bank);
@@ -260,7 +265,8 @@ const Invoices = {
         <table class="ptot inv-totals">
           <tr><td>Subtotal</td><td>${money(t.sub)}</td></tr>
           ${t.disc ? html`<tr><td>Discount</td><td class="disc">− ${money(t.disc)}</td></tr>` : ''}
-          ${inv.taxPct ? html`<tr><td>Tax (${inv.taxPct}%)</td><td>${money(t.tax)}</td></tr>` : ''}
+          ${inv.taxPct ? html`<tr><td>Tax (${inv.taxPct}%)</td><td>${money(t.pctTax)}</td></tr>` : ''}
+          ${t.lines.map((l) => html`<tr><td>${l.name}${l.kind === 'fixed' ? '' : ` (${l.value}%)`}</td><td>${money(l.amt)}</td></tr>`)}
           <tr class="g total-row"><td>TOTAL</td><td>${money(t.total)}</td></tr>
           ${paid > 0 ? html`<tr><td>Paid</td><td>${money(paid)}</td></tr>` : ''}
           ${balance === 0 ? html`<tr class="g paid-row"><td colspan="2" style="text-align:center;color:#16a34a">✓ PAID IN FULL</td></tr>` : ''}
@@ -333,7 +339,7 @@ Views.invoices = {
       <div class="card"><div class="row-between wrap"><div><h1>${inv.number} ${badge(st, statusTone(st))}</h1><p class="muted"><a href="#/clients/${c.code}">${c.code} · ${c.name}</a> · issued ${fmtDate(inv.date)} · due ${dueLabel(inv)}${dueHint(inv) ? ` · ${dueHint(inv)}` : ''}</p></div>
       <div class="row-acts">${canEdit && DB.invBalance(inv) > 0 && st !== 'Cancelled' ? btn('Record payment', 'inv:pay', { id: inv.id, cls: 'primary', icon: 'invoices' }) : ''}${canEdit && inv.status === 'Draft' ? btn('Mark as sent', 'inv:sent', { id: inv.id, cls: 'ghost' }) : ''}${btn('Print / PDF', 'inv:print', { id: inv.id, icon: 'print', cls: 'ghost' })}${btn('Email', 'inv:email', { id: inv.id, icon: 'mail', cls: 'ghost' })}${btn('Reminder', 'inv:wa', { id: inv.id, icon: 'wa', cls: 'wa' })}${canEdit ? btn('Edit', 'inv:edit', { id: inv.id, icon: 'edit', cls: 'ghost' }) : ''}${Auth.can('invoices', 'delete') ? btn('', 'inv:del', { id: inv.id, icon: 'trash', cls: 'icon-btn danger-txt', title: 'Delete invoice' }) : ''}</div></div></div>
       <div class="grid-31"><div class="card"><table class="tbl"><thead><tr><th>#</th><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>${inv.items.map((it, i) => html`<tr><td>${i + 1}</td><td>${it.desc}</td><td class="num">${it.qty}</td><td class="num">${money(it.rate)}</td><td class="num">${money(it.qty * it.rate)}</td></tr>`)}</tbody></table>
-        <div class="totals"><div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div><div>Tax (${inv.taxPct || 0}%) <b>${money(t.tax)}</b></div><div class="grand">Total <b>${money(t.total)}</b></div><div>Paid <b>${money(DB.invPaid(inv))}</b></div></div>${inv.notes ? html`<p class="muted">${inv.notes}</p>` : ''}</div>
+        <div class="totals"><div>Subtotal <b>${money(t.sub)}</b></div><div>Discount <b>− ${money(t.disc)}</b></div>${t.lines.length && !inv.taxPct ? '' : html`<div>Tax (${inv.taxPct || 0}%) <b>${money(t.pctTax)}</b></div>`}${t.lines.map((l) => html`<div>${l.name}${l.kind === 'fixed' ? '' : ` (${l.value}%)`} <b>${money(l.amt)}</b></div>`)}<div class="grand">Total <b>${money(t.total)}</b></div><div>Paid <b>${money(DB.invPaid(inv))}</b></div></div>${inv.notes ? html`<p class="muted">${inv.notes}</p>` : ''}</div>
       <div class="card"><h3>Payments</h3>${progress(t.total ? DB.invPaid(inv) / t.total * 100 : 0, 'green')}${pays.length ? html`<ul class="list">${pays.map((p) => html`<li class="row-between"><span><b>${money(p.amount)}</b> · ${Lists.name('paymentMethods', p.method)}${p.accountId ? ' → ' + Accounts.name(p.accountId) : ''}<br><small class="muted">${p.number} · ${fmtDate(p.date)}${p.ref ? ' · ' + p.ref : ''}</small></span>${Auth.can('invoices', 'edit') ? btn('', 'pay:acc', { id: p.id, icon: 'edit', cls: 'icon-btn sm', title: 'Change deposit account' }) : ''}${btn('', 'pay:receipt', { id: p.id, icon: 'print', cls: 'icon-btn sm', title: 'Receipt' })}</li>`)}</ul>` : html`<p class="muted">No payments yet.</p>`}</div></div>`;
   }
 };
