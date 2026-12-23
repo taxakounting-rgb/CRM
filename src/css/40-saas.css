@@ -18,7 +18,7 @@
 .saas-plan{position:relative;border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--surface);display:flex;flex-direction:column}
 .saas-plan.pop{border:2px solid #7c3aed;box-shadow:0 12px 32px rgba(124,58,237,.16)}
 .saas-plan.cur{outline:2px solid var(--green);outline-offset:-2px}
-.saas-tag.saas-on{left:18px;right:auto;background:var(--green,#16a34a);display:inline-flex;align-items:center;gap:4px}.saas-tag.saas-on .ic{width:12px;height:12px}
+.saas-tag.saas-on{left:18px;right:auto;background:var(--green,#16a34a);display:inline-flex;align-items:center;gap:4px}.saas-tag.saas-on .ic{width:12px;height:12px}.saas-tag.saas-pend{background:#d97706}.saas-tag.saas-trial{background:#2563eb}.saas-plan.pend{outline:2px solid #d97706;outline-offset:-2px}.saas-plan.trialcur{outline:2px solid #2563eb;outline-offset:-2px}
 .saas-plan h3{margin:0 0 4px;font-size:19px}.saas-plan .btn.block{margin-top:auto}
 .saas-tag{position:absolute;top:-11px;right:18px;background:linear-gradient(120deg,#4b2bbf,#8b5cf6);color:#fff;font-size:11px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:999px}
 .saas-price{margin:14px 0 2px}.saas-price b{font-size:28px;letter-spacing:-.5px}.saas-price span{color:var(--muted);margin-left:4px}

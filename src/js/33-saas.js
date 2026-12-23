@@ -95,9 +95,11 @@ const SaaSUI = {
     const curPlan = SaaS.plan(s.plan) || { features: s.features };
     const plans = d.plans.map((p) => {
       const isCur = p.id === s.plan && (s.status === 'active' || s.status === 'past_due') && !s.legacy;
+      const isTrial = !isCur && p.id === s.plan && s.status === 'trial';
+      const isPend = !isCur && (SaaSUI.pays || []).some((x) => x.status === 'pending' && x.plan === p.id);
       const price = cyc === 'yearly' ? p.yearly : p.monthly; const save = p.monthly * 12 - p.yearly;
-      return html`<div class="saas-plan ${p.popular ? 'pop' : ''} ${isCur ? 'cur' : ''}">${p.popular ? html`<span class="saas-tag">Most popular</span>` : ''}${isCur ? html`<span class="saas-tag saas-on">${icon('check')} Active</span>` : ''}
-        <h3>${p.name}${isCur ? html` ${badge('Active', 'green')}` : ''}</h3><p class="muted sm">${p.tagline}</p>
+      return html`<div class="saas-plan ${p.popular ? 'pop' : ''} ${isCur ? 'cur' : ''} ${isPend ? 'pend' : isTrial ? 'trialcur' : ''}">${p.popular ? html`<span class="saas-tag">Most popular</span>` : ''}${isCur ? html`<span class="saas-tag saas-on">${icon('check')} Active</span>` : isPend ? html`<span class="saas-tag saas-on saas-pend">${icon('timer')} Payment verifying</span>` : isTrial ? html`<span class="saas-tag saas-on saas-trial">${icon('timer')} Free trial</span>` : ''}
+        <h3>${p.name}${isCur ? html` ${badge('Active', 'green')}` : isPend ? html` ${badge('Verifying', 'amber')}` : isTrial ? html` ${badge('Free trial', 'blue')}` : ''}</h3><p class="muted sm">${p.tagline}</p>
         <div class="saas-price"><b>${SaaS.price(price)}</b><span>/ ${cyc === 'yearly' ? 'year' : 'month'}</span></div>
         ${cyc === 'yearly' && save > 0 ? html`<div class="saas-save">You save ${SaaS.price(save)} a year</div>` : html`<div class="saas-save muted">${SaaS.price(p.yearly)} if paid yearly</div>`}
         <ul class="saas-lims"><li>${icon('team')} ${SaaS.lim(p.users)} users</li><li>${icon('clients')} ${SaaS.lim(p.clients)} clients</li><li>${icon('documents')} ${p.storageMB ? (p.storageMB >= 1024 ? p.storageMB / 1024 + ' GB' : p.storageMB + ' MB') : 'Unlimited'} file storage</li></ul>
