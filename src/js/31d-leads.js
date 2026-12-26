@@ -644,7 +644,10 @@ const LeadHook = {
   ready() { return typeof Cloud !== 'undefined' && Cloud.linked() && !!Auth.user && !!Store.s && Array.isArray(Store.s.users); },
   synced() { return !Store.saveTimer && !Cloud.timer && !Cloud.busy && Cloud.status === 'ok'; },
   canManage() { return Auth.can('settings', 'edit') && Auth.can('leads', 'create'); },
-  url(i) { return `${location.origin}/api/lead-hook?w=${encodeURIComponent(i.ws)}&k=${encodeURIComponent(i.key)}`; },
+  /* Vercel preview / branch addresses (*.vercel.app) may ask for a Vercel login, so the link always uses the main address there. */
+  MAIN: 'https://crm-teal-seven.vercel.app',
+  base() { return /\.vercel\.app$/i.test(location.hostname) ? this.MAIN : location.origin; },
+  url(i) { return `${this.base()}/api/lead-hook?w=${encodeURIComponent(i.ws)}&k=${encodeURIComponent(i.key)}`; },
   cfg() { return Store.s.settings.leadHook || {}; },
   sourceFor(it, s) {
     let name = String(it.source || '').trim();
