@@ -347,7 +347,7 @@ const Leads = {
     if (params && params[0]) return this.detail(params[0]);
     const f = vs('leads', { tab: 'list', open: false }); const tab = ['list', 'pipeline', 'followups', 'reports'].includes(f.tab) ? f.tab : 'list';
     const mine = this.mine(); const canC = Auth.can('leads', 'create');
-    const actions = html`${canC ? (License.has('csv_import') ? btn('Import CSV', 'lead:import', { icon: 'upload', cls: 'ghost' }) : License.lock('csv_import')) : ''}${Auth.can('leads', 'export') ? btn('Export', 'lead:export', { icon: 'download', cls: 'ghost' }) : ''}${canC ? btn('New lead', 'lead:new', { icon: 'plus', cls: 'primary' }) : ''}`;
+    const actions = html`${LeadHook.canManage() ? btn('Connect Meta / website', 'lead:connect', { icon: 'send', cls: 'ghost' }) : ''}${canC ? (License.has('csv_import') ? btn('Import CSV', 'lead:import', { icon: 'upload', cls: 'ghost' }) : License.lock('csv_import')) : ''}${Auth.can('leads', 'export') ? btn('Export', 'lead:export', { icon: 'download', cls: 'ghost' }) : ''}${canC ? btn('New lead', 'lead:new', { icon: 'plus', cls: 'primary' }) : ''}`;
     const head = pageHead('Leads', `Capture, follow up and convert enquiries into clients${Auth.assignedOnly() ? ' · your leads' : ''}`, actions);
     let body = '';
     if (tab === 'list') {
@@ -446,6 +446,7 @@ const Leads = {
         <h3 class="mt">Change history</h3><ul class="list sm">${audit.map((a) => html`<li><b>${a.user}</b> — ${a.summary} <small class="muted">${timeAgo(a.at)}</small></li>`)}</ul></div></div>`;
   },
   mount(root, params) {
+    LeadHook.pull();
     if (params && params[0]) {
       const l = this.byCode(params[0]); const nf = l && root.querySelector('[data-ld-note]');
       if (nf) nf.onsubmit = (e) => { e.preventDefault(); const v = nf.text.value.trim(); if (!v) return; Store.commit(() => { this.addAct(l, 'note', v); Rec.stamp(l); }); Auth.audit('edit', 'leads', `Note added to ${l.code}`, { recordId: l.id }); };
@@ -633,3 +634,111 @@ Palette.search = function (q) {
   Leads.mine().filter((l) => textMatch(q, l.code, l.name, l.company, l.phone, l.whatsapp, l.email)).slice(0, 6).forEach((l) => out.push({ kind: 'Lead', title: `${l.code} · ${l.name}`, sub: [l.company, Leads.stage(l.stage).name, l.phone || l.email].filter(Boolean).join(' · '), href: '#/leads/' + l.code }));
   return out;
 };
+
+/* ---------- Online leads: Meta Lead Ads (via Make.com / Zapier), website forms, any tool ----------
+   Leads are sent to /api/lead-hook and wait in the company's lead inbox on the server. While the CRM is open
+   it collects them every minute, adds them as leads (or adds an activity to the same person's open lead),
+   and clears them from the inbox only after the Leads list with them has been saved to the cloud. */
+const LeadHook = {
+  busy: false, last: 0, info: null,
+  ready() { return typeof Cloud !== 'undefined' && Cloud.linked() && !!Auth.user && !!Store.s && Array.isArray(Store.s.users); },
+  synced() { return !Store.saveTimer && !Cloud.timer && !Cloud.busy && Cloud.status === 'ok'; },
+  canManage() { return Auth.can('settings', 'edit') && Auth.can('leads', 'create'); },
+  url(i) { return `${location.origin}/api/lead-hook?w=${encodeURIComponent(i.ws)}&k=${encodeURIComponent(i.key)}`; },
+  cfg() { return Store.s.settings.leadHook || {}; },
+  sourceFor(it, s) {
+    let name = String(it.source || '').trim();
+    if (!name) { const p = String(it.platform || '').toLowerCase(); name = /ig|insta/.test(p) ? 'Instagram' : /fb|face|meta|messenger/.test(p) || it.form || it.ad || it.campaign ? 'Facebook' : 'Website'; }
+    let id = Lists.idByName('leadSources', name);
+    if (!id) { id = uid('ls'); s.lists.leadSources.push({ id, name: name.slice(0, 60), color: '#94a3b8' }); }
+    return id;
+  },
+  findOpen(it) {
+    const ph = [it.phone, it.whatsapp].map((x) => Leads.normPhone(x)).filter(Boolean); const em = Leads.normMail(it.email);
+    return Leads.all().find((l) => Leads.isOpen(l) && ([l.phone, l.whatsapp].some((x) => { const n = Leads.normPhone(x); return n && ph.includes(n); }) || (em && Leads.normMail(l.email) === em)));
+  },
+  seen() {
+    const ids = new Set();
+    const add = (l) => { if (!l) return; if (l.extId) ids.add(l.extId); (l.extIds || []).forEach((x) => ids.add(x)); };
+    Leads.all().forEach(add); (Store.s.trash || []).forEach((e) => { if (e.coll === 'leads') add(e.item); });
+    return ids;
+  },
+  async pull(force) {
+    if (!this.ready() || this.busy) return 0;
+    if (!force && Date.now() - this.last < 25000) return 0;
+    this.busy = true; this.last = Date.now();
+    try {
+      const j = await Cloud.call({ action: 'lead_inbox', token: Cloud.st.token }); const items = (j && j.items) || [];
+      if (!items.length) return 0;
+      Leads.ensure();
+      const seen = this.seen(); const done = items.filter((it) => seen.has(it.iid)); const fresh = items.filter((it) => !seen.has(it.iid));
+      if (done.length && this.synced()) { try { await Cloud.call({ action: 'lead_ack', token: Cloud.st.token, ids: done.map((it) => it.iid) }); } catch (e) { /* next time */ } }
+      if (!fresh.length || (License.readOnly && License.readOnly())) return 0;
+      const cfg = this.cfg(); const owner = cfg.owner && DB.member(cfg.owner) ? cfg.owner : ''; const made = []; let again = 0;
+      Store.commit((s) => fresh.forEach((it) => {
+        const via = [it.form ? `form "${it.form}"` : '', it.ad ? `ad "${it.ad}"` : '', it.campaign && it.campaign !== it.form ? `campaign "${it.campaign}"` : ''].filter(Boolean).join(', ');
+        const src = this.sourceFor(it, s); const srcName = Lists.name('leadSources', src);
+        const old = this.findOpen(it);
+        if (old) {
+          old.extIds = (old.extIds || []).concat(it.iid).slice(-50);
+          Leads.addAct(old, 'note', `Enquired again online (${srcName}${via ? ', ' + via : ''})${it.notes ? ':\n' + it.notes : ''}`);
+          if (!old.followUp || old.followUp > today()) old.followUp = today();
+          Rec.stamp(old); again++; return;
+        }
+        const cl = Store.s.clients.find((c) => { const p = [Leads.normPhone(it.phone), Leads.normPhone(it.whatsapp)].filter(Boolean); return [c.mobile, c.whatsapp].some((x) => Leads.normPhone(x) && p.includes(Leads.normPhone(x))) || (it.email && Leads.normMail(c.email) === Leads.normMail(it.email)); });
+        const rec = Rec.stamp({ id: uid('ld'), activities: [], clientId: '', tags: [], extId: it.iid, name: it.name, company: it.company || '', phone: it.phone || '', whatsapp: it.whatsapp || '', email: String(it.email || '').toLowerCase(), city: it.city || '',
+          address: '', source: src, campaign: it.campaign || it.form || it.ad || '', service: Lists.idByName('services', it.service) || '', value: Number(String(it.value || '').replace(/[^\d.]/g, '')) || '',
+          stage: 'new', rating: cfg.rating || 'warm', assignedTo: owner, branch: '', followUp: today(), closeDate: '', notes: [it.service && !Lists.idByName('services', it.service) ? 'Interested in: ' + it.service : '', it.notes || ''].filter(Boolean).join('\n') }, true);
+        rec.createdBy = 'online'; rec.code = Store.next('lead'); rec.stageAt = rec.createdAt;
+        Leads.addAct(rec, 'created', `Lead received online (${srcName}${via ? ', ' + via : ''})${cl ? ` — already a client: ${cl.code} · ${cl.name}` : ''}`);
+        s.leads.unshift(rec); made.push(rec);
+      }));
+      if (made.length || again) Auth.audit('create', 'leads', `Online leads received: ${made.length} new${again ? `, ${again} repeat enquiries added to existing leads` : ''}`);
+      made.forEach((l) => { if (l.assignedTo) Notify.toMember(l.assignedTo, 'assignment', 'New online lead', `${l.code} · ${Leads.title(l)} (${Lists.name('leadSources', l.source)})`, '#/leads/' + l.code); });
+      if (made.length) toast(made.length === 1 ? `New lead received: ${made[0].code} · ${made[0].name}` : `${made.length} new leads received online`, 'ok', { timeout: 7000 });
+      else if (again) toast(`${again} repeat enquiry added to an existing lead`, 'info');
+      return made.length;
+    } catch (e) { return 0; } finally { this.busy = false; }
+  },
+  async open() {
+    if (!this.canManage()) return toast('Only an administrator can connect lead sources.', 'warn');
+    if (!this.ready()) return toast('Online leads work when the CRM is connected to the cloud (company sign-in).', 'warn');
+    let i; try { i = await Cloud.call({ action: 'lead_hook', token: Cloud.st.token }); } catch (e) { return toast('Could not load the lead link right now. Check the internet and try again.', 'warn'); }
+    const cfg = this.cfg(); const link = this.url(i);
+    Modal.open({
+      title: 'Connect Meta (Facebook / Instagram) leads & website forms', size: 'lg',
+      body: html`<p class="muted">Leads from your Facebook / Instagram lead forms, website or any other tool come straight into <b>Leads</b>. Send them to this private link:</p>
+        <label class="fld"><span>Your company's lead link (keep it private)</span><div class="ld-link"><input class="inp" readonly value="${link}" data-link aria-label="Lead link"><button type="button" class="btn primary" data-copy>${icon('copy')}<span>Copy</span></button></div></label>
+        <div class="form-grid"><label class="fld"><span>Give new online leads to</span><select class="inp" data-owner><option value="">Unassigned</option>${memberOpts().map((o) => html`<option value="${o.value}" ${o.value === cfg.owner ? raw('selected') : ''}>${o.label}</option>`)}</select></label>
+          <label class="fld"><span>Rating for new online leads</span><select class="inp" data-rating>${LEAD_RATINGS.map((r) => html`<option value="${r.id}" ${(cfg.rating || 'warm') === r.id ? raw('selected') : ''}>${r.name}</option>`)}</select></label></div>
+        <div class="note ok"><b>Meta lead ads in 4 steps (free Make.com account):</b><ol class="ld-steps-list"><li>In Make.com create a scenario. First module: <b>Facebook Lead Ads › Watch New Leads</b>, connect your Facebook account, choose your Page and form.</li><li>Add module <b>HTTP › Make a request</b>. URL: paste the link above. Method: <b>POST</b>. Body type: <b>Application/x-www-form-urlencoded</b>.</li><li>Add fields: <code>name</code>, <code>phone</code>, <code>email</code>, <code>city</code>, <code>campaign</code>, <code>form</code>, <code>platform</code> and map the matching Facebook values. Other questions can be added with any name; they go into the lead's notes.</li><li>Run once, then switch the scenario <b>ON</b>. New leads arrive here within about a minute while the CRM is open (and as soon as anyone opens it).</li></ol></div>
+        <p class="help">Website form: post the fields <code>name</code>, <code>phone</code>, <code>email</code>, <code>message</code> to the same link. Add <code>&amp;source=Website</code> to the end of the link to set the source. A person who enquires again is added to their existing open lead instead of a duplicate.</p>`,
+      foot: html`<button type="button" class="btn ghost danger-txt" data-reset>Change link</button><span class="grow"></span><button type="button" class="btn ghost" data-test>Send a test lead</button><button type="button" class="btn primary" data-save>Save</button>`,
+      onMount: (el, m) => {
+        const inp = el.querySelector('[data-link]');
+        el.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(inp.value); toast('Link copied'); } catch (e) { inp.select(); document.execCommand('copy'); toast('Link copied'); } };
+        const save = (quiet) => { const v = { owner: el.querySelector('[data-owner]').value, rating: el.querySelector('[data-rating]').value }; const c = this.cfg(); if (c.owner !== v.owner || (c.rating || 'warm') !== v.rating) { Store.commit((s) => { s.settings.leadHook = Object.assign({}, s.settings.leadHook, v); }); Auth.audit('edit', 'leads', `Online lead settings: owner ${v.owner ? DB.memberName(v.owner) : 'Unassigned'}, rating ${v.rating}`); } if (!quiet) toast('Saved'); };
+        el.querySelector('[data-save]').onclick = () => { save(); m.close(); };
+        el.querySelector('[data-test]').onclick = async (e) => {
+          const b = e.currentTarget; b.disabled = true; save(true);
+          try {
+            const r = await fetch(inp.value, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ full_name: 'Test Lead (delete me)', phone_number: '+1 555 0100', email: 'test.lead@example.com', platform: 'fb', campaign_name: 'Test campaign', form_name: 'Test form', 'What service do you need?': 'Just testing the connection' }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok || !j.ok) toast(j.error || 'The test did not reach the CRM.', 'err');
+            else { const n = await this.pull(true); toast(n ? 'Test lead received. It is at the top of the Leads list.' : 'Test reached the server. It shows in Leads in a moment.'); }
+          } catch (err) { toast('The test did not reach the CRM. Check the internet.', 'err'); }
+          b.disabled = false;
+        };
+        el.querySelector('[data-reset]').onclick = async () => {
+          if (!(await confirmDlg('Make a new lead link? The old link stops working at once, so you must paste the new link in Make.com / your website.', { danger: true, ok: 'Make new link' }))) return;
+          try { const n = await Cloud.call({ action: 'lead_hook', token: Cloud.st.token, reset: true }); inp.value = this.url(n); Auth.audit('edit', 'leads', 'Online lead link changed'); toast('New link made. Copy it to Make.com / your website.'); } catch (err) { toast('Could not change the link right now.', 'err'); }
+        };
+      }
+    });
+  }
+};
+act('lead:connect', () => LeadHook.open());
+setInterval(() => { if (!document.hidden) LeadHook.pull(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) LeadHook.pull(); });
+const _ldhEnter = App.enter;
+App.enter = function () { const r = _ldhEnter.apply(this, arguments); setTimeout(() => LeadHook.pull(true), 4000); return r; };
