@@ -445,7 +445,20 @@ const Leads = {
         ${canE ? html`<label class="fld"><span>Stage</span><select class="inp" data-act-change="lead:stage" data-id="${l.id}" aria-label="Stage">${LEAD_STAGES.map((x) => html`<option value="${x.id}" ${x.id === l.stage ? raw('selected') : ''}>${x.name}</option>`)}</select></label>` : ''}
         <h3 class="mt">Change history</h3><ul class="list sm">${audit.map((a) => html`<li><b>${a.user}</b> — ${a.summary} <small class="muted">${timeAgo(a.at)}</small></li>`)}</ul></div></div>`;
   },
+  /* Leads imported before the fix could carry a Facebook lead ID as their name; take the real name from the notes. */
+  fixNumericNames() {
+    const st = Store.s; if (!st || !st.leads || License.readOnly()) return;
+    const isName = (lbl) => /^(fullname|name|yourname|customername|clientname|contactname|firstname)$/.test(LeadCSV.norm(lbl));
+    const fixes = [];
+    st.leads.forEach((l) => {
+      if (/\p{L}/u.test(l.name || '')) return;
+      const lines = String(l.notes || '').split('\n'); const k = lines.findIndex((x) => { const m = x.match(/^([^:]{1,40}):\s*(.+)$/); return m && isName(m[1]) && /\p{L}{2}/u.test(m[2]); });
+      if (k >= 0) fixes.push([l, lines[k].replace(/^[^:]+:\s*/, '').trim(), lines.filter((_, i) => i !== k).join('\n')]);
+    });
+    if (fixes.length) Store.commit(() => fixes.forEach(([l, name, notes]) => { const old = l.name; l.name = name.slice(0, 120); l.notes = notes; if (old) l.notes = [l.notes, 'Lead ID: ' + old].filter(Boolean).join('\n'); Rec.stamp(l); }));
+  },
   mount(root, params) {
+    this.fixNumericNames();
     if (params && params[0]) {
       const l = this.byCode(params[0]); const nf = l && root.querySelector('[data-ld-note]');
       if (nf) nf.onsubmit = (e) => { e.preventDefault(); const v = nf.text.value.trim(); if (!v) return; Store.commit(() => { this.addAct(l, 'note', v); Rec.stamp(l); }); Auth.audit('edit', 'leads', `Note added to ${l.code}`, { recordId: l.id }); };
@@ -619,7 +632,17 @@ const LeadCSV = {
     [['email', isMail], ['phone', isPhone], ['whatsapp', isPhone]].forEach(([f, t]) => { if (map[f] !== undefined && share(map[f], t) < 0.3) { used.delete(map[f]); delete map[f]; } });
     if (map.email === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, isMail) >= 0.6); if (i !== undefined) { map.email = i; used.add(i); } }
     if (map.phone === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, isPhone) >= 0.6); if (i !== undefined) { map.phone = i; used.add(i); } }
-    if (map.name === undefined && map.first === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, (x) => /^[\p{L} .'-]{2,60}$/u.test(x) && /\p{L}{2}/u.test(x)) >= 0.7); if (i !== undefined) { map.name = i; used.add(i); } }
+    /* A "name" column that holds only numbers (an ID) is not a name. */
+    const hasL = (x) => /\p{L}{2}/u.test(x);
+    ['name', 'first'].forEach((f) => { if (map[f] !== undefined && share(map[f], hasL) < 0.5) { used.delete(map[f]); delete map[f]; } });
+    if (map.name === undefined && map.first === undefined) {
+      /* Pick the column that looks most like people's names: letters only, and mostly different on every row (ad / form names repeat). */
+      const uniq = (c) => { const v = sample.map((r) => String(r[c] || '').trim().toLowerCase()).filter(Boolean); return v.length ? new Set(v).size / v.length : 0; };
+      const cand = free().filter((c) => sample.some((r) => r[c]) && share(c, (x) => /^[\p{L} .'-]{2,60}$/u.test(x) && hasL(x)) >= 0.7 && (sample.length < 4 || uniq(c) >= 0.6));
+      const named = cand.find((c) => /name/.test(this.norm(head[c])));
+      const i = named !== undefined ? named : cand.sort((a, b) => uniq(b) - uniq(a))[0];
+      if (i !== undefined) { map.name = i; used.add(i); }
+    }
     return map;
   },
   val(v) { const t = String(v || '').trim(); const m = t.replace(/,/g, '').match(/^[^\d-]*(\d+(?:\.\d+)?)\s*(k|lac|lakh|m)?[^\d]*$/i); if (!m) return 0; const mul = { k: 1e3, lac: 1e5, lakh: 1e5, m: 1e6 }[String(m[2] || '').toLowerCase()] || 1; return Math.round(Number(m[1]) * mul); },
@@ -634,6 +657,7 @@ const LeadCSV = {
       const o = { name: g('name') || [g('first'), g('last')].filter(Boolean).join(' '), phone: clean(g('phone')), whatsapp: clean(g('whatsapp')), email: g('email').toLowerCase(), company: g('company'), city: g('city'), address: g('address'),
         source: g('source'), campaign: g('campaign'), service: g('service'), value: g('value'), stage: g('stage'), rating: g('rating'), assignedTo: g('assignedTo'), followUp: g('followUp'), notes: g('notes') };
       const p = String(o.source).toLowerCase(); if (/^(ig|instagram)$/.test(p)) o.source = 'Instagram'; else if (/^(fb|facebook|meta)$/.test(p)) o.source = 'Facebook';
+      if (o.name && !/\p{L}/u.test(o.name)) o.name = '';
       if (!o.name) o.name = o.company || (o.email ? o.email.split('@')[0] : '') || (o.phone || o.whatsapp ? 'Lead ' + (o.phone || o.whatsapp) : '');
       if (!o.name || (!o.phone && !o.email && !o.whatsapp)) { bad++; return; }
       const extra = head.map((h, i) => (mapped.has(i) || this.SKIP.test(this.norm(h)) || !String(r[i] || '').trim() ? '' : `${h.replace(/_/g, ' ')}: ${String(r[i]).trim()}`)).filter(Boolean);
