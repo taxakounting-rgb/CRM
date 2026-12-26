@@ -601,17 +601,19 @@ const LeadCSV = {
     if (has('address', 'street')) return 'address';
     if (has('city', 'town', 'location', 'area', 'region', 'province', 'district', 'country')) return 'city';
     if (has('note', 'message', 'comment', 'remark', 'requirement', 'query', 'description', 'detail', 'enquiry', 'inquiry')) return 'notes';
-    if (has('name', 'customer', 'client', 'contactperson', 'lead') && !has('adname', 'adset', 'form', 'page', 'file', 'user name', 'username')) return 'name';
+    if (has('name', 'customer', 'client', 'contactperson') && !has('adname', 'adset', 'form', 'page', 'file', 'user name', 'username')) return 'name';
     return '';
   },
   guess(head, rows) {
     const map = {}; const used = new Set();
-    head.forEach((h, i) => { const f = this.byHeader(h); if (f && map[f] === undefined && f !== 'notes') { map[f] = i; used.add(i); } });
+    /* An exact "Name" / "Full name" heading wins over looser matches such as "Client". */
+    const order = head.map((_, i) => i).sort((a, b) => (/^(name|fullname)$/.test(this.norm(head[b])) ? 1 : 0) - (/^(name|fullname)$/.test(this.norm(head[a])) ? 1 : 0));
+    order.forEach((i) => { const f = this.byHeader(head[i]); if (f && map[f] === undefined && f !== 'notes') { map[f] = i; used.add(i); } });
     head.forEach((h, i) => { if (!used.has(i) && this.byHeader(h) === 'notes' && map.notes === undefined) { map.notes = i; used.add(i); } });
     const sample = rows.slice(0, 50);
     const share = (i, test) => { const v = sample.map((r) => r[i] || '').filter(Boolean); return v.length ? v.filter(test).length / v.length : 1; };
     const free = () => head.map((_, i) => i).filter((i) => !used.has(i) && !this.SKIP.test(this.norm(head[i])));
-    const isPhone = (x) => { const d = String(x).replace(/^p:/i, '').replace(/[\s()+.-]/g, ''); return /^\d{7,15}$/.test(d); };
+    const isPhone = (x) => { const d = String(x).replace(/^'|^p:/i, '').replace(/[\s()+.-]/g, ''); return /^\d{7,15}$/.test(d); };
     const isMail = (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
     /* A header can mislead ("Mailing address", "No."): keep phone / email columns only if their values look right. */
     [['email', isMail], ['phone', isPhone], ['whatsapp', isPhone]].forEach(([f, t]) => { if (map[f] !== undefined && share(map[f], t) < 0.3) { used.delete(map[f]); delete map[f]; } });
@@ -626,7 +628,8 @@ const LeadCSV = {
     const recs = []; let bad = 0, dup = 0; const seenP = new Set(), seenE = new Set();
     const mapped = new Set(Object.values(map).map(Number));
     rows.forEach((r) => {
-      const g = (f) => (map[f] === undefined || map[f] === '' ? '' : String(r[+map[f]] || '').trim());
+      /* Spreadsheet exports (this CRM's too) put ' before values starting with + = - @. */
+      const g = (f) => (map[f] === undefined || map[f] === '' ? '' : String(r[+map[f]] || '').trim().replace(/^'(?=[+=@-])/, ''));
       const clean = (x) => String(x || '').replace(/^p:/i, '').trim();
       const o = { name: g('name') || [g('first'), g('last')].filter(Boolean).join(' '), phone: clean(g('phone')), whatsapp: clean(g('whatsapp')), email: g('email').toLowerCase(), company: g('company'), city: g('city'), address: g('address'),
         source: g('source'), campaign: g('campaign'), service: g('service'), value: g('value'), stage: g('stage'), rating: g('rating'), assignedTo: g('assignedTo'), followUp: g('followUp'), notes: g('notes') };
@@ -662,13 +665,17 @@ act('lead:import', () => {
         s2.hidden = false; el.querySelector('[data-go]').disabled = !plan.recs.length;
         $$('[data-map]', s2).forEach((s) => { s.onchange = () => { if (s.value === '') delete map[s.dataset.map]; else map[s.dataset.map] = s.value; const open = s2.querySelector('details').open; show(); s2.querySelector('details').open = open; }; });
       };
+      /* Problems are shown inside the dialog (a toast is easy to miss). */
+      const fail = (msg) => { const s2 = el.querySelector('[data-step2]'); s2.innerHTML = String(html`<div class="note warn">${msg}</div>`); s2.hidden = false; el.querySelector('[data-go]').disabled = true; };
       el.querySelector('[data-file]').onchange = async (e) => {
         const file = e.target.files[0]; if (!file) return;
-        if (file.size > 15 * 1048576) { toast('The file is too large (max 15 MB).', 'warn'); return; }
-        let p; try { p = LeadCSV.parse(await LeadCSV.text(file)); } catch (err) { toast('This file could not be read. Save it as CSV and try again.', 'err'); return; }
-        if (/\.xlsx?$/i.test(file.name) || !p.rows.length) { toast(/\.xlsx?$/i.test(file.name) ? 'This is an Excel file. In Excel use File › Save As › CSV, then import the CSV.' : 'The file has no data rows.', 'warn'); return; }
-        if (p.rows.length > 5000) { toast('Import up to 5,000 rows at a time.', 'warn'); return; }
-        head = p.head; rows = p.rows; map = LeadCSV.guess(head, rows); show();
+        if (/\.xlsx?$/i.test(file.name)) return fail('This is an Excel file. In Excel use File › Save As › CSV (Comma delimited), then choose the CSV file here.');
+        if (file.size > 15 * 1048576) return fail('The file is too large (max 15 MB). Split it into smaller files.');
+        let p; try { p = LeadCSV.parse(await LeadCSV.text(file)); } catch (err) { return fail('This file could not be read. Open it in Excel or Google Sheets, save it as CSV and try again.'); }
+        if (!p.rows.length) return fail('This file has only column headings and no leads in it. Choose a file that has lead rows under the headings.');
+        if (p.rows.length > 5000) return fail('This file has more than 5,000 rows. Import up to 5,000 rows at a time.');
+        head = p.head; rows = p.rows; map = LeadCSV.guess(head, rows);
+        try { show(); } catch (err) { fail('This file could not be read. Open it in Excel or Google Sheets, save it as CSV and try again.'); }
       };
       el.querySelector('[data-go]').onclick = () => {
         if (!plan.recs.length) return; const newSources = {}; const recs = plan.recs.map((o) => Leads.importLead(o, newSources));
