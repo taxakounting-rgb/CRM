@@ -1,0 +1,42 @@
+/* 31-leads.css — Leads module (uses the theme variables, so every skin / dark mode applies). */
+.ld-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.ld-kpis .kpi b{font-size:19px}
+.ld-score{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border-radius:12px;font-weight:700;font-size:12px}
+.ld-score.hi{background:var(--green-bg);color:var(--green)}
+.ld-score.mid{background:var(--amber-bg);color:var(--amber)}
+.ld-score.lo{background:var(--grey-bg);color:var(--text2)}
+.tbl tr.ld-late td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.ld-board .kcol{min-height:260px}
+.ld-colsum{padding:0 4px 8px;margin-top:-6px}
+.ld-board .kcard .badge{font-size:11px}
+.ld-steps{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 6px}
+.ld-step{flex:1 1 90px;border:1px solid var(--line);background:var(--surface2);color:var(--text2);padding:7px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;border-radius:8px;text-align:center;transition:background .15s,color .15s}
+.ld-step:hover:not([disabled]){border-color:var(--brand);color:var(--brand)}
+.ld-step.done{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+.ld-step.on{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.ld-step[disabled]{cursor:default}
+.ld-steps.lost .ld-step{opacity:.55}
+.ld-step.lostmark{background:var(--red);color:#fff;border-color:var(--red);opacity:1;cursor:default}
+.ld-plan{display:grid;gap:14px}
+.ld-fus{list-style:none;margin:0;padding:0}
+.ld-fu{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.ld-fu:last-child{border-bottom:0}
+.ld-fu-m{min-width:0;flex:1 1 260px}
+.ld-tl{list-style:none;margin:10px 0 0;padding:0;max-height:560px;overflow:auto}
+.ld-tl li{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.ld-tl li:last-child{border-bottom:0}
+.ld-tl p{margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
+.ld-tl-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--grey-bg);color:var(--text2)}
+.ld-tl-ic .ic{width:16px;height:16px;vertical-align:0}
+.ld-tl .t-call .ld-tl-ic,.ld-tl .t-meeting .ld-tl-ic{background:var(--blue-bg);color:var(--blue)}
+.ld-tl .t-whatsapp .ld-tl-ic,.ld-tl .t-converted .ld-tl-ic{background:var(--green-bg);color:var(--green)}
+.ld-tl .t-email .ld-tl-ic,.ld-tl .t-followup .ld-tl-ic{background:var(--amber-bg);color:var(--amber)}
+.ld-tl .t-stage .ld-tl-ic{background:var(--brand-soft);color:var(--brand)}
+.card-h.ld-pad{padding:14px 16px 0}
+.ld-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+@media (max-width:700px){.ld-step{flex-basis:30%;font-size:11.5px;padding:6px}.ld-fu .row-acts{width:100%}}
+.ld-board .kcard .row-between{flex-wrap:wrap;gap:2px 8px}
+.ld-board .kcard .row-between>*{white-space:nowrap}
+.ld-tbl td a b,.ld-tbl td.num,.ld-tbl td[data-label="Contact"]{white-space:nowrap}
+.ld-tbl td.act .row-acts{flex-wrap:nowrap}
+.ld-tbl td[data-label="Stage"] .badge{margin:1px 0}
