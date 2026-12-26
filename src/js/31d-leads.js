@@ -467,7 +467,6 @@ const Leads = {
     const H = ['Lead No', 'Name', 'Company', 'Phone', 'WhatsApp', 'Email', 'City', 'Address', 'Source', 'Campaign', 'Interested In', 'Value', 'Stage', 'Rating', 'Score', 'Owner', 'Branch', 'Next Follow-up', 'Expected Close', 'Lost Reason', 'Client', 'Tags', 'Notes', 'Last Contact', 'Created'];
     return [H, rows.map((l) => [l.code, l.name, l.company, l.phone, l.whatsapp, l.email, l.city, l.address, Lists.name('leadSources', l.source), l.campaign, l.service ? Lists.name('services', l.service) : '', this.val(l) || '', this.stage(l.stage).name, (this.rating(l.rating) || {}).name || '', this.score(l), l.assignedTo ? DB.memberName(l.assignedTo) : '', l.branch ? Lists.name('branches', l.branch) : '', l.followUp, l.closeDate, l.lostReason ? Lists.name('lostReasons', l.lostReason) : '', l.clientId ? (DB.client(l.clientId) || {}).code || '' : '', (l.tags || []).map((t) => Lists.name('tags', t)).join('; '), l.notes, l.lastContact ? fmtDateTime(l.lastContact) : '', fmtDate(l.createdAt)])];
   },
-  importTargets: [['name', 'Name *'], ['company', 'Company'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['city', 'City'], ['address', 'Address'], ['source', 'Source'], ['campaign', 'Campaign'], ['service', 'Interested In'], ['value', 'Value'], ['stage', 'Stage'], ['rating', 'Rating'], ['assignedTo', 'Owner'], ['followUp', 'Next Follow-up'], ['notes', 'Notes']],
   toDate(v) { v = String(v || '').trim(); if (!v) return ''; if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10); const m = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); if (m) return `${m[3]}-${pad(m[2], 2)}-${pad(m[1], 2)}`; const d = new Date(v); return isNaN(d) ? '' : d.toISOString().slice(0, 10); },
   importLead(o, newSources) {
     const byName = (arr, v) => { const n = String(v || '').trim().toLowerCase(); const x = arr.find((s) => s.name.toLowerCase() === n || s.id === n); return x ? x.id : ''; };
@@ -477,7 +476,7 @@ const Leads = {
     const team = Auth.team(); const owner = o.assignedTo ? (team.find((m) => m.name.toLowerCase() === o.assignedTo.trim().toLowerCase() || (m.code && m.code.toLowerCase() === o.assignedTo.trim().toLowerCase())) || {}).id || '' : '';
     return {
       name: o.name, company: o.company || '', phone: o.phone || '', whatsapp: o.whatsapp || '', email: (o.email || '').toLowerCase(), city: o.city || '', address: o.address || '',
-      source, campaign: o.campaign || '', service: Lists.idByName('services', o.service), value: Number(String(o.value || '').replace(/[^\d.]/g, '')) || '',
+      source, campaign: o.campaign || '', service: Lists.idByName('services', o.service), value: typeof o.value === 'number' ? o.value : (Number(String(o.value || '').replace(/[^\d.]/g, '')) || ''),
       stage: byName(LEAD_STAGES, o.stage) || 'new', rating: byName(LEAD_RATINGS, o.rating) || 'warm', assignedTo: Auth.assignedOnly() ? Auth.memberId() : owner,
       followUp: this.toDate(o.followUp), notes: o.notes || '', tags: [], branch: UIState.branch || ''
     };
@@ -544,48 +543,137 @@ act('lead:bulk-delete', async () => {
   tstate('leads').sel.clear();
   toast(`${ls.length} lead(s) moved to the Recycle Bin`, 'ok', { timeout: 6000, undo: async () => { for (const e of es) await Bin.restore(e, { undo: true, quiet: true }); toast('Leads restored'); } });
 });
-act('lead:import-tpl', () => {
-  downloadFile('leads-import-template.csv', toCSV(Leads.importTargets.map(([, h]) => h.replace(' *', '')), [['Ahmed Khan', 'Khan Traders', '0300 1234567', '', 'ahmed@example.com', 'Lahore', '', 'Facebook', 'Tax season ad', '', '25000', 'New', 'Hot', '', '', 'Needs monthly bookkeeping']]), 'text/csv');
-});
+/* ---------- CSV import: any layout (Excel, Google Sheets, Facebook / Instagram lead download, Google Ads…) ----------
+   No template is needed: the file's encoding (UTF-8 / UTF-16 / Windows), separator (comma / tab / semicolon) and columns
+   are recognised automatically from the header names and, when a header is unclear, from the values themselves.
+   Columns that are not lead fields are kept in the lead's notes, so nothing in the file is lost. */
+const LeadCSV = {
+  /* Facebook downloads are UTF-16 with tabs; Excel may save Windows-1252. */
+  async text(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf.subarray(2));
+    if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be').decode(buf.subarray(2));
+    let z = 0; const n = Math.min(buf.length, 400); for (let i = 1; i < n; i += 2) if (buf[i] === 0) z++;
+    if (n > 20 && z > n / 5) return new TextDecoder('utf-16le').decode(buf);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  },
+  parse(text) {
+    text = String(text || '').replace(/^\ufeff/, '');
+    const first = text.split(/\r?\n/).find((l) => l.trim()) || '';
+    const cnt = (d) => { let c = 0, q = false; for (const ch of first) { if (ch === '"') q = !q; else if (!q && ch === d) c++; } return c; };
+    const d = ['\t', ';', ','].reduce((best, x) => (cnt(x) > cnt(best) ? x : best), ',');
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"' && cell === '') q = true;
+      else if (c === d) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    const out = rows.map((r) => r.map((x) => String(x).trim())).filter((r) => r.some((x) => x !== ''));
+    const h = out.findIndex((r) => r.filter(Boolean).length >= 2);
+    return h < 0 ? { head: out[0] || [], rows: out.slice(1) } : { head: out[h].map((x, i) => x || `Column ${i + 1}`), rows: out.slice(h + 1) };
+  },
+  FIELDS: [['name', 'Name'], ['first', 'First name'], ['last', 'Last name'], ['phone', 'Phone'], ['whatsapp', 'WhatsApp'], ['email', 'Email'], ['company', 'Company'], ['city', 'City / area'], ['address', 'Address'], ['source', 'Source / platform'], ['campaign', 'Campaign'], ['service', 'Interested in'], ['value', 'Value / budget'], ['stage', 'Stage / status'], ['rating', 'Rating'], ['assignedTo', 'Owner'], ['followUp', 'Next follow-up'], ['notes', 'Notes / message']],
+  /* Technical columns of lead-ad exports: ignored instead of being copied into the notes. */
+  SKIP: /^(id|no|sno|srno|sr|serial|serialno|leadid|adid|adsetid|campaignid|formid|pageid|isorganic|retailerid|leadgenid|inboxurl|partnername|vehicle|fbclid|gclid)$/,
+  norm(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); },
+  byHeader(h) {
+    const n = this.norm(h); if (!n || this.SKIP.test(n)) return '';
+    const has = (...w) => w.some((x) => n.includes(x));
+    if (has('whatsapp')) return 'whatsapp';
+    if (has('email', 'mail')) return 'email';
+    if (has('phone', 'mobile', 'cell', 'contactno', 'contactnumber', 'telephone') || n === 'tel' || n === 'number' || n === 'no') return 'phone';
+    if (has('fullname', 'customername', 'clientname', 'contactname', 'leadname', 'yourname', 'contactperson')) return 'name';
+    if (n.startsWith('first') || n === 'fname' || has('givenname', 'forename')) return 'first';
+    if (n.startsWith('last') || n === 'lname' || has('surname', 'familyname')) return 'last';
+    if (has('campaign')) return 'campaign';
+    if (has('company', 'business', 'organization', 'organisation', 'firm', 'brand')) return 'company';
+    if (has('followup', 'nextcall', 'callback')) return 'followUp';
+    if (has('owner', 'assigned', 'salesperson', 'agent', 'executive')) return 'assignedTo';
+    if (has('rating', 'temperature', 'priority', 'hotwarmcold')) return 'rating';
+    if (has('stage', 'leadstatus') || n === 'status') return 'stage';
+    if (has('budget', 'value', 'amount', 'price', 'dealsize')) return 'value';
+    if (has('source', 'platform', 'channel', 'medium')) return 'source';
+    if (has('service', 'interest', 'product', 'course', 'package')) return 'service';
+    if (has('address', 'street')) return 'address';
+    if (has('city', 'town', 'location', 'area', 'region', 'province', 'district', 'country')) return 'city';
+    if (has('note', 'message', 'comment', 'remark', 'requirement', 'query', 'description', 'detail', 'enquiry', 'inquiry')) return 'notes';
+    if (has('name', 'customer', 'client', 'contactperson', 'lead') && !has('adname', 'adset', 'form', 'page', 'file', 'user name', 'username')) return 'name';
+    return '';
+  },
+  guess(head, rows) {
+    const map = {}; const used = new Set();
+    head.forEach((h, i) => { const f = this.byHeader(h); if (f && map[f] === undefined && f !== 'notes') { map[f] = i; used.add(i); } });
+    head.forEach((h, i) => { if (!used.has(i) && this.byHeader(h) === 'notes' && map.notes === undefined) { map.notes = i; used.add(i); } });
+    const sample = rows.slice(0, 50);
+    const share = (i, test) => { const v = sample.map((r) => r[i] || '').filter(Boolean); return v.length ? v.filter(test).length / v.length : 1; };
+    const free = () => head.map((_, i) => i).filter((i) => !used.has(i) && !this.SKIP.test(this.norm(head[i])));
+    const isPhone = (x) => { const d = String(x).replace(/^p:/i, '').replace(/[\s()+.-]/g, ''); return /^\d{7,15}$/.test(d); };
+    const isMail = (x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+    /* A header can mislead ("Mailing address", "No."): keep phone / email columns only if their values look right. */
+    [['email', isMail], ['phone', isPhone], ['whatsapp', isPhone]].forEach(([f, t]) => { if (map[f] !== undefined && share(map[f], t) < 0.3) { used.delete(map[f]); delete map[f]; } });
+    if (map.email === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, isMail) >= 0.6); if (i !== undefined) { map.email = i; used.add(i); } }
+    if (map.phone === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, isPhone) >= 0.6); if (i !== undefined) { map.phone = i; used.add(i); } }
+    if (map.name === undefined && map.first === undefined) { const i = free().find((c) => sample.some((r) => r[c]) && share(c, (x) => /^[\p{L} .'-]{2,60}$/u.test(x) && /\p{L}{2}/u.test(x)) >= 0.7); if (i !== undefined) { map.name = i; used.add(i); } }
+    return map;
+  },
+  val(v) { const t = String(v || '').trim(); const m = t.replace(/,/g, '').match(/^[^\d-]*(\d+(?:\.\d+)?)\s*(k|lac|lakh|m)?[^\d]*$/i); if (!m) return 0; const mul = { k: 1e3, lac: 1e5, lakh: 1e5, m: 1e6 }[String(m[2] || '').toLowerCase()] || 1; return Math.round(Number(m[1]) * mul); },
+  /* Turns each row into lead values; skipped rows are counted. */
+  build(head, rows, map) {
+    const recs = []; let bad = 0, dup = 0; const seenP = new Set(), seenE = new Set();
+    const mapped = new Set(Object.values(map).map(Number));
+    rows.forEach((r) => {
+      const g = (f) => (map[f] === undefined || map[f] === '' ? '' : String(r[+map[f]] || '').trim());
+      const clean = (x) => String(x || '').replace(/^p:/i, '').trim();
+      const o = { name: g('name') || [g('first'), g('last')].filter(Boolean).join(' '), phone: clean(g('phone')), whatsapp: clean(g('whatsapp')), email: g('email').toLowerCase(), company: g('company'), city: g('city'), address: g('address'),
+        source: g('source'), campaign: g('campaign'), service: g('service'), value: g('value'), stage: g('stage'), rating: g('rating'), assignedTo: g('assignedTo'), followUp: g('followUp'), notes: g('notes') };
+      const p = String(o.source).toLowerCase(); if (/^(ig|instagram)$/.test(p)) o.source = 'Instagram'; else if (/^(fb|facebook|meta)$/.test(p)) o.source = 'Facebook';
+      if (!o.name) o.name = o.company || (o.email ? o.email.split('@')[0] : '') || (o.phone || o.whatsapp ? 'Lead ' + (o.phone || o.whatsapp) : '');
+      if (!o.name || (!o.phone && !o.email && !o.whatsapp)) { bad++; return; }
+      const extra = head.map((h, i) => (mapped.has(i) || this.SKIP.test(this.norm(h)) || !String(r[i] || '').trim() ? '' : `${h.replace(/_/g, ' ')}: ${String(r[i]).trim()}`)).filter(Boolean);
+      if (o.service && !Lists.idByName('services', o.service)) extra.unshift('Interested in: ' + o.service);
+      if (o.value && !this.val(o.value)) extra.unshift('Budget: ' + o.value);
+      o.value = this.val(o.value) || '';
+      o.notes = [o.notes, ...extra].filter(Boolean).join('\n').slice(0, 3000);
+      const pn = Leads.normPhone(o.phone || o.whatsapp); const en = Leads.normMail(o.email);
+      if ((pn && seenP.has(pn)) || (en && seenE.has(en)) || Leads.dups(o).length) { dup++; return; }
+      if (pn) seenP.add(pn); if (en) seenE.add(en); recs.push(o);
+    });
+    return { recs, bad, dup };
+  }
+};
 act('lead:import', () => {
   if (!License.need('csv_import') || !Auth.can('leads', 'create')) return;
-  const targets = Leads.importTargets;
   Modal.open({
     title: 'Import leads from CSV', size: 'lg',
-    body: html`<div data-step1><p>Choose a CSV file (Excel → Save as CSV, Facebook / Google lead export, etc.). The first row must contain column headers.</p><input type="file" accept=".csv,text/csv" data-file><p class="help">New sources in the file are added to Settings › Master Lists › Lead Sources. Rows whose phone or email already exists as a lead or client are skipped.</p>${btn('Download template', 'lead:import-tpl', { cls: 'sm ghost', icon: 'download' })}</div><div data-step2 hidden></div>`,
+    body: html`<div data-step1><p>Choose any CSV file and press <b>Import</b>: Excel / Google Sheets (Save as CSV), Facebook or Instagram lead download, Google Ads, or a list from any other software.</p><input type="file" accept=".csv,.txt,text/csv,text/plain" data-file><p class="help">No template needed: name, phone, email, source, campaign and the other columns are recognised automatically. Other columns are kept in each lead's notes. Rows whose phone or email already exists as a lead or client are skipped.</p></div><div data-step2 hidden></div>`,
     foot: html`<button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn primary" data-go disabled>Import</button>`,
     onMount: (el, m) => {
-      let rows = [], head = [], map = {}, plan = { ok: [], dup: 0, bad: 0 };
-      const norm = (s) => String(s).toLowerCase().replace(/[^a-z]/g, '');
-      const alias = { name: ['name', 'fullname', 'leadname', 'contactname', 'contact', 'customername'], company: ['company', 'companyname', 'business', 'businessname', 'organization'], phone: ['phone', 'phonenumber', 'mobile', 'mobilenumber', 'cell', 'contactnumber'], whatsapp: ['whatsapp', 'whatsappnumber'], email: ['email', 'emailaddress'], city: ['city', 'area', 'location'], address: ['address'], source: ['source', 'leadsource', 'platform', 'channel'], campaign: ['campaign', 'campaignname', 'adname', 'ad', 'referredby'], service: ['service', 'interestedin', 'interest', 'product'], value: ['value', 'amount', 'budget', 'estimatedvalue', 'dealvalue'], stage: ['stage', 'status'], rating: ['rating', 'temperature', 'priority'], assignedTo: ['owner', 'assignedto', 'leadowner', 'salesperson'], followUp: ['nextfollowup', 'followup', 'followupdate'], notes: ['notes', 'note', 'requirement', 'message', 'comments', 'remarks'] };
-      const build = () => {
-        const seenP = new Set(), seenE = new Set(); plan = { ok: [], dup: 0, bad: 0 };
-        rows.forEach((r) => {
-          const o = {}; Object.entries(map).forEach(([k, i]) => { if (i !== '') o[k] = String(r[+i] || '').trim(); });
-          if (!o.name && o.company) o.name = o.company;
-          if (!o.name || (!o.phone && !o.email && !o.whatsapp)) { plan.bad++; return; }
-          const p = Leads.normPhone(o.phone || o.whatsapp); const e = Leads.normMail(o.email);
-          if ((p && seenP.has(p)) || (e && seenE.has(e)) || Leads.dups(o).length) { plan.dup++; return; }
-          if (p) seenP.add(p); if (e) seenE.add(e); plan.ok.push(o);
-        });
-        const s2 = el.querySelector('[data-step2]');
-        s2.innerHTML = String(html`<h4>Match the columns</h4><div class="form-grid">${targets.map(([k, lbl]) => html`<label class="fld"><span>${lbl}</span><select data-map="${k}"><option value="">— Skip —</option>${head.map((h, i) => html`<option value="${i}" ${String(map[k]) === String(i) ? raw('selected') : ''}>${h}</option>`)}</select></label>`)}</div>
-          <div class="note ${plan.ok.length ? 'ok' : 'warn'}"><b>${plan.ok.length}</b> lead(s) will be imported${plan.dup ? html` · <b>${plan.dup}</b> duplicate(s) skipped` : ''}${plan.bad ? html` · <b>${plan.bad}</b> row(s) without a name or phone / email skipped` : ''}.</div>`);
-        s2.hidden = false; el.querySelector('[data-go]').disabled = !plan.ok.length;
-        $$('[data-map]', s2).forEach((s) => { s.onchange = () => { map[s.dataset.map] = s.value; build(); }; });
+      let head = [], rows = [], map = {}, plan = { recs: [], bad: 0, dup: 0 };
+      const show = () => {
+        plan = LeadCSV.build(head, rows, map);
+        const s2 = el.querySelector('[data-step2]'); const pv = plan.recs.slice(0, 5);
+        s2.innerHTML = String(html`<div class="note ${plan.recs.length ? 'ok' : 'warn'}"><b>${plan.recs.length}</b> lead(s) ready to import${plan.dup ? html` · <b>${plan.dup}</b> already in the CRM (skipped)` : ''}${plan.bad ? html` · <b>${plan.bad}</b> row(s) without a name and phone / email (skipped)` : ''}.</div>
+          ${pv.length ? html`<div class="tbl-wrap"><table class="tbl sm"><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Source</th><th>Campaign</th></tr></thead><tbody>${pv.map((o) => html`<tr><td>${o.name}</td><td>${o.phone || o.whatsapp}</td><td>${o.email}</td><td>${o.source || '—'}</td><td>${o.campaign}</td></tr>`)}</tbody></table></div>${plan.recs.length > 5 ? html`<p class="muted sm">…and ${plan.recs.length - 5} more</p>` : ''}` : ''}
+          <details class="ld-map"${plan.recs.length ? '' : raw(' open')}><summary>Column matching (automatic — change only if something looks wrong)</summary><div class="form-grid">${LeadCSV.FIELDS.map(([k, lbl]) => html`<label class="fld"><span>${lbl}</span><select data-map="${k}"><option value="">— Not in file —</option>${head.map((h, i) => html`<option value="${i}" ${String(map[k]) === String(i) ? raw('selected') : ''}>${h}</option>`)}</select></label>`)}</div></details>`);
+        s2.hidden = false; el.querySelector('[data-go]').disabled = !plan.recs.length;
+        $$('[data-map]', s2).forEach((s) => { s.onchange = () => { if (s.value === '') delete map[s.dataset.map]; else map[s.dataset.map] = s.value; const open = s2.querySelector('details').open; show(); s2.querySelector('details').open = open; }; });
       };
       el.querySelector('[data-file]').onchange = async (e) => {
         const file = e.target.files[0]; if (!file) return;
-        const all = parseCSV(await file.text()); if (all.length < 2) { toast('The file has no data rows.', 'warn'); return; }
-        if (all.length > 5001) { toast('Import up to 5,000 rows at a time.', 'warn'); return; }
-        head = all[0].map((h) => h.trim()); rows = all.slice(1); map = {};
-        targets.forEach(([k]) => { const i = head.findIndex((h) => (alias[k] || [k]).includes(norm(h))); map[k] = i >= 0 ? String(i) : ''; });
-        build();
+        if (file.size > 15 * 1048576) { toast('The file is too large (max 15 MB).', 'warn'); return; }
+        let p; try { p = LeadCSV.parse(await LeadCSV.text(file)); } catch (err) { toast('This file could not be read. Save it as CSV and try again.', 'err'); return; }
+        if (/\.xlsx?$/i.test(file.name) || !p.rows.length) { toast(/\.xlsx?$/i.test(file.name) ? 'This is an Excel file. In Excel use File › Save As › CSV, then import the CSV.' : 'The file has no data rows.', 'warn'); return; }
+        if (p.rows.length > 5000) { toast('Import up to 5,000 rows at a time.', 'warn'); return; }
+        head = p.head; rows = p.rows; map = LeadCSV.guess(head, rows); show();
       };
       el.querySelector('[data-go]').onclick = () => {
-        if (!plan.ok.length) return; const newSources = {}; const recs = plan.ok.map((o) => Leads.importLead(o, newSources));
+        if (!plan.recs.length) return; const newSources = {}; const recs = plan.recs.map((o) => Leads.importLead(o, newSources));
         Store.commit((s) => {
-          Object.entries(newSources).forEach(([name, id]) => { const orig = plan.ok.find((o) => String(o.source || '').trim().toLowerCase() === name); s.lists.leadSources.push({ id, name: orig ? orig.source.trim() : name, color: '#94a3b8' }); });
+          Object.entries(newSources).forEach(([name, id]) => { const orig = plan.recs.find((o) => String(o.source || '').trim().toLowerCase() === name); s.lists.leadSources.push({ id, name: orig ? orig.source.trim() : name, color: '#94a3b8' }); });
           recs.forEach((v) => { const rec = Rec.stamp(Object.assign({ id: uid('ld'), activities: [], clientId: '' }, v), true); rec.code = Store.next('lead'); rec.stageAt = rec.createdAt; Leads.addAct(rec, 'created', 'Lead imported from CSV'); s.leads.unshift(rec); });
         });
         Auth.audit('create', 'leads', `Imported ${recs.length} leads from CSV${plan.dup ? ` (${plan.dup} duplicates skipped)` : ''}`);

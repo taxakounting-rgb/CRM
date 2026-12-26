@@ -40,3 +40,5 @@
 .ld-tbl td a b,.ld-tbl td.num,.ld-tbl td[data-label="Contact"]{white-space:nowrap}
 .ld-tbl td.act .row-acts{flex-wrap:nowrap}
 .ld-tbl td[data-label="Stage"] .badge{margin:1px 0}
+.ld-map{margin-top:12px}.ld-map summary{cursor:pointer;font-weight:600;color:var(--text2);padding:6px 0}
+.ld-map .form-grid{margin-top:10px}
