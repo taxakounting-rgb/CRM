@@ -1,0 +1,24 @@
+/* 31-salestax.css — Sales Tax module (scoped to .st-* classes) */
+.st-kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.st-kpis .kpi b{font-size:19px}
+.st-late td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+.card-h.st-pad{padding:14px 16px 0}
+.st-tbl td.num,.st-tbl td[data-label="Period"],.st-tbl td[data-label="Due"]{white-space:nowrap}
+.st-tbl td.act .row-acts{flex-wrap:nowrap}
+.st-soon{color:var(--amber);font-weight:600}
+.st-sel{min-width:150px;font-weight:600}
+.st-sel.st-filed,.st-sel.st-paid{color:var(--green)}
+.st-sel.st-pending{color:var(--amber)}
+.st-sel.st-received,.st-sel.st-prepared{color:var(--blue)}
+.st-sel.st-late{color:var(--red)}
+.st-calc{grid-column:1/-1}
+.st-sum{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg2,rgba(127,127,127,.06));font-size:13px}
+.st-sum b{margin-left:4px}
+.st-net{margin-left:auto;font-size:14px}
+.st-net.pay b{color:var(--red)}
+.st-net.cr b{color:var(--green)}
+.st-own-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.st-own-h .row{display:flex;gap:8px;align-items:center}
+@media (max-width:720px){.st-net{margin-left:0}.st-own-h .row{width:100%}.st-sel{min-width:0}}
+.st-rep .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:860px){.st-rep .grid2{grid-template-columns:minmax(0,1fr)}}
